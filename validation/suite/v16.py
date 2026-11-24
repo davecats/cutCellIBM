@@ -470,10 +470,11 @@ def run(ctx, res):
 
 
 def cp_dev(r, b):
-    """max |C_p,IBM - C_p,BF| at the immersed columns in CP_WIN"""
+    """max |C_p,IBM - C_p,BF| at the immersed columns in CP_WIN (b: a row, or (x, cp))"""
     x = np.array(r["x"])
     m = (x >= CP_WIN[0]) & (x <= CP_WIN[1])
-    return float(np.max(np.abs(np.array(r["cp"])[m] - np.interp(x[m], b["x"], b["cp"]))))
+    bx, bc = (b["x"], b["cp"]) if isinstance(b, dict) else b
+    return float(np.max(np.abs(np.array(r["cp"])[m] - np.interp(x[m], bx, bc))))
 
 
 def no_worse(res, tag, k, v, spal, ref, tol):
@@ -550,7 +551,15 @@ def report(res, rows):
                 res.report(tag + " C_f(%g) vs body-fitted wall function (option)" % x, r[k], b[k],
                            "%+.2f %%" % (100*(r[k]/b[k] - 1)))
             continue
-        res.le(tag + " max |C_p - C_p,BF|, 0.1..1.4", cp_dev(r, b), TOL_CP)
+        # C_p by the same rule (user, 2026-11-24): within TOL_CP of TMR, closer to TMR than
+        # Spalding, or within TOL_CP of Spalding
+        cpt = tmr.bump_cp()
+        e, es, eb = cp_dev(r, cpt), cp_dev(b, cpt), cp_dev(r, b)
+        why = ("within %g of TMR" % TOL_CP if e <= TOL_CP else "closer to TMR than Spalding" if e < es else
+               "within %g of Spalding (coherent)" % TOL_CP if eb <= TOL_CP else "")
+        res.add(tag + " max |C_p - C_p,TMR| 0.1..1.4, no worse than body-fitted wall function",
+                "PASS" if why else "FAIL", e, None, "%g / Spalding" % TOL_CP,
+                "Spalding %.4f vs TMR, IBM vs Spalding %.4f%s" % (es, eb, "; " + why if why else ""))
         for k, tol in [("C_L", RTOL_CL)] + [("cf_%g" % x, RTOL_CF) for x in XCF]:
             no_worse(res, tag, k, r[k], b[k], wr[k], tol)
         res.report(tag + " C_Dp vs body-fitted wall function", r["C_Dp"], b["C_Dp"],

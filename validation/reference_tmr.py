@@ -80,6 +80,12 @@ def bump_forces():
     return {k: dict(zip(("h", "C_L", "C_D", "C_Dp", "C_Dv"), v[:, 2:].T)) for k, v in z.items()}
 
 
+def bump_cp(code="CFL3D"):
+    """x, C_p of the bump wall on the finest grid"""
+    _, z = read_zones("Bump_SA_cp_bump.dat")
+    return z[code][:, 0], z[code][:, 1]
+
+
 def bump_cf():
     """dict (code, x) -> (h, C_f)"""
     _, z = read_zones("Bump_SA_cf_convergence_sa.dat")
