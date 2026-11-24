@@ -798,9 +798,23 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
   10000 iterations, C_D fixed to 3e-8, C_L moving 4.2e-4 over the last 10 %, extrapolated +0.3 %):
   cap 240000 on the h33 band (user, 2026-11-24, 3beec86). bf_h33 is a period-2 cycle of body-fitted
   `simpleFoam` with Spalding (C_D ±0.11 %, C_L ±3e-5, p residual 1.3e-3 flat). The wall-resolved 705
-  run (bf_wr) is still converging slowly towards its 120000 cap. First-pass comparison: immersed
-  closer to the wall-resolved run than body-fitted Spalding (as V7, V15); the criterion is decided
-  once all runs are converged or stationary.
+  run (bf_wr) is still converging slowly towards its 120000 cap. ibm_h33 then converged by
+  `residualControl` at 225356 (C_L 0.024872, +0.1 % on 120000). bf_wr did not settle (C_L still
+  falling ~3e-5 per 5000 at 120000, extrapolated −1.9 %; GAMG for U and nuTilda no faster: the outer
+  SIMPLE iteration is the slow part). Decisions (user, 2026-11-24; 6f76f05, 5031316, 677fe61):
+  the **TMR CFL3D finest-grid values are the wall-resolved reference**, bf_wr is REPORT and outside
+  the convergence check; a **bounded cycle counts as stationary** (window-half means within 1e-4,
+  swing < 0.5 %), evaluated at the window mean of C_L, C_Dp, C_Dv (bf_h33: swing 0.21 %); C_L (2 %),
+  C_f at the three stations (3 %) and C_p (0.005, max over 0.1–1.4) of the immersed wall function
+  must be **no worse than body-fitted Spalding**: PASS if within the tolerance of TMR, or closer to
+  TMR than Spalding on the same band, or within the tolerance of Spalding (coherent: a wall-function
+  error, the user's rule of 2026-11-23). Immersed vs TMR / Spalding vs TMR (%): h33 C_L −0.1/−1.6,
+  C_f +6.8/+13.9, +2.7/+13.2, +13.8/+17.5; h67 C_L +1.9/−2.2, C_f +2.3/+7.1, +3.7/+9.3,
+  +11.9/+16.6; h133 C_L +6.1/−2.8, C_f −2.2/+2.3, +2.8/+8.0, +19.1/+16.5; C_p 0.0177/0.0200,
+  0.0177/0.0182, 0.0261/0.0170 (bf_wr 0.014). Result: all PASS except **h133 C_L and C_p** (h⁺ ≈ 133,
+  the coarsest band: the immersed wall function is worse than Spalding there), a finding to
+  investigate. Downstream of the bump (x = 0.87) both wall functions are 12–19 % off TMR and agree
+  within 2–4 %: a wall-function limitation in the adverse pressure gradient.
 - **G8**: cylinder drag (the lift is zero by symmetry, solver noise) and the channel driving
   gradient u_τ², each run required stationary (the gradient changes ≤ 1e-10 over the last 100
   iterations): `residualControl` cannot trigger in this 1-D problem (the Uy and p residuals are
