@@ -476,11 +476,28 @@ def cp_dev(r, b):
     return float(np.max(np.abs(np.array(r["cp"])[m] - np.interp(x[m], b["x"], b["cp"]))))
 
 
+def no_worse(res, tag, k, v, spal, ref, tol):
+    """the immersed wall function no worse than the body-fitted one (user, 2026-11-24): PASS if
+    within tol of the wall-resolved reference (TMR), or closer to it than body-fitted Spalding on
+    the same band, or within tol of Spalding (the two coherent: an error of the wall function, not
+    of the immersed boundary); all three comparisons in the note"""
+    e, es, eb = v/ref - 1, spal/ref - 1, v/spal - 1
+    why = ("within %g %% of TMR" % (100*tol) if abs(e) <= tol else
+           "closer to TMR than Spalding" if abs(e) < abs(es) else
+           "within %g %% of Spalding (coherent)" % (100*tol) if abs(eb) <= tol else "")
+    q = "C_L" if k == "C_L" else "C_f(%s)" % k[3:]
+    res.add("%s %s vs TMR, no worse than body-fitted wall function" % (tag, q), "PASS" if why else "FAIL",
+            v, ref, "%g %% / Spalding" % (100*tol),
+            "IBM %+.2f %%, Spalding %+.2f %% vs TMR; IBM vs Spalding %+.2f %%%s"
+            % (100*e, 100*es, 100*eb, "; " + why if why else ""))
+
+
 def report(res, rows):
     """immersed against the body-fitted wall function on the same first-cell height (§11 V16): C_p
-    within 0.005 on 0.1 <= x <= 1.4, C_f at the three stations 3 %, C_L 2 %; C_Dp REPORT; against
-    the TMR CFL3D finest grid (wall-resolved reference) REPORT, the body-fitted wall-resolved 705 run
-    against TMR REPORT; off-default options REPORT"""
+    within 0.005 on 0.1 <= x <= 1.4; C_L (2 %) and C_f at the three stations (3 %) no worse than
+    the body-fitted wall function against the TMR CFL3D finest grid (no_worse, user 2026-11-24);
+    C_Dp, C_Dv REPORT; the body-fitted wall-resolved 705 run against TMR REPORT; off-default
+    options REPORT"""
     by = {r["name"]: r for r in rows}
     # bf_wr, the body-fitted wall-resolved 705 run, does not settle within 120000 iterations (C_L
     # still falling ~3e-5 per 5000): the TMR CFL3D finest-grid values are the wall-resolved
@@ -524,7 +541,6 @@ def report(res, rows):
         if "C_L" not in r or not b or "C_L" not in b:
             res.report(tag, float("nan"), None, r.get("error", "no result"))
             continue
-        vs_wr = "; vs TMR CFL3D finest (wall-resolved): IBM %+.2f %%, body-fitted wall function %+.2f %%"
         wr = ref_tmr
         if r.get("opt"):
             res.report(tag + " C_L vs body-fitted wall function (option)", r["C_L"], b["C_L"],
@@ -535,12 +551,8 @@ def report(res, rows):
                            "%+.2f %%" % (100*(r[k]/b[k] - 1)))
             continue
         res.le(tag + " max |C_p - C_p,BF|, 0.1..1.4", cp_dev(r, b), TOL_CP)
-        res.rel(tag + " C_L vs body-fitted wall function", r["C_L"], b["C_L"], RTOL_CL,
-                (vs_wr % (100*(r["C_L"]/wr["C_L"] - 1), 100*(b["C_L"]/wr["C_L"] - 1))) if vs_wr else "")
-        for x in XCF:
-            k = "cf_%g" % x
-            res.rel(tag + " C_f(%g) vs body-fitted wall function" % x, r[k], b[k], RTOL_CF,
-                    (vs_wr % (100*(r[k]/wr[k] - 1), 100*(b[k]/wr[k] - 1))) if vs_wr else "")
+        for k, tol in [("C_L", RTOL_CL)] + [("cf_%g" % x, RTOL_CF) for x in XCF]:
+            no_worse(res, tag, k, r[k], b[k], wr[k], tol)
         res.report(tag + " C_Dp vs body-fitted wall function", r["C_Dp"], b["C_Dp"],
                    "%+.2f %%" % (100*(r["C_Dp"]/b["C_Dp"] - 1)))
         res.report(tag + " C_Dv vs body-fitted wall function", r["C_Dv"], b["C_Dv"],
