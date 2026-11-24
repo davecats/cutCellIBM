@@ -32,6 +32,10 @@ NP = 8
 END = 120000                    # SIMPLE cap; runs past 40000 continue from their latest time
 END_MESH = {"h33": 240000}      # h+ 33 band: immersed C_L still converging geometrically at 120000 (user, 2026-11-24)
 STAT = (0.1, 1e-4)              # stationary: C_L, C_D within 1e-4 relative over the last 10 % of the iterations
+CYCLE = 5e-3                    # or a bounded cycle (user, 2026-11-24; bf_h33 alternates every iteration): the
+                                # means of the two halves of the window within STAT[1], peak to peak below
+                                # CYCLE; evaluated at the window mean (C_L, C_Dp, C_Dv; C_f, C_p of the last
+                                # state, the swing reported)
 GRIDS = common.RUNS / "tmr_grids" / "bump"   # bumpgrids-grids.zip of the TMR, the p2dfmt files
 GRID705 = "bump_1levelsdown_705x321.p2dfmt"
 DX = 2e-3
@@ -286,32 +290,45 @@ def _one(d, name, mesh, ibm, opt):
     out = {"name": name, "mesh": mesh, "ibm": ibm, "opt": opt, "converged": "SIMPLE solution converged" in log,
            "iterations": int(t) if t.isdigit() else None}
     out.update(evaluate_ibm(d, t, log) if ibm else evaluate_bf(d, t))
-    out["stat_dev"] = stationarity(force_history(d, ibm, log))
+    hist = force_history(d, ibm, log, split=True)
+    out["stat_dev"] = stationarity(hist[:, :2])
     out["stationary"] = out["stat_dev"] <= STAT[1]
+    if not out["converged"] and not out["stationary"] and len(hist) >= 1000:
+        drift, ptp, mean = cycle(hist)
+        out.update(cycle_drift=drift, cycle_ptp=ptp)
+        if drift <= STAT[1] and ptp <= CYCLE:
+            out["stationary"] = True
+            out["cycle"] = True
+            out["last_state"] = {k: out[k] for k in ("C_L", "C_Dp", "C_Dv", "C_D")}
+            out.update(C_L=mean[0], C_D=mean[1], C_Dp=mean[2], C_Dv=mean[3])
     return out
 
 
-def force_history(d, ibm, log):
+def force_history(d, ibm, log, split=False):
     """C_L, C_D per iteration of the latest solver log (immersed) or of all forces/<t>/force.dat
-    (body-fitted, written every step since the runs were continued past 40000)"""
+    (body-fitted, written every step since the runs were continued past 40000); split: also C_Dp,
+    C_Dv"""
     if ibm:
         pat = r"IBM force on bump: pressure \(([^)]*)\) viscous \(([^)]*)\)"
         F = np.array([[float(v) for v in (a + " " + b).split()] for a, b in re.findall(pat, log)])
         if not len(F):
-            return np.zeros((0, 2))
+            return np.zeros((0, 4 if split else 2))
         Fx, Fy = F[:, 0] + F[:, 3], F[:, 1] + F[:, 4]
+        Fpx, Fvx = F[:, 0], F[:, 3]
     else:
         rows = []
         for f in sorted((d / "postProcessing" / "forces").glob("*/force.dat"), key=lambda q: float(q.parent.name)):
             for line in f.read_text().splitlines():
                 if line.strip() and not line.startswith("#"):
                     v = [float(x) for x in line.replace("(", " ").replace(")", " ").split()]
-                    rows.append((v[0], v[1], v[2]))
+                    rows.append((v[0], v[1], v[2], v[4], v[7]))
         if not rows:
-            return np.zeros((0, 2))
+            return np.zeros((0, 4 if split else 2))
         rows = np.array(sorted(dict((r[0], r) for r in rows).values()))
-        Fx, Fy = rows[:, 1], rows[:, 2]
+        Fx, Fy, Fpx, Fvx = rows[:, 1], rows[:, 2], rows[:, 3], rows[:, 4]
     s = 2/LREF/DZ
+    if split:
+        return np.column_stack([s*Fy, s*Fx, s*Fpx, s*Fvx])
     return np.column_stack([s*Fy, s*Fx])
 
 
@@ -322,6 +339,17 @@ def stationarity(h):
         return float("inf")
     w = h[int((1 - STAT[0])*len(h)):]
     return float(np.max(np.abs(w - h[-1])/np.abs(h[-1])))
+
+
+def cycle(h):
+    """over the last STAT[0] of the history: the largest relative difference of the means of its two
+    halves, the largest relative peak-to-peak swing (C_L, C_D) and the means of all columns"""
+    w = h[int((1 - STAT[0])*len(h)):]
+    n = len(w)//2
+    m = w.mean(axis=0)
+    drift = float(np.max(np.abs(w[:n, :2].mean(axis=0) - w[n:, :2].mean(axis=0))/np.abs(m[:2])))
+    ptp = float(np.max(np.ptp(w[:, :2], axis=0)/np.abs(m[:2])))
+    return drift, ptp, [float(x) for x in m]
 
 
 # ------------------------------------------------------------------------------------ evaluation
@@ -451,16 +479,33 @@ def cp_dev(r, b):
 def report(res, rows):
     """immersed against the body-fitted wall function on the same first-cell height (§11 V16): C_p
     within 0.005 on 0.1 <= x <= 1.4, C_f at the three stations 3 %, C_L 2 %; C_Dp REPORT; against
-    the body-fitted wall-resolved 705 run REPORT; off-default options REPORT"""
+    the TMR CFL3D finest grid (wall-resolved reference) REPORT, the body-fitted wall-resolved 705 run
+    against TMR REPORT; off-default options REPORT"""
     by = {r["name"]: r for r in rows}
-    bad = [r["name"] for r in rows if not (r["converged"] or r.get("stationary"))]
+    # bf_wr, the body-fitted wall-resolved 705 run, does not settle within 120000 iterations (C_L
+    # still falling ~3e-5 per 5000): the TMR CFL3D finest-grid values are the wall-resolved
+    # reference (user, 2026-11-24), bf_wr is REPORT and outside the convergence check
+    bad = [r["name"] for r in rows if r["name"] != "bf_wr" and not (r["converged"] or r.get("stationary"))]
     res.le("runs neither converged (residualControl, %s iterations) nor stationary (C_L, C_D within %g over the "
-           "last %d %%) or failed" % ("%d, h33 %d" % (END, END_MESH["h33"]), STAT[1], 100*STAT[0]), len(bad), 0,
+           "last %d %%, or a bounded cycle: drift %g, swing < %g) or failed (bf_wr REPORT)"
+           % ("%d, h33 %d" % (END, END_MESH["h33"]), STAT[1], 100*STAT[0], STAT[1], CYCLE), len(bad), 0,
            ", ".join("%s (%.1e)" % (r["name"], r.get("stat_dev", float("nan"))) for r in rows
                      if r["name"] in bad) or "-")
+    for r in rows:
+        if r.get("cycle"):
+            res.report("%s bounded cycle, evaluated at its mean: C_L, C_D swing (peak to peak)" % r["name"],
+                       r["cycle_ptp"], None, "drift of the window halves %.1e; C_f, C_p of the last state"
+                       % r["cycle_drift"])
     wr = by.get("bf_wr")
     f = tmr.bump_forces()["CFL3D"]
     cfr = tmr.bump_cf()
+    ref_tmr = {k: float(f[k][np.argmin(f["h"])]) for k in ("C_L", "C_Dp", "C_Dv")}
+    for x in XCF:
+        h, q = cfr[("CFL3D", x)]
+        ref_tmr["cf_%g" % x] = float(q[np.argmin(h)])
+    if wr and "C_L" in wr:
+        res.report("bf_wr stationarity: C_L, C_D change over the last 10 %% (not converged at %d)" % END,
+                   wr.get("stat_dev", float("nan")), None)
     if wr and "C_L" in wr:
         for k in ("C_L", "C_Dp", "C_Dv"):
             ref = float(f[k][np.argmin(f["h"])])
@@ -479,8 +524,8 @@ def report(res, rows):
         if "C_L" not in r or not b or "C_L" not in b:
             res.report(tag, float("nan"), None, r.get("error", "no result"))
             continue
-        vs_wr = ("; vs wall-resolved: IBM %+.2f %%, body-fitted wall function %+.2f %%"
-                 if wr and "C_L" in wr else "")
+        vs_wr = "; vs TMR CFL3D finest (wall-resolved): IBM %+.2f %%, body-fitted wall function %+.2f %%"
+        wr = ref_tmr
         if r.get("opt"):
             res.report(tag + " C_L vs body-fitted wall function (option)", r["C_L"], b["C_L"],
                        "%+.2f %%" % (100*(r["C_L"]/b["C_L"] - 1)))
