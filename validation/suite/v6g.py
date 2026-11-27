@@ -21,8 +21,9 @@ travels): Re 2 at eps/eps* = 0.4 and 0.9, Re 128 at 0.4; neutrally buoyant (rho_
 implicit); at Re 2, 0.4 also rho_s/rho = 0.5 implicit and 2 explicit (the settled state must not
 depend on the density or the coupling). The flow starts as Poiseuille flow, the sphere with the
 velocity and half the vorticity of the undisturbed flow at its centre. Averages over the last
-AVG of the run; settled if the averages of its two halves agree to SETTLE (V, Omega, G) and the
-force balance holds. A run ends once settled (segments from T_MIN to T_MAX, user 2026-11-25).
+AVG of the run; settled if the means of its two halves of each judged quantity (V, Omega, f/Re,
+beta) agree to SETTLE of its tolerance (user, 2026-11-27). A run ends once settled (segments from
+T_MIN to T_MAX, user 2026-11-25).
 Production settings (production(), user 2026-11-25): half the V6 step at Re 2 (nu dt/h^2 ~ 4, where
 the segregated outer loop contracts only ~0.9 per corrector), the V6 step at Re 128; outer
 correctors until the p residual is below PTOL; the free body kept for the rest of a step once its
@@ -77,9 +78,13 @@ D, DH = 0.4, 32
 POINTS = [(2.0, 0.4), (2.0, 0.9), (128.0, 0.4)]
 VARIANTS = [("implicit", 1.0), ("implicit", 0.5), ("explicit", 2.0)]   # at the first point
 AVG = 1/3                      # averaging window: the last third of the run
-SETTLE = 5e-4                  # V, Omega, G: the two halves of the window agree to this (relative):
-                               # TOL/10, the Richardson estimate doubles what is left (2e-3 ended Re
-                               # 128 at T 4.5 with Omega still falling 1e-3 more, 2026-11-25)
+# Settled (user, 2026-11-27): the means of the two halves of the window of each judged quantity (V,
+# Omega, beta relative, f/Re absolute) agree to SETTLE TOL; the Richardson estimate doubles what is
+# left. Until 2026-11-26 the criterion was 5e-4 relative on V, Omega and the driving gradient G: G/G0 - 1
+# is only ~0.01 at these points, so it let beta drift ~5 %; Re 128 ended at T 7.5 with beta still
+# rising 0.003 per unit time (Richardson beta +4.0 % instead of ~+2.7 %), f/Re was not checked.
+SETTLE = 0.1
+LPIPE = 3.0                    # pipe length (periodic)
 # End of a free run (user, 2026-11-25): in segments from T_MIN, extended by T_MIN/2 up to T_MAX,
 # until settled (SETTLE over the window of the run so far); the sphere settles within ~0.1 at Re 2
 T_MIN = {"low": 0.5, "high": 3.0}     # Re <= 8 / Re 128
@@ -127,18 +132,39 @@ def gradients(log):
     return g
 
 
-def settled(log):
-    """V, Omega and the driving gradient G over the averaging window: the means of its halves agree
-    to SETTLE"""
+def drifts(log, G0):
+    """the differences of the means of the two halves of the averaging window of the judged
+    quantities, in units of their tolerance TOL: V, Omega and beta relative, f/Re absolute
+    (G0: the driving gradient of the empty pipe)"""
     h = free_lines(log)
     g = gradients(log)
     n = min(len(g), len(h["t"]))
     t = h["t"][-n:]
+    VB = np.pi*D**3/6
+    aG = VB/(LPIPE*np.pi/4)
     V, dV, _ = window(t, h["U"][-n:, 0])
     Om, dOm, _ = window(t, h["Om"][-n:, 2])
+    _, dFy, _ = window(t, h["F"][-n:, 1])
     G, dG, _ = window(t, g[-n:])
-    return bool(abs(dV) <= SETTLE*abs(V) and abs(dOm) <= SETTLE*max(abs(Om), 1e-3)
-                and abs(dG) <= SETTLE*abs(G))
+    beta = (G/G0 - 1)/aG
+    return {"V": float(abs(dV)/abs(V)/TOL["V"]), "Om": float(abs(dOm)/max(abs(Om), 1e-3)/TOL["Om"]),
+            "fRe": float(abs(2*dFy/VB)/TOL["fRe"]),
+            "beta": float(abs(dG/(G0*aG))/max(abs(beta), 1e-3)/TOL["beta"])}
+
+
+def settled(log, G0):
+    """all judged quantities settled to SETTLE of their tolerance (drifts)"""
+    return max(drifts(log, G0).values()) <= SETTLE
+
+
+def case_log(d):
+    """the logs of a free run in order: log.ibmPimpleFoam, log.ibmPimpleFoam.1, ..."""
+    fs = sorted(d.glob("log.ibmPimpleFoam*"), key=lambda f: int(f.suffix[1:]) if f.suffix[1:].isdigit() else 0)
+    return [f.read_text() for f in fs]
+
+
+def latest_time(d):
+    return max(float(x.name) for x in (d / "processor0").iterdir() if re.fullmatch(r"[0-9.e+-]+", x.name))
 
 
 def window(t, q, frac=AVG):
@@ -580,7 +606,9 @@ def free_case(ctx, Re, er, coupling, rho, T=None, dtfac=1.0, np_=None, ptol=None
     init: a settled free case (its result dict) to start from, at its last written time and on the
     same decomposition (the half-step run of the Richardson pair): segments of T_MIN/2 from there,
     written by run time (the time index of the source counts its own steps), at most T_MAX; the
-    averages over these segments only"""
+    averages over these segments only.
+    A free run without result.json but with segments continues from its last one (a changed end
+    criterion, user 2026-11-27)."""
     hf, h0 = v6.mesh_of(D, DH)
     es = float(ref.eps_star(D))
     e = er*es
@@ -650,16 +678,26 @@ momentumSource { type ibmMeanVelocityForce; selectionMode all; fields (U); Ubar 
         dT = T_MIN[regime]/2
         nseg = int(round(dT/dt))
         t0 = 0.0
+        logs = case_log(d)                         # the segments run so far (resume)
         if init:
             s0 = ctx.root / init["name"]
-            t0 = max(float(x.name) for x in (s0 / "processor0").iterdir() if re.fullmatch(r"[0-9.e+-]+", x.name))
+            if logs:                               # resume: the start is the first time of this run
+                t0 = min(float(x.name) for x in (d / "processor0").iterdir()
+                         if re.fullmatch(r"[0-9.e+-]+", x.name))
+            else:
+                t0 = latest_time(s0)
             tn = "%.10g" % t0
             for q in sorted(s0.glob("processor*")):
                 if not (d / q.name / tn).exists():
                     shutil.copytree(q / "constant", d / q.name / "constant", dirs_exist_ok=True)
                     shutil.copytree(q / tn, d / q.name / tn)
-        Tk, k, logs = t0 + (dT if init else T_MIN[regime]), 0, []
-        while True:
+
+        def done(Tk):
+            return Tk >= t0 + T_MAX[regime] - 1e-9 or (Tk >= t0 + 2*dT - 1e-9 and settled("".join(logs), pipe["G"]))
+        k = len(logs)
+        Tk = latest_time(d) if logs else None
+        while Tk is None or not done(Tk):
+            Tk = t0 + (dT if init else T_MIN[regime]) if Tk is None else min(Tk + dT, t0 + T_MAX[regime])
             name_k = "log.ibmPimpleFoam" + (".%d" % k if k else "")
             geometry.control_dict(d, "ibmPimpleFoam", endTime=float("%.10g" % Tk), deltaT=dt,
                                   writeInterval=nseg)
@@ -672,9 +710,7 @@ momentumSource { type ibmMeanVelocityForce; selectionMode all; fields (U); Ubar 
                 common.set_keys(d / "system" / "controlDict", startFrom="latestTime")
                 common.sh("ibmPimpleFoam", d, name_k, np_=np_ or NP_CASE)
             logs.append((d / name_k).read_text())
-            if Tk >= t0 + T_MAX[regime] - 1e-9 or (Tk >= t0 + 2*dT - 1e-9 and settled("".join(logs))):
-                break
-            Tk, k = min(Tk + dT, t0 + T_MAX[regime]), k + 1
+            k += 1
         T = Tk
         log = "".join(logs)
     if coupling == "prescribed":
@@ -704,7 +740,8 @@ momentumSource { type ibmMeanVelocityForce; selectionMode all; fields (U); Ubar 
          "steps": len(h["t"]), "cells": cells, "nouter": log.count("PIMPLE: iteration")/max(len(h["t"]), 1),
          "V": float(V), "dV": float(dV), "sV": float(sV), "Om": float(Om), "dOm": float(dOm), "sOm": float(sOm),
          "fRe": float(2*Fy/VB), "sfRe": float(2*sFy/VB), "G": float(G), "G0": pipe["G"],
-         "beta": float((G/pipe["G"] - 1)/aG), "settled": settled(log), "adaptive": adaptive,
+         "beta": float((G/pipe["G"] - 1)/aG), "settled": settled(log, pipe["G"]), "drifts": drifts(log, pipe["G"]),
+         "adaptive": adaptive,
          "Fx_res": float(np.abs(h["F"][-n:, 0]).mean()*2/VB), "Mz_res": float(np.abs(h["M"][-n:, 2]).mean()*2/VB)}
     f.write_text(json.dumps(r))
     return r
@@ -850,8 +887,9 @@ def run(ctx, res):
     keys = ("V", "Om", "fRe", "beta")
     for c in cases + half:
         tag = "Re %g eps/eps* %g %s rho_s/rho %g dt %g" % (c["Re"], c["epsr"], c["coupling"], c["rho"], c["dt"])
-        res.le("%s: settled (V, Omega over the halves of the last third, end time %g)" % (tag, c["T"]),
-               max(abs(c["dV"])/abs(c["V"]), abs(c["dOm"])/max(abs(c["Om"]), 1e-3)), SETTLE)
+        dr = drifts("".join(case_log(ctx.root / c["name"])), c["G0"])
+        res.le("%s: settled (halves of the last third, in units of TOL, end time %g)" % (tag, c["T"]),
+               max(dr.values()), SETTLE, "V %.3f, Omega %.3f, f/Re %.3f, beta %.3f" % tuple(dr[k] for k in keys))
     res.data["balance"] = bal
     for c, c2, p in zip(cases, half, bal):
         p6 = v6_point(c["Re"], c["epsr"])
