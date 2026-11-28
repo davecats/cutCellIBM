@@ -4,10 +4,12 @@ curved wall is out of reach for a Cartesian mesh. Immersed meshes: tensor-produc
 band dx = 2e-3, dy = 2, 4, 8e-4 (h+ ~ 33, 67, 133 at x = 0.75) for -0.1 <= x <= 1.6, y <= 0.13,
 stretched (ratio 1.1) to the TMR domain [-25, 26.5] x [0, 5]; the wall 0 <= x <= 1.5 (bump
 y = 0.05 sin^4(pi x/0.9 - pi/3) on 0.3..1.2) an STL body, its ends mid-cell, the flat parts cutting the
-bottom row with fluid fraction f = 0.5; the mesh bottom a symmetry plane (1 - f) dy below. Body-fitted
+bottom row with fluid fraction f = 0.5; the mesh bottom a symmetry plane (1 - f) dy below, free-slip
+boxes at the wall height ahead of and behind it (no step at the wall ends: the TMR geometry). Body-fitted
 references: the TMR 705 x 321 grid coarsened at the wall to the same first-cell height (Spalding's
-law, as V8), and the TMR 705 x 321 grid itself, wall-resolved, against the TMR values (REPORT: the
-OpenFOAM SA is not the TMR SA). Quantities: C_p(x), C_f(x), C_f at x = 0.632, 0.75, 0.868, C_L,
+law, as V8), and the TMR 705 x 321 grid itself, wall-resolved, against the TMR values (REPORT). The TMR
+is compressible (M 0.2): C_L, C_Dp, C_p of the TMR divided by the Prandtl-Glauert factor (user,
+2026-11-28). Quantities: C_p(x), C_f(x), C_f at x = 0.632, 0.75, 0.868, C_L,
 C_Dp, C_Dv, u and nu_t/nu profiles at x = 0.75, 1.20148. Tier 2, parallel runs of NP ranks."""
 import gzip
 import os
@@ -49,6 +51,8 @@ XCF = tmr.BUMP["x_cf"]
 XPROF = (0.75, 1.20148)
 LREF = tmr.BUMP["ref_length"]
 CP_WIN = (0.1, 1.4)
+PG = tmr.prandtl_glauert(tmr.BUMP["mach"])
+PGTAG = " (Prandtl-Glauert, M %g)" % tmr.BUMP["mach"]
 TOL_CP, RTOL_CF, RTOL_CL = 0.005, 0.03, 0.02
 OPTIONS = {"noConv": dict(ibmConvection=False), "convLaw": dict(ibmConvectionWallLaw=True)}
 
@@ -221,8 +225,17 @@ patches
     if ibm:
         (d / "constant" / "triSurface").mkdir(parents=True, exist_ok=True)
         write_stl(d / "constant" / "triSurface" / "bump.stl")
+        # free-slip bodies ahead of and behind the wall, at its height and touching it (their common
+        # faces are no wall, G1), through the inflow and outflow: the immersed geometry is the TMR one.
+        # Without them the bottom symmetry plane (1 - f) dy below the wall left a step of that height
+        # at x = 0 and 1.5, whose suction added to C_L (+8.3 % at h133, f 0.5; finding 23, user
+        # 2026-11-28). They are no walls for the SA distance (ibmLevelSet: no-slip bodies only)
         geometry.ibm_properties(d, {"bump": {"type": "triSurfaceMesh", "file": '"bump.stl"', "wallType": "noSlip",
-                                             "wallFunction": "spalartAllmaras"}},
+                                             "wallFunction": "spalartAllmaras"},
+                                    "lead": {"type": "box", "min": (-26.0, -1.0, -1.0), "max": (0.0, 0.0, 1.0),
+                                             "wallType": "freeSlip"},
+                                    "trail": {"type": "box", "min": (1.5, -1.0, -1.0), "max": (27.0, 0.0, 1.0),
+                                              "wallType": "freeSlip"}},
                                 mergeAlpha=0.5, nSubSamples=32, **(OPTIONS.get(opt) or {}))
     write_dict(d / "system" / "fvSchemes", "dictionary", "fvSchemes", """
 ddtSchemes      { default steadyState; }
@@ -517,18 +530,23 @@ def report(res, rows):
     wr = by.get("bf_wr")
     f = tmr.bump_forces()["CFL3D"]
     cfr = tmr.bump_cf()
-    ref_tmr = {k: float(f[k][np.argmin(f["h"])]) for k in ("C_L", "C_Dp", "C_Dv")}
+    # the TMR is compressible (M 0.2): its pressure coefficients C_L, C_Dp, C_p divided by the
+    # Prandtl-Glauert factor are the incompressible reference (user, 2026-11-28, finding 23; C_Dv,
+    # C_f as they are)
+    ref_tmr = {k: float(f[k][np.argmin(f["h"])])/(PG if k in ("C_L", "C_Dp") else 1) for k in ("C_L", "C_Dp", "C_Dv")}
     for x in XCF:
         h, q = cfr[("CFL3D", x)]
         ref_tmr["cf_%g" % x] = float(q[np.argmin(h)])
+    xt, ct = tmr.bump_cp()
+    cpt = (xt, ct/PG)
     if wr and "C_L" in wr:
         res.report("bf_wr stationarity: C_L, C_D change over the last 10 %% (not converged at %d)" % END,
                    wr.get("stat_dev", float("nan")), None)
     if wr and "C_L" in wr:
         for k in ("C_L", "C_Dp", "C_Dv"):
-            ref = float(f[k][np.argmin(f["h"])])
-            res.report("body-fitted 705 (wall-resolved) %s vs TMR CFL3D finest" % k, wr[k], ref,
-                       "deviation %+.2f %%" % (100*(wr[k]/ref - 1)))
+            res.report("body-fitted 705 (wall-resolved) %s vs TMR CFL3D finest%s" % (k, PGTAG if k != "C_Dv" else ""),
+                       wr[k], ref_tmr[k], "deviation %+.2f %%" % (100*(wr[k]/ref_tmr[k] - 1)))
+        res.report("body-fitted 705 (wall-resolved) max |C_p - C_p,TMR| 0.1..1.4" + PGTAG, cp_dev(wr, cpt), None)
         for x in XCF:
             h, q = cfr[("CFL3D", x)]
             ref = float(q[np.argmin(h)])
@@ -553,7 +571,6 @@ def report(res, rows):
             continue
         # C_p by the same rule (user, 2026-11-24): within TOL_CP of TMR, closer to TMR than
         # Spalding, or within TOL_CP of Spalding
-        cpt = tmr.bump_cp()
         e, es, eb = cp_dev(r, cpt), cp_dev(b, cpt), cp_dev(r, b)
         why = ("within %g of TMR" % TOL_CP if e <= TOL_CP else "closer to TMR than Spalding" if e < es else
                "within %g of Spalding (coherent)" % TOL_CP if eb <= TOL_CP else "")

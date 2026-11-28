@@ -25,7 +25,14 @@ DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "tmr")
 
 FLATPLATE = {"Re_per_length": 5e6, "x_cf": 0.970084071, "ref_length": 2.0, "nuTilda_inf/nu": 3.0}
 BUMP = {"Re_per_length": 3e6, "x_cf": (0.6321975, 0.75, 0.8678025), "ref_length": 1.5,
-        "nuTilda_inf/nu": 3.0}
+        "nuTilda_inf/nu": 3.0, "mach": 0.2}
+
+
+def prandtl_glauert(mach):
+    """1/sqrt(1 - M^2): the TMR results are compressible (M 0.2); pressure coefficients (C_p, C_L,
+    C_Dp) of the incompressible flow are those of the TMR divided by it (V16: the body-fitted
+    wall-resolved 705 run then matches C_L to 0.03 %, C_p to 0.0011; finding 23)"""
+    return 1/np.sqrt(1 - mach**2)
 
 
 def bump_y(x):
