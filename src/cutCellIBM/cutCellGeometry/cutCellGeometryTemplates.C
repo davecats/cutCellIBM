@@ -9,6 +9,28 @@
 #include "syncTools.H"
 #include "PstreamBuffers.H"
 
+namespace Foam
+{
+namespace cutCellGeometryDetail
+{
+    // The value on a free-slip wall for fluidGrad, as on a slip or symmetry
+    // patch: zero normal gradient for a scalar (or any other type), and for
+    // the velocity the wall velocity w plus the tangential part of the cell
+    // velocity relative to it (n the wall normal)
+    template<class Type>
+    inline Type slipWallValue(const Type& v, const Type&, const vector&)
+    {
+        return v;
+    }
+
+    inline vector slipWallValue(const vector& v, const vector& w, const vector& n)
+    {
+        const vector r(v - w);
+        return w + r - (r & n)*n;
+    }
+}
+}
+
 template<class Type>
 void Foam::cutCellGeometry::zeroSolid
 (
@@ -430,15 +452,35 @@ Foam::cutCellGeometry::fluidGrad
     }
 
     // Wall value through closure: sum_f theta_f Sf + Sw = 0, so a uniform
-    // field equal to the wall value has zero gradient
+    // field equal to the wall value has zero gradient. On a free-slip wall
+    // the given value is replaced by the slip value of the cell (a scalar:
+    // zero normal gradient; the velocity: its tangential part relative to
+    // the given wall velocity): the Dirichlet value of a no-slip wall there
+    // gave the turbulence models a wall vorticity U/d and a nuTilda
+    // gradient that do not exist, and SA production ran away (V16
+    // free-slip lead/trail, finding 23)
     const vectorField& Sw = Sw_.primitiveField();
     const scalarField& V = mesh_.V();
+    const Field<Type>& vfI = vf.primitiveField();
     forAll(gI, celli)
     {
         if (alpha_[celli] > 0)
         {
-            gI[celli] = (gI[celli] + Sw[celli]*wallValue[celli])
-                       /(alpha_[celli]*V[celli]);
+            Type w(wallValue[celli]);
+            const label bodyi = cellBody_[celli];
+            if
+            (
+                bodyi >= 0 && bodyi < bodies_.size()
+             && bodies_[bodyi].wall() == ibmBody::FREESLIP
+             && magSqr(Sw[celli]) > 0
+            )
+            {
+                w = cutCellGeometryDetail::slipWallValue
+                (
+                    vfI[celli], w, Sw[celli]/mag(Sw[celli])
+                );
+            }
+            gI[celli] = (gI[celli] + Sw[celli]*w)/(alpha_[celli]*V[celli]);
         }
         else
         {

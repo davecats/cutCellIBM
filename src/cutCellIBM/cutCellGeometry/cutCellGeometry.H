@@ -793,7 +793,10 @@ public:
             //  (sum_f theta_f vf_f Sf + vf_w Sw)/(alpha V), zero in the solid.
             //  For quantities of the turbulence models (velocity gradient
             //  with the wall velocity, nuTilda with zero), where fvc::grad
-            //  would treat the immersed wall as zero-gradient.
+            //  would treat the immersed wall as zero-gradient. On free-slip
+            //  walls the slip value of the cell instead (zero normal
+            //  gradient; for a vector, the tangential part relative to the
+            //  given wall value), as on a slip or symmetry patch.
             template<class Type>
             tmp
             <
