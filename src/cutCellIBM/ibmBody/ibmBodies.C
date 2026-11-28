@@ -2,6 +2,10 @@
 #include "fvMesh.H"
 #include "Time.H"
 #include "searchableSurface.H"
+#include "triSurfaceMesh.H"
+#include "triSurfaceTools.H"
+#include "labelVector.H"
+#include <algorithm>
 #include "addToRunTimeSelectionTable.H"
 
 namespace Foam
@@ -199,6 +203,17 @@ void Foam::searchableSurfaceBody::levelSet
     scalarField& phi
 ) const
 {
+    // A triangulated surface: nearest triangle from a bounding-volume
+    // hierarchy. The octree of triSurfaceMesh splits its box in all three
+    // directions and stops when the triangles get duplicated; on a surface
+    // extruded along one direction (2-D cases: every triangle spans the box)
+    // that leaves it a few levels deep and the search close to exhaustive
+    if (isA<triSurfaceMesh>(surfPtr_()))
+    {
+        levelSetBvh(refCast<const triSurfaceMesh>(surfPtr_()), pts, phi);
+        return;
+    }
+
     List<pointIndexHit> info;
     surfPtr_().findNearest(pts, scalarField(pts.size(), GREAT), info);
 
@@ -209,6 +224,187 @@ void Foam::searchableSurfaceBody::levelSet
     {
         scalar d = info[i].hit() ? mag(info[i].hitPoint() - pts[i]) : GREAT;
         phi[i] = (vt[i] == volumeType::INSIDE) ? -d : d;
+    }
+}
+
+
+void Foam::searchableSurfaceBody::buildBvh(const triSurface& surf) const
+{
+    const pointField& pts = surf.points();
+    const label nTri = surf.size();
+
+    List<boundBox> triBox(nTri);
+    pointField triCtr(nTri);
+    forAll(surf, i)
+    {
+        const triFace& f = surf[i];
+        triBox[i] = boundBox(pts[f[0]], pts[f[0]]);
+        triBox[i].add(pts[f[1]]);
+        triBox[i].add(pts[f[2]]);
+        triCtr[i] = triBox[i].centre();
+    }
+
+    bvhTri_ = identity(nTri);
+    DynamicList<boundBox> boxes;
+    DynamicList<label> child, start, size;
+
+    // Nodes still to split: (node, begin, end)
+    DynamicList<labelVector> pending;
+    boxes.append(boundBox());
+    child.append(-1); start.append(0); size.append(nTri);
+    pending.append(labelVector(0, 0, nTri));
+
+    const label leafSize = 4;
+
+    while (pending.size())
+    {
+        const labelVector job(pending.remove());
+        const label node = job[0];
+        const label b = job[1];
+        const label e = job[2];
+
+        boundBox bb(triBox[bvhTri_[b]]);
+        boundBox cb(triCtr[bvhTri_[b]], triCtr[bvhTri_[b]]);
+        for (label k = b + 1; k < e; ++k)
+        {
+            bb.add(triBox[bvhTri_[k]]);
+            cb.add(triCtr[bvhTri_[k]]);
+        }
+        boxes[node] = bb;
+        start[node] = b;
+        size[node] = e - b;
+
+        const vector span(cb.span());
+        direction dir = 0;
+        if (span.y() > span[dir]) dir = 1;
+        if (span.z() > span[dir]) dir = 2;
+
+        if (e - b <= leafSize || span[dir] <= 0)
+        {
+            continue;
+        }
+
+        // Median split of the centres along the longest direction
+        const label m = (b + e)/2;
+        std::nth_element
+        (
+            bvhTri_.begin() + b,
+            bvhTri_.begin() + m,
+            bvhTri_.begin() + e,
+            [&](const label i, const label j)
+            {
+                return triCtr[i][dir] < triCtr[j][dir]
+                    || (triCtr[i][dir] == triCtr[j][dir] && i < j);
+            }
+        );
+
+        child[node] = boxes.size();
+        for (label s = 0; s < 2; ++s)
+        {
+            boxes.append(boundBox());
+            child.append(-1); start.append(0); size.append(0);
+        }
+        pending.append(labelVector(child[node], b, m));
+        pending.append(labelVector(child[node] + 1, m, e));
+    }
+
+    bvhBox_.transfer(boxes);
+    bvhChild_.transfer(child);
+    bvhStart_.transfer(start);
+    bvhSize_.transfer(size);
+}
+
+
+void Foam::searchableSurfaceBody::levelSetBvh
+(
+    const triSurface& surf,
+    const pointField& pts,
+    scalarField& phi
+) const
+{
+    if (surf.empty())
+    {
+        phi = GREAT;
+        return;
+    }
+    if (bvhBox_.empty())
+    {
+        buildBvh(surf);
+    }
+
+    const pointField& sp = surf.points();
+
+    // Squared distance of a point to a box
+    auto boxDistSqr = [](const boundBox& bb, const point& p)
+    {
+        scalar d2 = 0;
+        for (direction c = 0; c < 3; ++c)
+        {
+            const scalar d =
+                max(max(bb.min()[c] - p[c], p[c] - bb.max()[c]), scalar(0));
+            d2 += d*d;
+        }
+        return d2;
+    };
+
+    DynamicList<label> stack(64);
+
+    forAll(pts, i)
+    {
+        const point& p = pts[i];
+        scalar best = GREAT;
+        label bestTri = -1;
+        point bestPt(p);
+
+        stack.clear();
+        stack.append(0);
+        while (stack.size())
+        {
+            const label node = stack.remove();
+            if (boxDistSqr(bvhBox_[node], p) >= best)
+            {
+                continue;
+            }
+            if (bvhChild_[node] < 0)
+            {
+                for (label k = 0; k < bvhSize_[node]; ++k)
+                {
+                    const label ti = bvhTri_[bvhStart_[node] + k];
+                    const pointHit h(surf[ti].nearestPoint(p, sp));
+                    const scalar d2 = sqr(h.distance());
+                    if (d2 < best || (d2 == best && ti < bestTri))
+                    {
+                        best = d2;
+                        bestTri = ti;
+                        bestPt = h.rawPoint();
+                    }
+                }
+            }
+            else
+            {
+                // The nearer child is visited first
+                const label c0 = bvhChild_[node];
+                const scalar d0 = boxDistSqr(bvhBox_[c0], p);
+                const scalar d1 = boxDistSqr(bvhBox_[c0 + 1], p);
+                if (d0 <= d1)
+                {
+                    stack.append(c0 + 1);
+                    stack.append(c0);
+                }
+                else
+                {
+                    stack.append(c0);
+                    stack.append(c0 + 1);
+                }
+            }
+        }
+
+        const scalar d = mag(bestPt - p);
+        phi[i] =
+        (
+            triSurfaceTools::surfaceSide(surf, p, bestTri)
+         == triSurfaceTools::INSIDE
+        ) ? -d : d;
     }
 }
 

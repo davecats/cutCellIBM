@@ -21,6 +21,7 @@
 #ifndef ibmBodies_H
 #define ibmBodies_H
 
+#include "boundBox.H"
 #include "ibmBody.H"
 #include "volFields.H"
 
@@ -78,9 +79,24 @@ public:
 };
 
 
+class triSurface;
+
 class searchableSurfaceBody : public ibmBody
 {
     autoPtr<searchableSurface> surfPtr_;
+
+    //- Bounding-volume hierarchy over the triangles of a triSurfaceMesh
+    //  (built at the first level-set evaluation): node boxes, the first
+    //  child (the second follows it; -1 in a leaf), and the range of a leaf
+    //  in the triangle list
+    mutable List<boundBox> bvhBox_;
+    mutable labelList bvhChild_;
+    mutable labelList bvhStart_;
+    mutable labelList bvhSize_;
+    mutable labelList bvhTri_;
+
+    void buildBvh(const triSurface&) const;
+    void levelSetBvh(const triSurface&, const pointField&, scalarField&) const;
 public:
     TypeName("searchableSurface");
     searchableSurfaceBody(const word&, const fvMesh&, const dictionary&);
