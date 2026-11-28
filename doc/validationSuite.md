@@ -814,7 +814,30 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
   0.0177/0.0182, 0.0261/0.0170 (bf_wr 0.014). Result: all PASS except **h133 C_L and C_p** (h⁺ ≈ 133,
   the coarsest band: the immersed wall function is worse than Spalding there), a finding to
   investigate. Downstream of the bump (x = 0.87) both wall functions are 12–19 % off TMR and agree
-  within 2–4 %: a wall-function limitation in the adverse pressure gradient.
+  within 2–4 %: a wall-function limitation in the adverse pressure gradient. bf_wr (REPORT) was
+  continued in the background to 480000 iterations (draco, chunked, finished 2026-11-27): stationary,
+  C_L 0.024391 (−2.0 % from TMR), C_D 0.0036031 (+0.9 %). No V16 baseline (finding 23 open).
+- **V6G** (2026-11-25/28, branch `feature_free_motion`, module `v6g.py` there, OpenFOAM v2412; key
+  72ee6a3, suite db7602b, `~/runs/suite/72ee6a3/V6G`, draco, chunked). V6 in the laboratory frame: the
+  pipe still, the sphere free along x and about z (implicit coupling), transverse position held; the
+  settled time average must reproduce the V6 balance at the same point and mesh. Points rigid d 0.4,
+  d/h 32 (V6 h80 mesh refined over the whole length, 408480 cells): Re 2 ε/ε* 0.4, 0.9, Re 128 0.4,
+  ρ_s/ρ 1; at Re 2 0.4 also ρ_s/ρ 0.5 implicit and 2 explicit. Gate G1 (V6G): free sphere under a
+  constant force in the Stokes box, terminal velocity within 0.02 % of the static drag (implicit
+  ρ_s/ρ 1, 0.5, 0.1, explicit 10), dt scan first order. User decisions: production half the V6 step at
+  Re ≤ 8 (ν dt/h² ≈ 4), the V6 step at Re 128; outer correctors to a p residual 1e-5 (cap 60; 1e-4
+  left 0.0024 in f/Re at Re 2), couplingTolerance 1e-6, finalOnLastPimpleIterOnly; settle-based end
+  in segments, settled when the halves of the window (last third) of V, Ω, β (relative) and f/Re
+  (absolute) agree to 0.1 of their tolerances (2026-11-27, db7602b; the first criterion, 5e-4 on the
+  driving gradient, let β drift ~5 % and ended Re 128 at T 7.5); judged on the Richardson estimate
+  2X(dt/2) − X(dt) (dt/2 from the settled production run) against the V6 balance recomputed on the
+  V6G mesh (V6 refines only near the sphere: f/Re up to 0.01 apart); tolerances V, Ω 0.5 %, f/Re
+  ±0.01, β 2 %; Re 128 Ω and β REPORT; BDF2 for the moving IBM later, as its own step. Result PASS
+  (39 checks): Re 2 0.4 V 0.000 %, Ω −0.016 %, f/Re +0.0005, β +0.016 %; Re 2 0.9 V +0.008 %,
+  Ω −0.015 %, f/Re −0.0027, β −0.019 %; Re 128 V −0.054 %, f/Re +0.0036, Ω −0.67 % (R), β +3.1 % (R:
+  0.703 at dt, 0.712 at dt/2, towards the transient static frame 0.713, away from the steady 0.6996,
+  finding 28). Variants within 5e-6 (V, Ω) and 4e-4 (f/Re) of production. Baseline accepted from
+  72ee6a3 (user, 2026-11-28, 554da12 on feature_free_motion). Findings 24–30.
 - **G8**: cylinder drag (the lift is zero by symmetry, solver noise) and the channel driving
   gradient u_τ², each run required stationary (the gradient changes ≤ 1e-10 over the last 100
   iterations): `residualControl` cannot trigger in this 1-D problem (the Uy and p residuals are
@@ -861,8 +884,8 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
   digit (D/h = 40: DIC 2.14122, GAMG 2.14117, with tolerance 1e-12 and relTol 1e-4 2.14118 and
   2.14117).
 - **V12, V13**: nested static refinement (h0 = 3.2, 7–9 levels), 8 ranks; V13 at Courant ≤ 0.8.
-- **V15**: the IBM plate gives no C_f(x) yet (no wall-shear output): C_D against body-fitted;
-  C_f(0.97) of the body-fitted run against TMR reported. Leading edge half a cell (5e-4)
+- **V15**: tier 1 judges C_D against body-fitted and reports the body-fitted C_f(0.97) against
+  TMR; tier 2 (87d4ddb) has the immersed C_f(x) from `ibmWallShear`. Leading edge half a cell (5e-4)
   downstream of the mesh line x = 0.
 
 ### Findings
@@ -1160,6 +1183,41 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
    (0.3–2 %), linked f = 0.05–0.3 converge (+0.9…+1.1 %). Relaxation U 0.7 or 0.5, ν̃ 0.5 (instead
    of 0.9, 0.7) keeps the cycle in both. Decision (user, 2026-11-21): h⁺ ≈ 10 stays in V7 tier 2,
    REPORT only: the mean u_τ over the last 1000 iterations and the cycle half range, no tolerance.
+23. **V16 at h⁺ ≈ 133: the immersed wall function is worse than body-fitted Spalding** (2026-11-24,
+   key 87d4ddb, `~/runs/suite_v2506/87d4ddb/V16`). On the coarsest band (first cell 8e-4, 0.016 of
+   the bump height) the immersed C_L is +6.1 % from TMR (Spalding −2.8 %) and max |C_p − C_p,TMR| on
+   0.1–1.4 is 0.026 (Spalding 0.017); C_f at the stations passes. The bands h⁺ ≈ 33 and 67 pass. Open:
+   to be investigated (sample distance and direction on the curved wall at large h). No baseline.
+24. **V6G: the lab-frame lift at the V6 step is set by the unconverged PIMPLE outer loop**
+   (2026-11-25, e92c145, branch feature_free_motion). f/Re −1.32 against −0.5625 at Re 2, ε/ε* 0.9:
+   not the moving-wall scheme and not the coupling (prescribed motion alike) but the segregated outer
+   iteration at ν dt/h² ≈ 8, contraction 0.93 per corrector (stock pimpleFoam on a body-fitted cavity
+   0.993). Resolved by residual control of the outer loop (p to 1e-5, user) and half the step at
+   Re ≤ 8; the p residual is a weak proxy. Accelerated outer iteration or coupled p–U solve noted.
+25. **V6G: uncovered cells refilled their pressure at every coupling corrector** (2026-11-25): the
+   pressure residual stayed at 0.87 and every step hit the 60-corrector cap. Fixed bca721e (the
+   solid state of the step start updated at every geometry update; prescribed runs bit-identical).
+26. **V6G: ibmMeanVelocityForce summed corrector increments** (2026-11-25): the pressure corrector
+   keeps only H/A of the velocity shift, so the source drifted and diverged at Re 128 (and in a
+   wall-less periodic box, ~2× per step). Fixed 13e83a8 (user: the consistent source, α flowDir dGradP
+   added to H in the pressure equation of both solvers); V6 s00 unchanged to 1e-9.
+27. **V6G: first-order time error of the moving geometry in the lab frame** (2026-11-25): the
+   disturbance crosses the mesh at ~V, numerical diffusion ~V² dt/2 (40 % of ν at Re 128, 0.3 % at
+   Re 2). Re 128 Ω −8.2 % at Courant 0.4, −4.4 % at half; a static frame on the same mesh and step
+   keeps the balance (torque 1e-7). Decision (user): Richardson in dt, Ω and β at Re 128 REPORT; BDF2
+   (backward, not Crank–Nicolson) for the moving IBM as a separate development step.
+28. **V6G: the V6 mesh is not the V6G mesh, and steady ≠ transient** (2026-11-25/26): V6 refines only
+   near the sphere, the V6G mesh over the whole length; on the latter the V6 balance gives f/Re up to
+   0.01 different. At Re 128 the steady (SIMPLEC) and the transient static-frame β differ by 2 %
+   (0.6996 against 0.713: the r_AU of the Rhie–Chow flux, finding 15). Decision (user): reference the
+   V6 balance recomputed on the V6G mesh.
+29. **V6G: settle criterion too weak for β** (2026-11-27): 5e-4 relative on the driving gradient G
+   allows ~5 % in β (G/G0 − 1 ≈ 0.01); f/Re was not checked. Fixed db7602b (the judged quantities to
+   0.1 of their tolerances; adaptive runs resume from their last segment). At Re 2, ε/ε* 0.9 the
+   criterion then sees the ±0.002 alternation of the lift means (per-step scatter ±0.025 from cells
+   covered and uncovered), not a drift.
+30. **V6G side findings, open**: `consistent no` gives an FPE with a moving body; a `flowDir` that
+   contradicts `Ubar` silently reverses the target of ibmMeanVelocityForce.
 
 ### Decisions (2026-11-07)
 

@@ -130,7 +130,7 @@ def table(out, r, name=None, keep=lambda c: True, notes=True):
 def current(commit, other, status):
     """the newest run of every gate and case (tiers 1 and 2) among the report commit, its ID=commit
     overrides and the status commit: what the overview shows"""
-    ids = ["G%d" % i for i in range(1, 10)] + ["V%d" % i for i in range(1, 17)]
+    ids = ["G%d" % i for i in range(1, 10)] + ["V%d" % i for i in range(1, 17)] + ["V6G"]
     res = []
     for k in ids:
         cand = [common.SUITE / "results" / c / ("%s.json" % k)
@@ -139,7 +139,8 @@ def current(commit, other, status):
         if cand:
             res.append(max(cand, key=lambda r: r["started"]))
     # gates, then tier 1, then tier 2
-    return sorted(res, key=lambda r: (r["id"][0] == "V", str(r["TIER"]), int(r["id"][1:])))
+    return sorted(res, key=lambda r: (r["id"][0] == "V", str(r["TIER"]), int(re.match(r"\d+", r["id"][1:]).group()),
+                                      r["id"]))
 
 
 def run_label(r):
@@ -148,6 +149,10 @@ def run_label(r):
     d = r.get("_dir", r["commit"])
     plat = {"hk2v2506": "HK2 v2506"}.get(d[len(r["commit"]) + 1:], tex(d[len(r["commit"]) + 1:]))
     return r"\texttt{%s}%s" % (r["commit"], r" {\scriptsize %s}" % plat if d != r["commit"] else "")
+
+
+# baselines accepted on another branch (the module and its baseline live there)
+BASELINE_ELSEWHERE = {"V6G": r"accepted from this run (branch \texttt{feature\_free\_motion}, \texttt{554da12})"}
 
 
 def summary_table(out, res):
@@ -169,7 +174,9 @@ def summary_table(out, res):
         f = common.SUITE / "baseline" / ("%s.json" % r["id"])
         bj = json.loads(f.read_text()) if f.exists() else {}
         b = bj.get("commit")
-        if b is None:
+        if b is None and r["id"] in BASELINE_ELSEWHERE:
+            base = BASELINE_ELSEWHERE[r["id"]]
+        elif b is None:
             base = "none"
         elif bj.get("accepted_from", b) == r["_dir"]:
             base = r"accepted from this run"
@@ -794,6 +801,155 @@ def v11(out, r):
     out.save(fig, "V11_bubble")
 
 
+def v15t2(out, r):
+    """V15 tier 2: C_f(x) of the immersed plate (ibmWallShear) against the wall-resolved body-fitted
+    273 run and body-fitted Spalding on the wall-function meshes; C_f(0.97) per mesh and cut fraction"""
+    import reference_tmr as tmr
+    rows = {x["name"]: x for x in r["data"]["rows"]}
+    ref = rows["bf_273"]
+    fig, ax = plt.subplots(1, 3, figsize=(7.0, 2.4), gridspec_kw={"width_ratios": [1.2, 1.2, 1]})
+    for a, mesh, title in ((ax[0], "273", "wall-resolved 273 x 193"), (ax[1], "h90", "wall function, $h^+ \\approx 90$")):
+        a.plot(ref["cfx"], ref["cf"], color=REF, lw=1.0, label="body-fitted 273 (wall-resolved)")
+        if mesh != "273":
+            b = rows["bf_" + mesh]
+            a.plot(b["cfx"], b["cf"], color=C[3], ls="--", label="body-fitted Spalding")
+        for i, f in enumerate((0.25, 0.5, 0.75)):
+            q = rows.get("ibm_%s_f%g_ma0.5" % (mesh, f))
+            if q:
+                a.plot(q["cfx"], q["cf"], color=C[i], lw=1.0, label="immersed, f %g" % f)
+        a.set_xlim(0, 2)
+        a.set_ylim(0.002, 0.0055)
+        a.set_xlabel("x")
+        a.set_title(title)
+    ax[0].set_ylabel("$C_f$")
+    ax[0].legend(fontsize=6)
+    ax[1].legend(fontsize=6)
+    meshes = ["137", "273", "545", "h30", "h90"]
+    for i, f in enumerate((0.25, 0.5, 0.75)):
+        y = [100*(rows["ibm_%s_f%g_ma0.5" % (m, f)]["cf097"]/ref["cf097"] - 1) for m in meshes]
+        ax[2].plot(range(len(meshes)), y, color=C[i], marker=M[i], lw=0.8, label="immersed f %g" % f)
+    y = [100*(rows["bf_" + m]["cf097"]/ref["cf097"] - 1) for m in meshes]
+    ax[2].plot(range(len(meshes)), y, color=C[3], marker=M[3], ls="--", lw=0.8, label="body-fitted")
+    ax[2].axhspan(-3, 3, color="#ececec", lw=0, zorder=0)
+    ax[2].set_xticks(range(len(meshes)))
+    ax[2].set_xticklabels(["137", "273", "545", "$h^+$30", "$h^+$90"])
+    ax[2].set_ylabel("$C_f(0.97)$ vs body-fitted 273 [%]")
+    ax[2].set_title("skin friction at x = 0.97 (band: 3 %)")
+    ax[2].legend(fontsize=6)
+    fig.tight_layout()
+    out.save(fig, "V15_cf")
+
+
+def v16(out, r):
+    """V16: C_p and C_f along the bump, TMR CFL3D finest grid, body-fitted wall-resolved (705) and
+    Spalding, immersed on the three first-cell bands"""
+    import reference_tmr as tmr
+    rows = {x["name"]: x for x in r["data"]["rows"]}
+    fig, ax = plt.subplots(1, 3, figsize=(7.2, 2.5))
+    xt, cpt = tmr.bump_cp()
+    for a in ax[:2]:
+        a.axvspan(0.3, 1.2, color="#f2f2f2", lw=0, zorder=0)
+    ax[0].plot(xt, cpt, color=REF, lw=1.0, label="TMR CFL3D finest")
+    q = rows["bf_wr"]
+    ax[0].plot(q["x"], q["cp"], color=REF, ls=":", lw=1.0, label="body-fitted 705 (wall-resolved)")
+    for i, band in enumerate(("h33", "h67", "h133")):
+        q = rows["ibm_" + band]
+        ax[0].plot(q["x"], q["cp"], color=C[i], lw=1.0, label="immersed %s" % band)
+        b = rows["bf_" + band]
+        ax[1].plot(b["x"], b["cf"], color=C[i], ls="--", lw=0.8)
+        ax[1].plot(q["x"], q["cf"], color=C[i], lw=1.0, label="%s: immersed (solid), Spalding (dashed)" % band)
+    ax[0].invert_yaxis()
+    ax[0].set_xlim(0, 1.5)
+    ax[0].set_xlabel("x")
+    ax[0].set_ylabel("$C_p$")
+    ax[0].set_title("wall pressure")
+    ax[0].legend(fontsize=5.5, loc="lower left")
+    q = rows["bf_wr"]
+    ax[1].plot(q["x"], q["cf"], color=REF, ls=":", lw=1.0, label="body-fitted 705")
+    cf = tmr.bump_cf()
+    for x0 in tmr.BUMP["x_cf"]:
+        k = min((k for k in cf if k[0].startswith("CFL3D")), key=lambda k: abs(k[1] - x0))
+        hh, vv = cf[k]
+        ax[1].plot([x0], [vv[np.argmin(hh)]], "o", color=REF, mfc="none", ms=5)
+    ax[1].plot([], [], "o", color=REF, mfc="none", label="TMR CFL3D finest")
+    ax[1].set_xlim(0, 1.5)
+    ax[1].set_ylim(0, 0.008)
+    ax[1].set_xlabel("x")
+    ax[1].set_ylabel("$C_f$")
+    ax[1].set_title("skin friction")
+    ax[1].legend(fontsize=5.5, loc="upper right")
+    ref = rows["bf_wr"]
+    labels = ["$C_L$"] + ["$C_f$(%.3g)" % x for x in tmr.BUMP["x_cf"]]
+    keys = ["C_L"] + ["cf_%g" % x for x in tmr.BUMP["x_cf"]]
+    for i, band in enumerate(("h33", "h67", "h133")):
+        q, b = rows["ibm_" + band], rows["bf_" + band]
+        tm = [c for c in r["checks"] if c["name"].startswith("ibm_%s " % band) and "vs TMR" in c["name"]]
+        refs = [c["ref"] for c in tm if "C_p" not in c["name"]]
+        ax[2].plot(np.arange(4) + 0.18*(i - 1), [100*(q[k]/v - 1) for k, v in zip(keys, refs)], color=C[i],
+                   marker=M[i], lw=0, label="immersed %s" % band)
+        ax[2].plot(np.arange(4) + 0.18*(i - 1), [100*(b[k]/v - 1) for k, v in zip(keys, refs)], color=C[i],
+                   marker=M[i], mfc="none", lw=0)
+    ax[2].plot([], [], "o", color=REF, mfc="none", lw=0, label="open: body-fitted Spalding")
+    ax[2].axhline(0, color=REF, lw=0.8)
+    ax[2].set_xticks(range(4))
+    ax[2].set_xticklabels(labels, fontsize=6)
+    ax[2].set_ylabel("vs TMR [%]")
+    ax[2].set_title("$C_L$ and $C_f$ at the stations")
+    ax[2].legend(fontsize=5.5)
+    fig.tight_layout()
+    out.save(fig, "V16_bump")
+
+
+V6G_VEC = r"\(([^)]*)\)"
+
+
+def v6g_series(d, G0):
+    """t, V, Omega, f/Re, beta per time step of a free V6G run (its logs in order)"""
+    fs = sorted(Path(d).glob("log.ibmPimpleFoam*"), key=lambda f: int(f.suffix[1:]) if f.suffix[1:].isdigit() else 0)
+    log = "".join(f.read_text() for f in fs)
+    pat = r"IBM free body sphere final: t (\S+) displacement %s velocity %s angularVelocity %s force %s" % ((V6G_VEC,)*4)
+    rows = np.array([[float(m[0]), float(m[2].split()[0]), float(m[3].split()[2]), float(m[4].split()[1])]
+                     for m in re.findall(pat, log)])
+    g = [re.findall(r"pressure gradient = ([-+0-9.eE]+)", it) for it in re.split(r"\nTime = ", log)[1:]]
+    g = np.array([float(x[-1]) for x in g if x])
+    n = min(len(g), len(rows))
+    rows, g = rows[-n:], g[-n:]
+    VB = np.pi*0.4**3/6
+    aG = VB/(3.0*np.pi/4)
+    return rows[:, 0], rows[:, 1], rows[:, 2], 2*rows[:, 3]/VB, (g/G0 - 1)/aG
+
+
+def v6g(out, r):
+    """V6G, Re 128: V, Omega, f/Re, beta of the free sphere against time at dt and dt/2 (means over
+    0.25), the sphere-frame balance on the same mesh and the Richardson estimate"""
+    root = Path(r["cases"])
+    D = r["data"]
+    i = next(k for k, c in enumerate(D["cases"][:3]) if c["Re"] > 8)
+    c, h, b = D["cases"][i], D["half"][i], D["balance"][i]
+    x = D["metrics"]["Re %g eps/eps* %g" % (c["Re"], c["epsr"])]["richardson"]
+    fig, ax = plt.subplots(1, 4, figsize=(7.4, 2.2))
+    lab = {"V": "V/J", "Om": r"$\Omega d_h/J$", "fRe": "f/Re", "beta": r"$\beta$"}
+    for j, (q, lbl) in enumerate(((c, "dt %g" % c["dt"]), (h, "dt/2"))):
+        t, V, Om, fRe, beta = v6g_series(root / q["name"], q["G0"])
+        edges = np.arange(np.floor(t[0]*4)/4, t[-1] + 1e-9, 0.25)
+        k = np.digitize(t, edges)
+        tm = [t[k == m].mean() for m in np.unique(k) if (k == m).sum() > 5]
+        for a, y in zip(ax, (V, Om, fRe, beta)):
+            a.plot(tm, [y[k == m].mean() for m in np.unique(k) if (k == m).sum() > 5], color=C[j], lw=1.0, label=lbl)
+            if j == 0:
+                a.axvspan(q["T"] - (q["T"] - t[0])/3, q["T"], color="#f0f0f0", lw=0, zorder=0)
+    for a, key in zip(ax, ("V", "Om", "fRe", "beta")):
+        a.axhline(b[key], color=REF, ls="--", lw=0.9, label="sphere frame (same mesh)")
+        a.plot([h["T"] + 0.6], [x[key]], "*", color=C[2], ms=7, label="Richardson")
+        a.set_title(lab[key])
+        a.set_xlabel("t J/$d_h$")
+    for a, lim in zip(ax, ((1.63, 1.67), (0.76, 0.86), (0.185, 0.21), (0.6, 0.75))):
+        a.set_ylim(*lim)
+    ax[0].legend(fontsize=5.5, loc="upper right")
+    fig.tight_layout()
+    out.save(fig, "V6G_history")
+
+
 def cost(out, R, commit, other):
     """tables/timings*.tex (timing.py) and the CPU time against the error of the immersed runs and of the
     body-fitted runs of the same problem, each against the finest body-fitted solution"""
@@ -878,7 +1034,10 @@ def main():
     flowfield.figures(out, R)
     cost(out, R, commit, other)
     T2 = {}
-    for k, fn in (("V6", None), ("V10", v10), ("V11", v11), ("V14", None)):   # tier-2 cases from the commit given as ID=commit
+    for k, fn in (("V6", None), ("V10", v10), ("V11", v11), ("V14", None), ("V15", v15t2), ("V16", v16),
+                  ("V6G", v6g)):   # tier-2 cases from the commit given as ID=commit
+        if k in ("V15", "V16", "V6G") and k not in other:
+            continue
         f = common.SUITE / "results" / other.get(k, commit) / ("%s.json" % k)
         if f.exists():
             r = T2[k] = json.loads(f.read_text())

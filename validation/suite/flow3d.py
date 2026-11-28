@@ -281,7 +281,106 @@ def v6(out, r):
     v6_figure(out, case, p)
 
 
-FIGURES = {"V6": v6, "V10": v10, "V11": v11, "V14": v14}
+def wrap_x(s, xc, L):
+    """shift the cells of a slice of a periodic (in x, length L) domain to x - xc in [-L/2, L/2) by
+    their centres (the seam at xc + L/2 lies outside the windows drawn)"""
+    i = s.ij.index(0)
+    w = (s.C[:, i] - xc + 0.5*L) % L - 0.5*L
+    sh = w - s.C[:, i]
+    s.C[:, i] += sh
+    s.rect[:, :, i] += sh[:, None]
+
+
+def v6g_flow(out, r):
+    """V6G, Re 128 eps/eps* 0.4 at the end of the dt run: the free sphere in the still pipe, symmetry
+    plane z = 0 around the sphere (lab frame): the axial disturbance U_x - u_Poiseuille with the
+    streamlines of the disturbance; the sphere frame U - V e_x (comparable with V6); the cut cells of
+    the moving sphere in the gap to the pipe wall"""
+    import re
+    root = Path(r["cases"])
+    D = r["data"]
+    c = next(x for x in D["cases"][:3] if x["Re"] > 8)
+    d = root / c["name"]
+    fs = sorted(d.glob("log.ibmPimpleFoam*"), key=lambda f: int(f.suffix[1:]) if f.suffix[1:].isdigit() else 0)
+    m = re.findall(r"IBM free body sphere final: t (\S+) displacement \((\S+) ", fs[-1].read_text())
+    L, RP, R, e = 3.0, 0.5, 0.2, c["e"]
+    xc = (float(m[-1][1]) + 0.5*L) % L - 0.5*L
+    fig, ax = plt.subplots(1, 3, figsize=(10.0, 2.9), layout="constrained",
+                           gridspec_kw={"width_ratios": [1.6, 1.6, 0.8]})
+    w = (-1.0, 1.0, -RP, RP)
+    s = Slice(d, 2, 1e-9, (-L/2, L/2, -RP, RP))
+    wrap_x(s, xc, L)
+    s.window = w
+    U = s.field("U")
+    y = s.C[:, 1]
+    uP = np.where(np.abs(y) < RP, 2.0*(1 - 4*y*y), 0.0)
+    dU = U.copy()
+    dU[:, 0] -= uP
+    pc = s.draw(ax[0], dU[:, 0], cmap=ff.DIV, norm=matplotlib.colors.TwoSlopeNorm(0.0))
+    s.streamlines(ax[0], dU, n=300, density=1.0)
+    for a in ax[:2]:
+        for yy in (-RP, RP):
+            a.axhline(yy, color=ff.WALL, lw=0.8)
+        sphere_section(a, (0, e, 0), R, 2, 0.0, s.ij)
+        a.set_xlabel("(x - $x_s$)/$d_h$")
+    ax[0].set_ylabel("y/$d_h$")
+    ax[0].set_title("lab frame: $U_x - u_P$, disturbance streamlines")
+    fig.colorbar(pc, ax=ax[0], location="bottom", fraction=0.05, pad=0.02).set_label("$(U_x - u_P)/J$")
+    Us = U.copy()
+    Us[:, 0] -= c["V"]
+    pc = s.draw(ax[1], mag(Us), norm=matplotlib.colors.Normalize(0, None))
+    s.streamlines(ax[1], Us, n=300, density=1.0)
+    ax[1].set_title("sphere frame: |U - V $e_x$|, streamlines")
+    fig.colorbar(pc, ax=ax[1], location="bottom", fraction=0.05, pad=0.02).set_label("|U - V $e_x$|/J")
+    g = RP - e - R
+    w2 = (-0.6*R, 0.6*R, e + R - 0.6*g - 0.05, RP + 0.03)
+    s2 = Slice(d, 2, 1e-9, (-L/2, L/2, w2[2], w2[3]))
+    wrap_x(s2, xc, L)
+    keep = (s2.C[:, 0] >= w2[0] - 0.02) & (s2.C[:, 0] <= w2[1] + 0.02)
+    s2.cells, s2.rect, s2.C, s2.alpha = s2.cells[keep], s2.rect[keep], s2.C[keep], s2.alpha[keep]
+    s2.window = w2
+    s2.draw(ax[2], mag(s2.field("U")), norm=matplotlib.colors.Normalize(0, None), edges=True)
+    sphere_section(ax[2], (0, e, 0), R, 2, 0.0, s2.ij, lw=1.0)
+    ax[2].axhline(RP, color=ff.WALL, lw=1.0)
+    ax[2].set_title("cut cells of the moving sphere, |U|")
+    ax[2].set_xlabel("(x - $x_s$)/$d_h$")
+    fig.suptitle("V6G: free sphere d = 0.4 in the still pipe, $\\epsilon/\\epsilon_*$ = %.1f, Re %g, d/h 32, t = %g "
+                 "(V = %.4f, $\\Omega$ = %.4f, travelled %.1f $d_h$)" % (c["epsr"], c["Re"], c["T"], c["V"], c["Om"],
+                                                                     float(m[-1][1])), fontsize=9)
+    out.save(fig, "V6G_flow")
+
+
+def v16_flow(out, r):
+    """V16 immersed h67 (converged): U_x over the bump, the cut cells of the immersed wall at the crest"""
+    import reference_tmr as tmr
+    d = Path(r["cases"]) / "ibm_h67"
+    pts = _tokens(d / "constant" / "polyMesh" / "points", float)[1:].reshape(-1, 3)
+    zc = 0.5*(pts[:, 2].min() + pts[:, 2].max())
+    fig, ax = plt.subplots(2, 1, figsize=(7.0, 3.6), layout="constrained", gridspec_kw={"height_ratios": [1.0, 1.2]})
+    w = (0.0, 1.5, 0.0, 0.15)
+    s = Slice(d, 2, zc, (w[0], w[1], -0.01, w[3]))
+    s.window = w
+    U = s.field("U")
+    pc = s.draw(ax[0], U[:, 0], norm=matplotlib.colors.Normalize(0, None))
+    ax[0].set_aspect("auto")
+    xb = np.linspace(0, 1.5, 600)
+    ax[0].plot(xb, tmr.bump_y(xb), color=ff.WALL, lw=0.8)
+    ax[0].set_title("immersed $h^+ \\approx 67$: $U_x/U_\\infty$ (y stretched)")
+    ax[0].set_ylabel("y")
+    fig.colorbar(pc, ax=ax[0], fraction=0.03, pad=0.01).set_label("$U_x/U_\\infty$")
+    yc = float(tmr.bump_y(0.75))
+    w2 = (0.70, 0.80, yc - 0.004, yc + 0.006)
+    s = Slice(d, 2, zc, w2)
+    s.draw(ax[1], s.field("U")[:, 0], norm=pc.norm, edges=True)
+    ax[1].set_aspect("auto")
+    ax[1].plot(xb, tmr.bump_y(xb), color=ff.WALL, lw=1.0)
+    ax[1].set_title("cut cells at the crest (immersed wall: line; solid cells grey)")
+    ax[1].set_xlabel("x")
+    ax[1].set_ylabel("y")
+    out.save(fig, "V16_flow")
+
+
+FIGURES = {"V6": v6, "V10": v10, "V11": v11, "V14": v14, "V16": v16_flow, "V6G": v6g_flow}
 
 
 def figures(out, R, only=None):

@@ -241,7 +241,7 @@ def tier2(commit, other=None):
     run (directory with a solver log) under the case directory of the result JSON"""
     other = other or {}
     out = []
-    keys = [("V%d" % i, "V%d" % i) for i in range(1, 17)]
+    keys = [("V%d" % i, "V%d" % i) for i in range(1, 17)] + [("V6G", "V6G")]
     if "V7t2" in other:   # the tier-2 runs of a tier-1 module (suite.py run V7 --tier2)
         keys.insert(6, ("V7", "V7t2"))
     for k, key in keys:
@@ -249,7 +249,7 @@ def tier2(commit, other=None):
         if not f.exists():
             continue
         res = json.loads(f.read_text())
-        if str(res.get("TIER")) != "2" and key == k:
+        if str(res.get("TIER")) != "2" and key == k and not (k == "V15" and k in other):   # V15=c: its tier-2 run
             continue
         root = Path(res["cases"]).expanduser()
         dirs = sorted({p.parent for p in root.rglob("log.*Foam*")
@@ -257,7 +257,7 @@ def tier2(commit, other=None):
         recs = [r for r in map(parse, dirs) if r]
         if not recs:
             continue
-        out.append(dict(id=k if key == k else "%s tier 2" % k, title=res["TITLE"], root=str(root), runs=len(recs),
+        out.append(dict(id=k if key == k and str(res.get("TIER")) == "2" else "%s tier 2" % k, title=res["TITLE"], root=str(root), runs=len(recs),
                         coreh=sum(r["exec"]*r["ranks"] for r in recs)/3600,
                         hosts=sorted({host_group(r["host"]) for r in recs}),
                         ranks=(min(r["ranks"] for r in recs), max(r["ranks"] for r in recs)),

@@ -4,6 +4,23 @@ Branch `feature_iddes_from_scalar_secondOrder`, pushed to origin at 690bd53 (thi
 after). Main tree `~/Codes/openFoam.ibm`, built with OpenFOAM v2412 at 2190505 (2026-11-15; the last
 commit touching src, applications or tutorials, so it is the suite key). Nothing is running.
 
+## Status 2026-11-28 (latest; the sections below are the history)
+
+- **HoreKa 2 is down until 2026-12-05**: local runs only, ≤ 100 cores in total, jobs above 4 h chunked
+  (`~/Codes/tools/chunkrun.sh 4 4`), launched with `~/Codes/tools/launch.sh`.
+- **V15 tier 2** PASS, baseline from the local rerun at 87d4ddb (eridanus, v2506; c911ae4).
+- **V16** (key 87d4ddb, v2506 trees `~/Codes/openFoam.ibm.docs/v2506`, `v2506b`; runs
+  `~/runs/suite_v2506/87d4ddb/V16`): two FAILs at h⁺ ≈ 133 (finding 23, open, no baseline); bf_wr
+  finished its 480000-iteration continuation (C_L −2.0 % from TMR, REPORT).
+- **V6G** PASS on branch `feature_free_motion` (pushed to origin up to 1490b05; db7602b and the
+  baseline 554da12 are local), key 72ee6a3, worktrees `~/Codes/openFoam.ibm.docs/freemotion` (suite
+  runs) and `freemotion_mb` (development, branch `feature_free_motion_multibody`, same commit). Run with
+  `suite.py run V6G --jobs 64 [--reuse ~/runs/suite/72ee6a3/V6G]` (without `--reuse` the suite starts a
+  fresh `V6G.1`). Findings 24–30. Next there: BDF2 for the moving IBM (user-accepted plan).
+- **Report** regenerated with V15 tier 2, V16 and V6G chapters, overview and cost chapter
+  (`latexreport.py ... V15=87d4ddb_eridanusv2506 V16=87d4ddb V6G=72ee6a3`; V6G.json and V16.json copied
+  into `validation/suite/results/72ee6a3`, `87d4ddb`).
+
 ## Where things stand
 
 - **Tier 1 passes at 8d416fd.** Every check against exact or reference data passes, and every case
