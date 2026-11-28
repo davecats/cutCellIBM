@@ -64,23 +64,13 @@ bool Foam::patchDistMethods::ibmLevelSet::correct(volScalarField& y)
     // turbulence models must not divide by zero).
     const scalar floor = 1e-9*mag(mesh_.bounds().span());
 
+    // Only the no-slip bodies are walls: a free-slip immersed wall is no
+    // wall to the turbulence models, as a slip or symmetry patch is none to
+    // meshWave (V16: free-slip bodies ahead of and behind the bump). Cells
+    // of a merged group (small cut cells linked to a master) are one control
+    // volume: every cell of the group gets the distance of its centroid
     scalarField d;
-    ibm.wallDistance(ibm.fluidCentroids(), d);
-
-    // Cells of a merged group (small cut cells linked to a master) are one
-    // control volume: every cell of the group gets the distance of its
-    // centroid
-    if (ibm.linking())
-    {
-        const scalarField& yGroup = ibm.linkWallDist();
-        forAll(d, celli)
-        {
-            if (yGroup[celli] > 0)
-            {
-                d[celli] = yGroup[celli];
-            }
-        }
-    }
+    ibm.noSlipWallDistance(d);
 
     scalarField& yI = y.primitiveFieldRef();
     forAll(yI, celli)
@@ -94,7 +84,7 @@ bool Foam::patchDistMethods::ibmLevelSet::correct(volScalarField& y)
         fvPatchScalarField& yp = y.boundaryFieldRef()[patchi];
         if (yp.empty()) continue;
         scalarField dp;
-        ibm.wallDistance(mesh_.boundary()[patchi].Cf(), dp);
+        ibm.noSlipWallDistance(mesh_.boundary()[patchi].Cf(), dp);
         forAll(yp, i)
         {
             yp[i] = min(yp[i], max(dp[i], floor));

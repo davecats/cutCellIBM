@@ -1131,6 +1131,78 @@ void Foam::cutCellGeometry::wallDistance
 }
 
 
+void Foam::cutCellGeometry::noSlipWallDistance
+(
+    const pointField& pts,
+    scalarField& d
+) const
+{
+    // the same min over the bodies as unionLevelSet, the free-slip ones
+    // left out (the same bodies on every processor: a level set that
+    // communicates is evaluated everywhere or nowhere)
+    d.setSize(pts.size());
+    d = GREAT;
+    scalarField phib;
+    forAll(bodies_, bodyi)
+    {
+        if (!bodies_[bodyi].hasLevelSet())
+        {
+            FatalErrorInFunction
+                << "Body " << bodies_[bodyi].name() << " has no level set: "
+                << "the distance to the immersed wall is only available for "
+                << "level-set bodies" << exit(FatalError);
+        }
+        if (bodies_[bodyi].wall() == ibmBody::NOSLIP)
+        {
+            bodies_[bodyi].evaluate(pts, phib);
+            d = min(d, phib);
+        }
+    }
+}
+
+
+void Foam::cutCellGeometry::noSlipWallDistance(scalarField& d) const
+{
+    bool allNoSlip = true;
+    forAll(bodies_, bodyi)
+    {
+        if (bodies_[bodyi].wall() != ibmBody::NOSLIP) allNoSlip = false;
+    }
+    const pointField xc(fluidCentroids());
+    if (allNoSlip)
+    {
+        wallDistance(xc, d);
+        if (linking())
+        {
+            forAll(d, celli)
+            {
+                if (linkWallDist_[celli] > 0) d[celli] = linkWallDist_[celli];
+            }
+        }
+        return;
+    }
+
+    noSlipWallDistance(xc, d);
+    if (linking())
+    {
+        // the group mean as for linkWallDist (calcLinks), collective
+        const scalarField& alpha = alpha_.primitiveField();
+        const scalarField& V = mesh_.V();
+        scalarField volSum(alpha*V);
+        scalarField ySum(alpha*V*d);
+        groupSum(volSum);
+        groupSum(ySum);
+        forAll(d, celli)
+        {
+            if (linkGroup_[celli] >= 0 && volSum[celli] > 0)
+            {
+                d[celli] = ySum[celli]/volSum[celli];
+            }
+        }
+    }
+}
+
+
 void Foam::cutCellGeometry::checkSchemes() const
 {
     // The second-order viscous fluxes live in the cutCellCorrected schemes:

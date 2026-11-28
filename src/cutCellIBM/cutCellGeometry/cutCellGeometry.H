@@ -741,6 +741,24 @@ public:
             //  error if a body has no level set (alpha-field body).
             void wallDistance(const pointField& pts, scalarField& d) const;
 
+            //- Distance to the union of the no-slip bodies at the given
+            //  points: the wall distance of the turbulence models, for
+            //  which a free-slip wall, like a slip or symmetry patch, is
+            //  no wall. GREAT where there is no no-slip body. The same as
+            //  wallDistance when every body is no-slip.
+            void noSlipWallDistance
+            (
+                const pointField& pts,
+                scalarField& d
+            ) const;
+
+            //- noSlipWallDistance at the fluid centroids of the cells, a
+            //  merged group taking the fluid-volume weighted mean over its
+            //  cells (as linkWallDist). With every body no-slip: the
+            //  level set at the fluid centroids and linkWallDist on the
+            //  groups, to the bit.
+            void noSlipWallDistance(scalarField& d) const;
+
             //- Fluid centroids of all cells (cell centre in full and solid
             //  cells), whether or not the second-order treatment is on
             tmp<pointField> fluidCentroids() const;
