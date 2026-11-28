@@ -39,7 +39,7 @@
         // Transpose part of the viscous stress, div(nuEff dev2(T(grad U))), on the
         // wet faces, with the velocity gradient over the fluid and the wall
         // velocity on the immersed wall (zero for a constant viscosity)
-        const volTensorField gradU
+        volTensorField gradU
         (
             ibm.fluidGrad
             (
@@ -49,6 +49,12 @@
               : vectorField(mesh.nCells(), Zero)
             )
         );
+        // Averaged over each merged group, as the gradient of the turbulence
+        // model: the closure over the fluid of a near-empty slave (alpha ~ 1e-3)
+        // is ~ u/(alpha h), and its side faces carried a stress that alternated
+        // with alpha from cell to cell (V16 h133 crest on a mesh line, finding 23)
+        ibm.groupAverage(gradU.primitiveFieldRef());
+        gradU.correctBoundaryConditions();
         UEqn -= fvc::div
         (
             ibm.thetaInterpolate(nuEff)
