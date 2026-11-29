@@ -847,9 +847,10 @@ def v16(out, r):
     rows = {x["name"]: x for x in r["data"]["rows"]}
     fig, ax = plt.subplots(1, 3, figsize=(7.2, 2.5))
     xt, cpt = tmr.bump_cp()
+    cpt = cpt/tmr.prandtl_glauert(tmr.BUMP["mach"])   # the incompressible reference, as v16.py judges it
     for a in ax[:2]:
         a.axvspan(0.3, 1.2, color="#f2f2f2", lw=0, zorder=0)
-    ax[0].plot(xt, cpt, color=REF, lw=1.0, label="TMR CFL3D finest")
+    ax[0].plot(xt, cpt, color=REF, lw=1.0, label="TMR CFL3D finest / Prandtl-Glauert")
     q = rows["bf_wr"]
     ax[0].plot(q["x"], q["cp"], color=REF, ls=":", lw=1.0, label="body-fitted 705 (wall-resolved)")
     for i, band in enumerate(("h33", "h67", "h133")):
@@ -873,7 +874,7 @@ def v16(out, r):
         ax[1].plot([x0], [vv[np.argmin(hh)]], "o", color=REF, mfc="none", ms=5)
     ax[1].plot([], [], "o", color=REF, mfc="none", label="TMR CFL3D finest")
     ax[1].set_xlim(0, 1.5)
-    ax[1].set_ylim(0, 0.008)
+    ax[1].set_ylim(0, 0.0115)   # headroom for the legend above the curves
     ax[1].set_xlabel("x")
     ax[1].set_ylabel("$C_f$")
     ax[1].set_title("skin friction")

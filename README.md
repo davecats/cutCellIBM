@@ -18,14 +18,16 @@ Development principles (numerical correctness first, no case-specific fixes, val
 stresses one component at a time): `doc/developerNotes.md`. Validation suite design:
 `doc/validationSuite.md`.
 
-**Validation report: [`doc/validationReport.pdf`](doc/validationReport.pdf)** (status 2026-11-28,
-code 8c6cc10, V15/V16 87d4ddb, V6G 72ee6a3). Every case has a flow description, a picture of the flow with the immersed wall,
+**Validation report: [`doc/validationReport.pdf`](doc/validationReport.pdf)** (status 2026-11-29,
+code 8c6cc10, V15 87d4ddb, V16 4139c3c, V6G 72ee6a3). Every case has a flow description, a picture of the flow with the immersed wall,
 its checks against the reference and the findings and decisions. Tier 1 (gates G1–G9 and V1–V5, V7,
 V12, V13, V15) passes against its baselines, on the workstations (OpenFOAM v2412) and on HoreKa 2
 (v2506, where tier 2 continues; V12 re-accepted from that run). Tier 2: V6 (sphere migrating in a pipe), V10 (sphere,
 Re 20–300), V11 (clean bubble), V14 (DFG 3-D), the V7 sweeps and V15 complete (immersed C_f(x), wall
-functions) pass, and their baselines are accepted. V16 (TMR bump, wall functions) passes on the
-bands h⁺ ≈ 33 and 67 and fails C_L and C_p at h⁺ ≈ 133 (open finding, no baseline). V6G (V6 in the
+functions) pass, and their baselines are accepted. V16 (TMR bump, wall functions) passes on all
+three bands (immersed C_L within 1.05 % of TMR, reference corrected for M 0.2) after finding 23
+(free-slip boxes at the wall ends, free-slip walls in SA, the transpose stress in linked slivers);
+baseline accepted from 4139c3c. V6G (V6 in the
 laboratory frame with a freely moving sphere, branch `feature_free_motion`) passes, baseline accepted
 there. The overview at the start lists the newest run of every gate and case with its baseline; the chapter
 "Cost" compares immersed and body-fitted runs and gives the cost of the tier-2 runs. V8, V9 and V12

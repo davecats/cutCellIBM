@@ -4,7 +4,21 @@ Branch `feature_iddes_from_scalar_secondOrder`, pushed to origin at 690bd53 (thi
 after). Main tree `~/Codes/openFoam.ibm`, built with OpenFOAM v2412 at 2190505 (2026-11-15; the last
 commit touching src, applications or tutorials, so it is the suite key). Nothing is running.
 
-## Status 2026-11-28 (latest; the sections below are the history)
+## Status 2026-11-29 (latest; the sections below are the history)
+
+- **V16 PASS, baseline accepted** from key 4139c3c (cbcb8f0; tree `~/Codes/openFoam.ibm.docs/v2506c`,
+  runs `~/runs/suite_v2506/4139c3c/V16`, body-fitted runs copied from 87d4ddb). Finding 23 resolved
+  (findings 31–34): TMR divided by Prandtl–Glauert (b3c1c90), free-slip boxes at the wall ends
+  (b3c1c90), SA wall distance from no-slip bodies (e6d8b5e), slip value in `fluidGrad` (30050b4),
+  group-averaged transpose stress in UEqn (4139c3c). V7, V15 tier 1 PASS on 4139c3c (eridanus).
+  Tier 2 of V7, V15 not rerun on 4139c3c. Diagnostics in `~/runs/v16_diag`.
+- **Report** regenerated with `V16=4139c3c` (V16.json copied into `validation/suite/results/4139c3c`).
+- **Offered, not applied**: a fast STL level-set patch from the NeoN session
+  (`~/runs/neon/patches/0001-searchableSurfaceBody-nearest-triangle-of-a-triSurfa.patch`); needs the
+  parallel and tier-1 gates first.
+- Unpushed on this branch: bd93171, b3c1c90, e6d8b5e, 30050b4, 4139c3c, cbcb8f0 and this report.
+
+## Status 2026-11-28
 
 - **HoreKa 2 is down until 2026-12-05**: local runs only, ≤ 100 cores in total, jobs above 4 h chunked
   (`~/Codes/tools/chunkrun.sh 4 4`), launched with `~/Codes/tools/launch.sh`.

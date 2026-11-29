@@ -637,11 +637,16 @@ grids 137 × 97, 273 × 193, 545 × 385, and the TMR values check that reference
 Reference: TMR SA verification on grids up to 1409 × 641: C_L = 0.02490, C_D = 0.003572 (C_Dp
 0.000382, C_Dv 0.003191), C_f(0.6321975, 0.75, 0.8678025) = 0.005185, 0.006149, 0.002678 (CFL3D;
 FUN3D within 0.3 %), C_p(x), C_f(x), u profiles at x = 0.75 and 1.20148, ν_t/ν at 0.75 (all
-compressible M = 0.2).
+compressible M = 0.2). C_L, C_Dp and C_p of TMR are divided by the Prandtl–Glauert factor
+1/√(1 − M²) = 1.0206 (user, 2026-11-28, finding 23; C_f and C_Dv raw): C_L 0.024397; the wall-resolved
+body-fitted run then matches C_L to −0.03 % and C_p to 0.0011 (`reference_tmr.prandtl_glauert`).
 
 - U = 1, ν = 1/(3·10⁶), wall x ∈ [0, 1.5] with the bump y = 0.05 sin⁴(πx/0.9 − π/3) on
   0.3 ≤ x ≤ 1.2 as an STL body (2-D extruded; leading edge as in V15), symmetry on the bottom for
-  x ∈ [−25, 0) and (1.5, 26.5], top symmetry at y = 5, inflow ν̃ = 3ν, outflow p = 0.
+  x ∈ [−25, 0) and (1.5, 26.5], top symmetry at y = 5, inflow ν̃ = 3ν, outflow p = 0. Immersed: the
+  mesh bottom is a symmetry plane (1 − f) Δy below the cut flat wall; free-slip immersed boxes at the
+  wall height ahead of x = 0 and behind x = 1.5 close the steps the wall ends would otherwise be
+  (finding 23, user 2026-11-28); free-slip bodies are not in the SA wall distance.
 - Wall-resolved IBM would need cells of 10⁻⁶ height following the bump (y⁺ ≤ 1 over a bump 0.05
   high): not feasible on a Cartesian mesh, so wall function only. Band around the wall
   x ∈ [−0.1, 1.6], 0 ≤ y − y_bump ≤ 0.08 with Δy = 4·10⁻⁴ (y⁺ ≈ 30–100 at the sample), Δx = 2·10⁻³,
@@ -817,6 +822,18 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
   within 2–4 %: a wall-function limitation in the adverse pressure gradient. bf_wr (REPORT) was
   continued in the background to 480000 iterations (draco, chunked, finished 2026-11-27): stationary,
   C_L 0.024391 (−2.0 % from TMR), C_D 0.0036031 (+0.9 %). No V16 baseline (finding 23 open).
+- **V16 rerun** (2026-11-28/29, key 4139c3c, suite b3c1c90, tree `~/Codes/openFoam.ibm.docs/v2506c`,
+  `~/runs/suite_v2506/4139c3c/V16`, draco, chunked, 66647 s; the body-fitted runs copied from 87d4ddb
+  without processor directories, as they use no IBM code). After finding 23 (Prandtl–Glauert reference,
+  free-slip boxes, fixes e6d8b5e, 30050b4, 4139c3c): all checks PASS. Immersed / Spalding vs TMR (%,
+  C_L with the PG factor): h33 C_L −0.50/+0.44, C_f +6.8/+13.9, +2.7/+13.2, +13.8/+17.5; h67 C_L
+  −0.77/−0.23, C_f +2.3/+7.1, +3.7/+9.3, +11.9/+16.6; h133 C_L −1.05/−0.83, C_f −2.1/+2.3, +2.8/+8.0,
+  +19.0/+16.5; max |C_p − C_p,TMR| 0.0056/0.0066, 0.0042/0.0047, 0.0052/0.0035 (bf_wr 0.0011): h67
+  within 0.005 of TMR, h33 closer to TMR than Spalding, h133 within 0.0025 of Spalding (coherent).
+  Iterations: ibm_h133 15997, ibm_h67 60201, ibm_h33 225882 (residualControl). Options at h67
+  (REPORT): C_f(0.868) +18.5 % without ibmConvection, +3.1 % with the wall law in the convective flux.
+  V7 and V15 tier 1 on 4139c3c (eridanus, v2506) PASS, regression ~0. **Baseline accepted from
+  4139c3c** (user, 2026-11-29, cbcb8f0).
 - **V6G** (2026-11-25/28, branch `feature_free_motion`, module `v6g.py` there, OpenFOAM v2412; key
   72ee6a3, suite db7602b, `~/runs/suite/72ee6a3/V6G`, draco, chunked). V6 in the laboratory frame: the
   pipe still, the sphere free along x and about z (implicit coupling), transverse position held; the
@@ -1186,8 +1203,33 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
 23. **V16 at h⁺ ≈ 133: the immersed wall function is worse than body-fitted Spalding** (2026-11-24,
    key 87d4ddb, `~/runs/suite_v2506/87d4ddb/V16`). On the coarsest band (first cell 8e-4, 0.016 of
    the bump height) the immersed C_L is +6.1 % from TMR (Spalding −2.8 %) and max |C_p − C_p,TMR| on
-   0.1–1.4 is 0.026 (Spalding 0.017); C_f at the stations passes. The bands h⁺ ≈ 33 and 67 pass. Open:
-   to be investigated (sample distance and direction on the curved wall at large h). No baseline.
+   0.1–1.4 is 0.026 (Spalding 0.017); C_f at the stations passes. The bands h⁺ ≈ 33 and 67 pass.
+   **Resolved 2026-11-28/29** (b3c1c90, e6d8b5e, 30050b4, 4139c3c; V16 PASS, baseline cbcb8f0); three
+   causes, findings 31–34 (diagnostics `~/runs/v16_diag`).
+31. **V16: the TMR values are compressible (M 0.2)** (2026-11-28). The wall-resolved body-fitted run
+   (480000 iterations) was −2.05 % in C_L and 0.0146 in C_p off TMR; with the Prandtl–Glauert factor
+   1.0206, −0.03 % and 0.0011. Decision (user): C_L, C_Dp, C_p of TMR divided by it, C_f, C_Dv raw
+   (b3c1c90). Against the corrected reference the immersed C_L was +2.0, +4.0, +8.3 % at h33, 67, 133.
+32. **V16: steps at the wall ends (setup, not IBM)** (2026-11-28). The symmetry plane (1 − f) Δy below
+   the cut flat wall made the STL wall a raised plate: forward step at x = 0, backward step at 1.5,
+   whose suction added lift growing with Δy (h133: +8.3 % at f 0.5, +3.6 % at f 0.75, −0.16 % at
+   f 0.95). The user asked whether it is an IBM error at a boundary: no, the immersed geometry differs
+   from TMR. Resolved by free-slip boxes at the wall height ahead and behind (user, b3c1c90).
+33. **Free-slip immersed walls in RANS** (2026-11-28). (a) ibmLevelSet wall distance counted free-slip
+   bodies: now `cutCellGeometry::noSlipWallDistance` (no-slip bodies only; bit-identical when all are
+   no-slip, checked 20 iterations), e6d8b5e. (b) `fluidGrad` used the no-slip (Dirichlet) wall value
+   at a free-slip wall: a wall vorticity U/d and a ν̃ gradient that do not exist, ν̃/ν 1e3 at iteration
+   4 and 1e10 at 40 once (a) removed the wall distance there (laminar stable). Now the slip value of
+   the cell (scalar: zero normal gradient; vector: tangential part relative to the wall), 30050b4;
+   bit-identical without free-slip walls.
+34. **Transpose viscous stress without the group average** (2026-11-28). At h133 the crest y = 0.05
+   lies on a mesh line; linked slivers (α down to 1/2048) carried an odd–even p/U_y mode (C_p ±0.01).
+   34k-cell reproduction (`~/runs/v16_diag/crest`, make.py/an.py): SA shows it, laminar is clean; not
+   the wall function, convection or second order. Cause: `div(nuEff dev2(T(fluidGrad U)))` in UEqn of
+   ibmSimpleFoam/ibmPimpleFoam built from the fluid gradient without `groupAverage` (ibmSpalartAllmaras
+   averages it); in a near-empty slave the closure is ~u/(α h). Fixed 4139c3c (group average in both
+   solvers): mode measure max |d2(2p)| 0.043 → 0.0009 (crest mid-cell 0.0009). Rejected remedies:
+   alphaMin 1e-3 (spikes move), nSubSamples 128 (halves it), no linking (worse).
 24. **V6G: the lab-frame lift at the V6 step is set by the unconverged PIMPLE outer loop**
    (2026-11-25, e92c145, branch feature_free_motion). f/Re −1.32 against −0.5625 at Re 2, ε/ε* 0.9:
    not the moving-wall scheme and not the coupling (prescribed motion alike) but the segregated outer
