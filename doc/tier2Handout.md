@@ -4,7 +4,22 @@ Branch `feature_iddes_from_scalar_secondOrder`, pushed to origin at 690bd53 (thi
 after). Main tree `~/Codes/openFoam.ibm`, built with OpenFOAM v2412 at 2190505 (2026-11-15; the last
 commit touching src, applications or tutorials, so it is the suite key). Nothing is running.
 
-## Status 2026-11-29 (latest; the sections below are the history)
+## Status 2026-11-30 (latest; the sections below are the history)
+
+- **STL level-set patch applied** (c41af04, from the NeoN session): `searchableSurfaceBody::levelSet`
+  finds the nearest triangle of a `triSurfaceMesh` with its own bounding-volume hierarchy, the side from
+  `triSurfaceTools::surfaceSide`; analytic bodies are untouched. Old vs new (v2506, tree `v2506c`,
+  `~/runs/neon_patch_check`): bit-identical on V16 h133 (8 ranks, 322 files), the oscillating STL
+  cylinder serial (46) and on 4 ranks (173). Setup 696 → 16 s (V16 linkZone), 10 iterations
+  153 → 18 s, oscillating cylinder 147 → 9 s (serial), 47 → 5.4 s (4 ranks).
+- **Tier 1 at c41af04** (eridanus, v2412, `~/runs/suite/c41af04`, log `~/runs/suite/T1_c41af04.log`):
+  G1–G9 (G7 includes `cylinderRe1_stl`), V1–V4 PASS. V5 was cut off when eridanus stopped replying
+  (2026-11-30; the user restarts it, the run counts as finished); V5, V7, V12, V13, V15 use analytic
+  bodies only, so the patch does not reach them.
+- Pushed: this branch up to c41af04 and this handout. Still local: db7602b, 554da12 on
+  `feature_free_motion`.
+
+## Status 2026-11-29
 
 - **V16 PASS, baseline accepted** from key 4139c3c (cbcb8f0; tree `~/Codes/openFoam.ibm.docs/v2506c`,
   runs `~/runs/suite_v2506/4139c3c/V16`, body-fitted runs copied from 87d4ddb). Finding 23 resolved
@@ -13,9 +28,8 @@ commit touching src, applications or tutorials, so it is the suite key). Nothing
   group-averaged transpose stress in UEqn (4139c3c). V7, V15 tier 1 PASS on 4139c3c (eridanus).
   Tier 2 of V7, V15 not rerun on 4139c3c. Diagnostics in `~/runs/v16_diag`.
 - **Report** regenerated with `V16=4139c3c` (V16.json copied into `validation/suite/results/4139c3c`).
-- **Offered, not applied**: a fast STL level-set patch from the NeoN session
-  (`~/runs/neon/patches/0001-searchableSurfaceBody-nearest-triangle-of-a-triSurfa.patch`); needs the
-  parallel and tier-1 gates first.
+- **Offered, not applied** (applied 2026-11-30 as c41af04): a fast STL level-set patch from the NeoN
+  session (`~/runs/neon/patches/0001-searchableSurfaceBody-nearest-triangle-of-a-triSurfa.patch`).
 - Unpushed on this branch: bd93171, b3c1c90, e6d8b5e, 30050b4, 4139c3c, cbcb8f0 and this report.
 
 ## Status 2026-11-28

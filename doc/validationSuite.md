@@ -834,6 +834,13 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
   (REPORT): C_f(0.868) +18.5 % without ibmConvection, +3.1 % with the wall law in the convective flux.
   V7 and V15 tier 1 on 4139c3c (eridanus, v2506) PASS, regression ~0. **Baseline accepted from
   4139c3c** (user, 2026-11-29, cbcb8f0).
+- **STL level set** (2026-11-30, c41af04, from the NeoN session): the nearest triangle of a
+  `triSurfaceMesh` from a bounding-volume hierarchy (median split, 4 triangles per leaf) instead of the
+  triSurfaceMesh octree, which on extruded (2-D) surfaces stays a few levels deep and searches nearly
+  every triangle; moving bodies query in the body frame. Bit-identical old vs new (v2506: V16 h133 on
+  8 ranks, the oscillating STL cylinder serial and on 4 ranks); setup of V16 h133 696 → 16 s. Tier 1
+  at c41af04 (eridanus, v2412): G1–G9, V1–V4 PASS; the rest not run (eridanus down, the cases use no
+  STL body).
 - **V6G** (2026-11-25/28, branch `feature_free_motion`, module `v6g.py` there, OpenFOAM v2412; key
   72ee6a3, suite db7602b, `~/runs/suite/72ee6a3/V6G`, draco, chunked). V6 in the laboratory frame: the
   pipe still, the sphere free along x and about z (implicit coupling), transverse position held; the
