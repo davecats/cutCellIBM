@@ -35,6 +35,15 @@ Description
     restricted to the free axes. The reference point of the body (its centre,
     or centreOfRotation) must be its centre of mass.
 
+    With the backward ddt scheme of the flow the body is integrated with
+    BDF2 instead (coefficients c, c0, c00 of backwardDdtScheme; 3/2, 2, 1/2
+    at a constant step): m (c U^{n+1} - c0 U^n + c00 U^{n-1}) = dt F, the
+    same for the angular momentum I omega, and the increments
+    d^{n+1} - d^n = (c00 (d^n - d^{n-1}) + dt U^{n+1})/c and
+    theta^{n+1} = (c00 theta^n + dt omega^{n+1})/c (rotation vector of
+    q^{n+1} (q^n)^-1). The first step, and the first after a restart
+    without the previous level ("previous" in the state), is implicit Euler.
+
     Coupling (the velocity at the new time):
     - explicit: from the force of the previous time step,
           m (U^{n+1} - U^n)/dt = F^n;
@@ -144,6 +153,19 @@ private:
     vector omega0_;
     quaternion orientation0_;
 
+    // Backward (BDF2, with the backward ddt scheme of the flow): the state
+    // two levels back, the increments of the last step (displacement, and
+    // rotation vector of q^n (q^{n-1})^-1) and the size of that step (0:
+    // none yet, the first step is implicit Euler)
+    bool backward_;
+    vector velocity00_;
+    vector omega00_;
+    quaternion orientation00_;
+    vector dInc0_;
+    vector thetaInc0_;
+    scalar dt0_;
+    scalar dtLast_;
+
     //- Change of the velocities in the last correction, relative to the
     //  largest velocity scale (for the report)
     scalar residual_;
@@ -212,6 +234,11 @@ public:
 
         //- State from a restart dictionary
         void readState(const dictionary& dict);
+
+        //- Integrate with the backward scheme (BDF2) instead of implicit
+        //  Euler (set by cutCellGeometry from the ddt scheme of the flow)
+        void setBackward(const bool b) { backward_ = b; }
+        bool backward() const { return backward_; }
 
         //- State as a dictionary
         dictionary state() const;

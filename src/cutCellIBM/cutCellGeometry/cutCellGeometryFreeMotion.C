@@ -205,11 +205,18 @@ void Foam::cutCellGeometry::predictFreeBodies
     List<vector> F, M;
     freeBodyLoads(p, U, nu, nuMolecularPtr, F, M);
     const scalar dt = mesh_.time().deltaTValue();
+    // The bodies follow the time scheme of the flow (Euler or backward)
+    const word ddtName
+    (
+        mesh_.ddtScheme("ddt(" + alpha_.name() + ',' + U.name() + ')')
+    );
+    const bool backward = (ddtName == "backward");
     forAll(bodies_, bodyi)
     {
         freeMotion* fm = freeMotionOf(bodyi);
         if (fm)
         {
+            fm->setBackward(backward);
             fm->predict(dt, F[bodyi], M[bodyi]);
         }
     }

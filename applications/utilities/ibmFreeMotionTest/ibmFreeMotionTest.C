@@ -17,6 +17,9 @@
     C  a fixed axis (rotation (1 0 1)): its component stays zero
     D  translation in all directions under a constant force: U = F t/m
        exactly
+    E  backward (BDF2): the top of A conserves the angular momentum and its
+       amplitude error is second order; a translation under F = cos(t)
+       reaches U = sin(t)/m and d = (1 - cos(t))/m with second-order errors
 
     Prints the measured quantities and PASS/FAIL per check.
 \*---------------------------------------------------------------------------*/
@@ -205,6 +208,86 @@ int main(int argc, char *argv[])
         Info<< "D: translation, constant force: U " << fm.velocity(0)
             << " (exact " << exact << ")" << nl;
         check("D translation", mag(fm.velocity(0) - exact) < 1e-12, nFail);
+    }
+
+    // E: backward (BDF2): the top of A (amplitude error second order,
+    // angular momentum conserved) and a translation under F = cos(t)
+    // (U = sin(t)/m, d = (1 - cos(t))/m: errors second order)
+    {
+        List<scalar> ampErr;
+        for (const scalar dt : {0.01, 0.005, 0.0025})
+        {
+            freeMotion fm
+            (
+                motionDict
+                (
+                    "type free; density 1; coupling implicit;"
+                    " translation (1 1 1); rotation (1 1 1);"
+                    " angularVelocity (0.1 0 1); addedMass 0.5;"
+                    " volume 1; inertiaTensor (1 0 0 1 0 2);"
+                )
+            );
+            fm.setMassProperties(1, symmTensor::I);
+            fm.setBackward(true);
+            const vector L0(fm.globalInertia(fm.orientation(0)) & fm.omega());
+            const label n = label(std::round(2*pi/dt));
+            scalar dL = 0;
+            for (label k = 0; k < n; ++k)
+            {
+                fm.predict(dt, Zero, Zero);
+                for (label c = 0; c < 30; ++c) fm.correct(dt, Zero, Zero);
+                const vector L
+                (
+                    fm.globalInertia(fm.orientation(0)) & fm.omega()
+                );
+                dL = max(dL, mag(L - L0)/mag(L0));
+            }
+            const vector wb(bodyOmega(fm));
+            ampErr.append
+            (
+                mag(Foam::sqrt(sqr(wb.x()) + sqr(wb.y())) - 0.1)
+            );
+            Info<< "E: backward top dt " << dt << ": max |L - L0|/|L0| " << dL
+                << ", |omega_t| - 0.1 " << ampErr.last() << nl;
+            check("E backward angular momentum conserved", dL < 1e-10, nFail);
+        }
+        const scalar p2 = Foam::log(ampErr[1]/ampErr[2])/Foam::log(2.0);
+        Info<< "E: backward top amplitude error order "
+            << Foam::log(ampErr[0]/ampErr[1])/Foam::log(2.0) << " " << p2 << nl;
+        check("E backward top amplitude second order", p2 > 1.8, nFail);
+
+        List<scalar> uErr, dErr;
+        for (const scalar dt : {0.02, 0.01, 0.005})
+        {
+            freeMotion fm
+            (
+                motionDict
+                (
+                    "type free; density 2; coupling implicit; volume 0.5;"
+                    " translation (1 0 0); addedMass 0.5;"
+                )
+            );
+            fm.setMassProperties(0.5, symmTensor::I);
+            fm.setBackward(true);
+            const label n = label(std::round(1/dt));
+            for (label k = 0; k < n; ++k)
+            {
+                const scalar t1 = (k + 1)*dt;
+                fm.predict(dt, vector(Foam::cos(k*dt), 0, 0), Zero);
+                for (label c = 0; c < 30; ++c)
+                {
+                    fm.correct(dt, vector(Foam::cos(t1), 0, 0), Zero);
+                }
+            }
+            uErr.append(mag(fm.velocity(0).x() - Foam::sin(1.0)/1.0));
+            dErr.append(mag(fm.displacement(0).x() - (1 - Foam::cos(1.0))/1.0));
+            Info<< "E: backward translation dt " << dt << ": U error "
+                << uErr.last() << ", d error " << dErr.last() << nl;
+        }
+        const scalar pU = Foam::log(uErr[1]/uErr[2])/Foam::log(2.0);
+        const scalar pD = Foam::log(dErr[1]/dErr[2])/Foam::log(2.0);
+        Info<< "E: backward translation order U " << pU << ", d " << pD << nl;
+        check("E backward translation second order", pU > 1.8 && pD > 1.8, nFail);
     }
 
     Info<< nl << (nFail ? "FAILED " : "ALL PASS ") << nFail << nl;
