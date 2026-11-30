@@ -3916,7 +3916,8 @@ Foam::tmp<Foam::surfaceScalarField> Foam::cutCellGeometry::ddtCorr
 (
     const volScalarField& rAU,
     const volVectorField& U,
-    const surfaceScalarField& phi
+    const surfaceScalarField& phi,
+    const scalar ddtPhiCoeff
 ) const
 {
     // fvc::ddtCorr with the theta-weighted flux of the old velocities:
@@ -3983,8 +3984,8 @@ Foam::tmp<Foam::surfaceScalarField> Foam::cutCellGeometry::ddtCorr
     );
 
     // Same coupling coefficient as ddtScheme::fvcDdtPhiCoeff (from the
-    // first old level, also for backward)
-    const surfaceScalarField coeff
+    // first old level, also for backward): the v1712 form, or a constant
+    surfaceScalarField coeff
     (
         1.0
       - min
@@ -3994,6 +3995,10 @@ Foam::tmp<Foam::surfaceScalarField> Foam::cutCellGeometry::ddtCorr
             1.0
         )
     );
+    if (ddtPhiCoeff >= 0)
+    {
+        coeff = dimensionedScalar(dimless, ddtPhiCoeff);
+    }
 
     // HbyA holds rAU c0 alpha0/dt U.oldTime() (- rAU c00 alpha00/dt
     // U.oldTime().oldTime() for backward), alpha0 the coefficient of

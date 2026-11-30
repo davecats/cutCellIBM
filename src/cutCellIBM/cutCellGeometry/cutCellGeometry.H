@@ -1180,12 +1180,19 @@ public:
             //  U.oldTime() in ddt(alpha, U) is the old fluid fraction (the
             //  group mean in a merged control volume), as rho in the
             //  compressible ddtCorr(rho, U, phi); backward adds the level
-            //  two steps back with its own fraction and coefficient
+            //  two steps back with its own fraction and coefficient.
+            //  ddtPhiCoeff as OpenFOAM's: negative (default) the coupling
+            //  coefficient 1 - min(|phi0 - phiU0|/|phi0|, 1) of v1712, else
+            //  the given constant. Below 1 the Rhie-Chow part of the face
+            //  flux, phi - flux(U), relaxes towards rAU times the pressure
+            //  term, proportional to dt (a first-order error at any time
+            //  scheme); with 1 it is integrated in time by the scheme
             tmp<surfaceScalarField> ddtCorr
             (
                 const volScalarField& rAU,
                 const volVectorField& U,
-                const surfaceScalarField& phi
+                const surfaceScalarField& phi,
+                const scalar ddtPhiCoeff = -1
             ) const;
 
             //- One value of the flux on each coupled face: the two copies

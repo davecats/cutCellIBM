@@ -11,7 +11,10 @@ surfaceScalarField phiHbyA("phiHbyA", ibm.flux(HbyA));
 
 if (pimple.ddtCorr())
 {
-    phiHbyA += ibm.ddtCorr(rAU, U, phi);
+    phiHbyA += ibm.ddtCorr
+    (
+        rAU, U, phi, pimple.dict().getOrDefault<scalar>("ddtPhiCoeff", -1)
+    );
 }
 
 if (p.needReference())
