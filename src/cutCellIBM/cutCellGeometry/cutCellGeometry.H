@@ -60,12 +60,21 @@ Description
                                        wet faces),
         alpha^n V = alpha^{n+1} V - dt S   (swept volume, stored as
                                             alpha.oldTime()),
+        alpha^{n-1} V = alpha^{n+1} V - (dt + dt0) S
+                                           (when alpha.oldTime().oldTime()
+                                            exists: the backward scheme),
         u_b at the cell centres.
     Continuity then reads sum_f theta_f phi_f = -S, i.e. the pressure
     equation gains massSource() = S/V on its right-hand side; the no-slip
     wall traction and the blanking get the source nu c u_b through
     movingWallSource(); fvm::ddt(alpha, U) picks up alpha.oldTime()
-    automatically. For static bodies update() returns at once and none of
+    automatically. The backward scheme (BDF2) gets the second old level
+    from the same wall flux: its coefficients (3/2, -2, 1/2 at a constant
+    step) applied to the three levels give dt S again, so the discrete
+    geometric conservation law holds as for Euler, and
+    (3/2 alpha U^{n+1} - 2 alpha^n U^n + 1/2 alpha^{n-1} U^{n-1})/dt
+    = alpha (3/2 U^{n+1} - 2 U^n + 1/2 U^{n-1})/dt + S (2 U^n - U^{n-1}),
+    with 2 U^n - U^{n-1} = U^{n+1} + O(dt^2): second order. For static bodies update() returns at once and none of
     the moving-body fields exist.
 
     Invariant bodies (motion with "invariant yes", see bodyMotion): a body
@@ -357,6 +366,10 @@ class cutCellGeometry
 
         //- Face fractions of the previous geometry (for ddtCorr)
         autoPtr<surfaceScalarField> thetaOldPtr_;
+
+        //- Face fractions of the geometry before the previous one (ddtCorr
+        //  of the backward scheme: the flux two steps back lives there)
+        autoPtr<surfaceScalarField> thetaOldOldPtr_;
 
         //- Solid cells of the geometry before the last update (cells just
         //  uncovered; within a step: of the last coupling iterate)
@@ -1161,11 +1174,13 @@ public:
                 const tmp<volScalarField>& tf
             ) const;
 
-            //- Transient Rhie-Chow correction (Euler), theta-consistent
-            //  replacement of interpolate(rAU)*fvc::ddtCorr(U, phi): the
-            //  coefficient of U.oldTime() in ddt(alpha, U) is the old fluid
-            //  fraction (the group mean in a merged control volume), as rho
-            //  in the compressible ddtCorr(rho, U, phi)
+            //- Transient Rhie-Chow correction (Euler or backward),
+            //  theta-consistent replacement of
+            //  interpolate(rAU)*fvc::ddtCorr(U, phi): the coefficient of
+            //  U.oldTime() in ddt(alpha, U) is the old fluid fraction (the
+            //  group mean in a merged control volume), as rho in the
+            //  compressible ddtCorr(rho, U, phi); backward adds the level
+            //  two steps back with its own fraction and coefficient
             tmp<surfaceScalarField> ddtCorr
             (
                 const volScalarField& rAU,

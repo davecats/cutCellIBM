@@ -54,12 +54,18 @@ void Foam::cutCellGeometry::update(const bool newStep)
 
     // Keep the face fractions of the geometry the carried flux belongs to
     // (once per time step: a corrected state within the step keeps them)
+    // and of the geometry before it (the flux two steps back of backward)
     if (!thetaOldPtr_)
     {
         thetaOldPtr_.reset(new surfaceScalarField("ibmThetaOld", theta_));
+        thetaOldOldPtr_.reset
+        (
+            new surfaceScalarField("ibmThetaOldOld", theta_)
+        );
     }
     else if (newStep)
     {
+        thetaOldOldPtr_() = thetaOldPtr_();
         thetaOldPtr_() = theta_;
     }
 
@@ -327,6 +333,24 @@ void Foam::cutCellGeometry::calcMovingTerms()
     volScalarField& alpha0 = alpha_.oldTime();
     alpha0.primitiveFieldRef() = alphaOld;
     alpha0.correctBoundaryConditions();
+
+    // Backward (BDF2): the level two steps back, swept by the same wall
+    // flux over dt + dt0, alpha^{n-1} = alpha^{n+1} - (dt + dt0) S/V. The
+    // backward coefficients c (alpha) - c0 (alpha^n) + c00 (alpha^{n-1})
+    // then give dt S/V for any dt0, the geometric conservation law of
+    // the Euler step. The level exists once the backward ddt has asked
+    // for it (the first step is Euler there: c00 = 0)
+    if (alpha0.nOldTimes())
+    {
+        const scalar dt0 = mesh_.time().deltaT0Value();
+        volScalarField& alpha00 = alpha0.oldTime();
+        scalarField& a00 = alpha00.primitiveFieldRef();
+        forAll(a00, celli)
+        {
+            a00[celli] = alpha_[celli] - (dt + dt0)*S[celli];
+        }
+        alpha00.correctBoundaryConditions();
+    }
 
     Info<< "    mass source: sum over the domain " << sumS
         << " (zero to roundoff by closure), max |S| " << maxS

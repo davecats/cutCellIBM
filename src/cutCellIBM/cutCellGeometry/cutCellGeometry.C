@@ -198,6 +198,7 @@ Foam::cutCellGeometry::cutCellGeometry(const fvMesh& mesh)
     UbPtr_(nullptr),
     massSourcePtr_(nullptr),
     thetaOldPtr_(nullptr),
+    thetaOldOldPtr_(nullptr),
     solidOld_(),
     alphaOldMin_(1),
     nSwept_(0),
@@ -3918,50 +3919,71 @@ Foam::tmp<Foam::surfaceScalarField> Foam::cutCellGeometry::ddtCorr
     const surfaceScalarField& phi
 ) const
 {
-    // Euler form of fvc::ddtCorr with the theta-weighted flux of U.oldTime()
+    // fvc::ddtCorr with the theta-weighted flux of the old velocities:
+    // Euler, or backward (backwardDdtScheme::fvcDdtPhiCorr)
     static bool warned = false;
     const word schemeName
     (
         mesh_.ddtScheme("ddt(" + alpha_.name() + ',' + U.name() + ')')
     );
-    if (schemeName != "Euler" && !warned)
+    const bool backward = (schemeName == "backward");
+    if (schemeName != "Euler" && !backward && !warned)
     {
         WarningInFunction
-            << "ddtCorr is implemented for the Euler scheme; the Euler form "
-            << "is used with the " << schemeName << " scheme" << endl;
+            << "ddtCorr is implemented for the Euler and backward schemes; "
+            << "the Euler form is used with the " << schemeName << " scheme"
+            << endl;
         warned = true;
     }
 
     const dimensionedScalar rDeltaT(1.0/mesh_.time().deltaT());
-    const surfaceScalarField phiU0(flux(U.oldTime()));
-    surfaceScalarField phi0(phi.oldTime());
 
-    if (moving_ && thetaOldPtr_)
+    // The old flux lives on the faces of the cut mesh of its time level:
+    // scale it to the new wet area, and give faces that have just opened
+    // the interpolated old velocity (no correction there)
+    auto carried = [&]
+    (
+        const surfaceScalarField& phiOld,
+        const surfaceScalarField& phiUOld,
+        const surfaceScalarField* thetaOldPtr
+    )
     {
-        // The old flux lives on the faces of the previous cut mesh: scale it
-        // to the new wet area, and give faces that have just opened the
-        // interpolated old velocity (no correction there)
-        const surfaceScalarField& thetaOld = thetaOldPtr_();
-        forAll(phi0, facei)
+        tmp<surfaceScalarField> tp(new surfaceScalarField(phiOld));
+        surfaceScalarField& p0 = tp.ref();
+        if (moving_ && thetaOldPtr)
         {
-            phi0[facei] = (thetaOld[facei] > 0)
-              ? phi0[facei]*theta_[facei]/thetaOld[facei]
-              : phiU0[facei];
-        }
-        forAll(phi0.boundaryField(), patchi)
-        {
-            fvsPatchScalarField& p0 = phi0.boundaryFieldRef()[patchi];
-            const fvsPatchScalarField& t0 = thetaOld.boundaryField()[patchi];
-            const fvsPatchScalarField& t1 = theta_.boundaryField()[patchi];
-            const fvsPatchScalarField& pU = phiU0.boundaryField()[patchi];
-            forAll(p0, i)
+            const surfaceScalarField& thetaOld = *thetaOldPtr;
+            forAll(p0, facei)
             {
-                p0[i] = (t0[i] > 0) ? p0[i]*t1[i]/t0[i] : pU[i];
+                p0[facei] = (thetaOld[facei] > 0)
+                  ? p0[facei]*theta_[facei]/thetaOld[facei]
+                  : phiUOld[facei];
+            }
+            forAll(p0.boundaryField(), patchi)
+            {
+                fvsPatchScalarField& pb = p0.boundaryFieldRef()[patchi];
+                const fvsPatchScalarField& t0 =
+                    thetaOld.boundaryField()[patchi];
+                const fvsPatchScalarField& t1 = theta_.boundaryField()[patchi];
+                const fvsPatchScalarField& pU =
+                    phiUOld.boundaryField()[patchi];
+                forAll(pb, i)
+                {
+                    pb[i] = (t0[i] > 0) ? pb[i]*t1[i]/t0[i] : pU[i];
+                }
             }
         }
-    }
+        return tp;
+    };
 
-    // Same coupling coefficient as ddtScheme::fvcDdtPhiCoeff
+    const surfaceScalarField phiU0(flux(U.oldTime()));
+    const surfaceScalarField phi0
+    (
+        carried(phi.oldTime(), phiU0, thetaOldPtr_.get())
+    );
+
+    // Same coupling coefficient as ddtScheme::fvcDdtPhiCoeff (from the
+    // first old level, also for backward)
     const surfaceScalarField coeff
     (
         1.0
@@ -3973,7 +3995,8 @@ Foam::tmp<Foam::surfaceScalarField> Foam::cutCellGeometry::ddtCorr
         )
     );
 
-    // HbyA holds rAU alpha0/dt U.oldTime(), alpha0 the coefficient of
+    // HbyA holds rAU c0 alpha0/dt U.oldTime() (- rAU c00 alpha00/dt
+    // U.oldTime().oldTime() for backward), alpha0 the coefficient of
     // U.oldTime() in ddt(alpha, U); mergeH gives a group the volume mean of
     // its cells. Without it the gain of the old flux is rAU/dt ~ 1/(1.5 alpha)
     // at small cut cells, above 1: a difference between the two copies of a
@@ -3981,9 +4004,41 @@ Foam::tmp<Foam::surfaceScalarField> Foam::cutCellGeometry::ddtCorr
     volScalarField alpha0("alpha0", alpha_.oldTime());
     groupMean(alpha0);
 
+    if (!backward)
+    {
+        tmp<surfaceScalarField> tcorr
+        (
+            fvc::interpolate(rAU*alpha0)*coeff*rDeltaT*(phi0 - phiU0)
+        );
+        tcorr.ref().rename("ddtCorr(" + U.name() + ',' + phi.name() + ')');
+        return tcorr;
+    }
+
+    // Backward coefficients as backwardDdtScheme: Euler in the first step
+    // (no second old level of U yet)
+    const scalar dt = mesh_.time().deltaTValue();
+    const scalar dt0 =
+        (U.oldTime().timeIndex() == U.oldTime().oldTime().timeIndex())
+      ? GREAT
+      : mesh_.time().deltaT0Value();
+    const scalar c00 = dt*dt/(dt0*(dt + dt0));
+    const scalar c0 = 1 + dt/(dt + dt0) + c00;
+
+    const surfaceScalarField phiU00(flux(U.oldTime().oldTime()));
+    const surfaceScalarField phi00
+    (
+        carried(phi.oldTime().oldTime(), phiU00, thetaOldOldPtr_.get())
+    );
+    volScalarField alpha00("alpha00", alpha_.oldTime().oldTime());
+    groupMean(alpha00);
+
     tmp<surfaceScalarField> tcorr
     (
-        fvc::interpolate(rAU*alpha0)*coeff*rDeltaT*(phi0 - phiU0)
+        coeff*rDeltaT
+       *(
+            c0*fvc::interpolate(rAU*alpha0)*(phi0 - phiU0)
+          - c00*fvc::interpolate(rAU*alpha00)*(phi00 - phiU00)
+        )
     );
     tcorr.ref().rename("ddtCorr(" + U.name() + ',' + phi.name() + ')');
     return tcorr;
