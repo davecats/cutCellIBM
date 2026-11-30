@@ -841,6 +841,14 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
   8 ranks, the oscillating STL cylinder serial and on 4 ranks); setup of V16 h133 696 → 16 s. Tier 1
   at c41af04 (eridanus, v2412): G1–G9, V1–V4 PASS; the rest not run (eridanus down, the cases use no
   STL body).
+- **Merge of feature_free_motion** (2026-11-30, b95fa3a, no conflicts; draco, v2412,
+  `~/runs/merge_b95fa3a`): G1–G6, G8, G9 PASS; the V6G gate G1 reproduces its baseline exactly (static
+  drag and the four terminal velocities). G7 FAIL by a hair: galileanTranslating force 1.20e-6 of
+  the baseline (tolerance 1e-6; oscillatingCylinder 6.9e-7, cylinderRe1_pimple 2.6e-9, steady
+  tutorials ≤ 1e-10). The feature_free_motion tree alone gives the same numbers, so it comes from that
+  branch, most likely 13e83a8 (ibmMeanVelocityForce increments in H, effective in transient flow).
+  **G7 re-accepted from b95fa3a** (user, 2026-11-30, f2f8050). Rest of tier 1 on HoreKa 2 after
+  2026-12-05.
 - **V6G** (2026-11-25/28, branch `feature_free_motion`, module `v6g.py` there, OpenFOAM v2412; key
   72ee6a3, suite db7602b, `~/runs/suite/72ee6a3/V6G`, draco, chunked). V6 in the laboratory frame: the
   pipe still, the sphere free along x and about z (implicit coupling), transverse position held; the

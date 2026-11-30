@@ -16,8 +16,12 @@ commit touching src, applications or tutorials, so it is the suite key). Nothing
   G1–G9 (G7 includes `cylinderRe1_stl`), V1–V4 PASS. V5 was cut off when eridanus stopped replying
   (2026-11-30; the user restarts it, the run counts as finished); V5, V7, V12, V13, V15 use analytic
   bodies only, so the patch does not reach them.
-- Pushed: this branch up to c41af04 and this handout. Still local: db7602b, 554da12 on
-  `feature_free_motion`.
+- **feature_free_motion merged** (b95fa3a, so db7602b and 554da12 are now pushed with it): gates
+  G1–G9 and the V6G gate G1 PASS on draco after G7 was re-accepted (user; galileanTranslating 1.2e-6,
+  from 13e83a8 of that branch). Tier 1 on the merged key: HoreKa 2 after 2026-12-05.
+- **BDF2 for the moving IBM** in progress on branch `feature_bdf2` (worktree
+  `~/Codes/openFoam.ibm.docs/bdf2`, time-step study `~/runs/bdf2`).
+- Pushed: this branch up to the G7 baseline and this handout.
 
 ## Status 2026-11-29
 
