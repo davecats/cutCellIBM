@@ -19,6 +19,7 @@ Description
     motion { type oscillating;  amplitude (1 0 0); frequency 0.05; phase 0; }
     motion { type prescribed;   displacement table (...); velocity table (...); }
     motion { type external; }   // state set from code, see setState()
+    motion { type free; density 2; ... }    // driven by the flow, see freeMotion
     \endverbatim
     Any type accepts "angularVelocity (0 0 w)" (rad/s, about the body centre)
     and "centreOfRotation (x y z)", the initial position of the point the
@@ -48,6 +49,7 @@ Description
 #include "runTimeSelectionTables.H"
 #include "autoPtr.H"
 #include "Function1.H"
+#include "quaternion.H"
 
 namespace Foam
 {
@@ -107,8 +109,23 @@ public:
     //- Initial centre of rotation
     const point& centreOfRotation() const { return centreOfRotation_; }
 
-    //- Rotation angle about omega/|omega| at time t
+    //- True if the body turns (the geometry is rotated by angle() about
+    //  axis())
+    virtual bool rotates() const { return mag(omega_) > 0; }
+
+    //- Unit axis the rotation angle is measured about (omega/|omega|)
+    virtual vector axis() const { return omega_/max(mag(omega_), VSMALL); }
+
+    //- Rotation angle about axis() at time t
     virtual scalar angle(const scalar t) const { return mag(omega_)*t; }
+
+    //- Orientation at time t: the rotation from the body at rest to the
+    //  body at t, about the reference point (identity if the body does not
+    //  turn). Default: angle(t) about axis(); a free body integrates it.
+    virtual quaternion orientation(const scalar t) const
+    {
+        return rotates() ? quaternion(axis(), angle(t)) : quaternion::I;
+    }
 
     //- Set the state from outside (external motion only)
     virtual void setState(const vector& displacement, const vector& velocity);

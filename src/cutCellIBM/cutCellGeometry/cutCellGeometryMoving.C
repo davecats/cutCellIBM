@@ -12,10 +12,11 @@
 #include "Time.H"
 #include "boundBox.H"
 #include "OStringStream.H"
+#include "clockTime.H"
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
-void Foam::cutCellGeometry::update()
+void Foam::cutCellGeometry::update(const bool newStep)
 {
     if (!wallVelocity_)
     {
@@ -37,7 +38,8 @@ void Foam::cutCellGeometry::update()
         return;
     }
 
-    Info<< "Cut-cell immersed boundary: moving the bodies to t = " << t << endl;
+    Info<< "Cut-cell immersed boundary: moving the bodies to t = " << t
+        << (newStep ? "" : " (corrected state)") << endl;
 
     forAll(bodies_, bodyi)
     {
@@ -51,15 +53,23 @@ void Foam::cutCellGeometry::update()
     }
 
     // Keep the face fractions of the geometry the carried flux belongs to
+    // (once per time step: a corrected state within the step keeps them)
     if (!thetaOldPtr_)
     {
         thetaOldPtr_.reset(new surfaceScalarField("ibmThetaOld", theta_));
     }
-    else
+    else if (newStep)
     {
         thetaOldPtr_() = theta_;
     }
 
+    // The solid cells of the geometry being replaced, at every update: a
+    // corrected state within the step (implicit coupling) fills only the
+    // cells the last coupling iterate had solid. Measured from the start of
+    // the step instead, every corrector overwrote the solved pressure of all
+    // cells uncovered during the step, and the outer iteration of a free
+    // body never converged (p residual ~0.9 at each corrector, V6G 2026-11-25).
+    // At the start of a step both are the same set.
     solidOld_ = solidCells_;
 
     // Geometry at the new time level. The old geometry is never needed: the
@@ -68,7 +78,10 @@ void Foam::cutCellGeometry::update()
     // geometric conservation law exact.
     calcGeometry();
     checkInvariance(0);
+    clockTime clock;
     calcMovingTerms();
+    const scalar tMoving = returnReduce(clock.timeIncrement(), maxOp<scalar>());
+    Info<< "    moving terms " << tMoving << " s" << endl;
 
     Info<< "    cells: "
         << returnReduce(solidCells_.count(), sumOp<label>()) << " solid, "
@@ -95,6 +108,9 @@ void Foam::cutCellGeometry::updateMesh()
 
     Info<< "Cut-cell immersed boundary: rebuilding the geometry on the "
         << "changed mesh" << endl;
+
+    // The static-body cache belongs to the old mesh
+    staticCacheValid_ = false;
 
     // The registered fields have been mapped to the new mesh (and are about
     // to be overwritten); the plain lists are resized here

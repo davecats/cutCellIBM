@@ -113,6 +113,7 @@ namespace Foam
 {
 
 class alphaFieldBody;
+class freeMotion;
 
 class cutCellGeometry
 :
@@ -271,6 +272,33 @@ class cutCellGeometry
 
     // Moving bodies only
 
+        //- Free motion of a body (nullptr if its motion is not free)
+        freeMotion* freeMotionOf(const label bodyi);
+        const freeMotion* freeMotionOf(const label bodyi) const;
+
+        //- Mass properties and restart state of the free bodies
+        void initFreeBodies();
+
+        //- Force and moment on every body with, for the free bodies, the
+        //  mean pressure gradient on the body volume and the body forces
+        void freeBodyLoads
+        (
+            const volScalarField& p,
+            const volVectorField& U,
+            const volScalarField& nu,
+            const volScalarField* nuMolecularPtr,
+            List<vector>& F,
+            List<vector>& M
+        ) const;
+
+        //- One line per free body: state, loads, change of the iterate
+        void reportFreeBodies
+        (
+            const word& stage,
+            const List<vector>& F,
+            const List<vector>& M
+        ) const;
+
         //- True if any body moves (the geometry changes)
         bool moving_;
 
@@ -288,6 +316,39 @@ class cutCellGeometry
         //- Union level set at the cell centres (pressure reference choice)
         scalarField cellLevelSet_;
 
+        //- Static-body cache ("cacheStaticGeometry", default true): with
+        //  moving and static level-set bodies, the level set of the static
+        //  ones at the mesh points, face and cell centres, the crossings of
+        //  the edges they cut and the sub-sampled fractions and centroids of
+        //  the cells they cut are computed once and reused wherever the
+        //  moving bodies cannot reach: an edge or a cell farther from every
+        //  moving body than its length or circumradius (the level sets are
+        //  distances, |grad phi| <= 1). There the signs of the union are
+        //  those of the static bodies, so the result is the one of the full
+        //  computation, bit for bit.
+        bool cacheStatic_;
+
+        //- Hierarchical sub-sampling ("hierarchicalSampling", default true):
+        //  when every body of the sampled group has a distance level set,
+        //  boxes of sub-samples farther from the wall than their
+        //  half-diagonal are classified from their centre value alone; only
+        //  boxes the wall may cross are split, down to single samples. The
+        //  samples, their signs and the order of the sums are those of the
+        //  full sub-sampling, so the result is the same bit for bit; the
+        //  cost scales with the samples near the wall (n^2) instead of all
+        //  of them (n^3, 32768 per cut cell at nSubSamples 32)
+        bool hierSampling_;
+
+        mutable bool staticCacheValid_;
+        mutable scalarField staticPointPhi_;
+        mutable scalarField staticFacePhi_;
+        mutable scalarField staticCellPhi_;
+        mutable pointField staticEdgeCross_;
+        mutable scalarField staticAlpha_;
+        mutable pointField staticCentroid_;
+        mutable List<scalarField> staticBodyPhi_;
+        mutable scalarField cellRadius_;
+
         //- Body velocity at the cell centres
         autoPtr<volVectorField> UbPtr_;
 
@@ -297,7 +358,8 @@ class cutCellGeometry
         //- Face fractions of the previous geometry (for ddtCorr)
         autoPtr<surfaceScalarField> thetaOldPtr_;
 
-        //- Solid cells of the previous geometry (cells just uncovered)
+        //- Solid cells of the geometry before the last update (cells just
+        //  uncovered; within a step: of the last coupling iterate)
         bitSet solidOld_;
 
         //- Diagnostics of the last update: smallest old fluid fraction and
@@ -449,6 +511,51 @@ class cutCellGeometry
         //- Minimum over the level sets of all level-set bodies
         void unionLevelSet(const pointField& pts, scalarField& phi) const;
 
+        //- Groups of level-set bodies
+        enum bodyGroup { ALLBODIES, STATICBODIES, MOVINGBODIES };
+
+        //- Minimum over the level sets of a group of level-set bodies
+        //  (GREAT if the group is empty)
+        void unionLevelSet
+        (
+            const pointField& pts,
+            scalarField& phi,
+            const bodyGroup group
+        ) const;
+
+        //- True if the level-set body belongs to the group
+        bool inGroup(const label bodyi, const bodyGroup group) const;
+
+        //- True if the static-body cache is in use: moving and static
+        //  level-set bodies, cacheStaticGeometry
+        bool staticCacheActive() const;
+
+        //- Fill the static-body cache
+        void buildStaticCache() const;
+
+        //- Union level set at the cell centres (from the cache if active)
+        void cellCentreLevelSet(scalarField& phi) const;
+
+        //- Side of a cell from the level set at its points, face centres and
+        //  centre: 1 all fluid, -1 all solid, 0 cut (a candidate)
+        label cellSide
+        (
+            const label celli,
+            const scalarField& pointPhi,
+            const scalarField& facePhi,
+            const scalarField& cellPhi
+        ) const;
+
+        //- Crossing point of the given cut edges by bisection of the level
+        //  set of a group of bodies, into edgeCross (sized nEdges)
+        void bisectEdges
+        (
+            const scalarField& pointPhi,
+            const labelUList& cutEdges,
+            const bodyGroup group,
+            pointField& edgeCross
+        ) const;
+
         //- Fluid fraction and centroid of the wet part of every face from
         //  the level set at the mesh points and the crossing point on every
         //  cut edge
@@ -483,9 +590,30 @@ class cutCellGeometry
             pointField& edgeCross
         ) const;
 
+        //- True if every level-set body of the group has a distance level
+        //  set (hierarchical sub-sampling)
+        bool distanceGroup(const bodyGroup group) const;
+
+        //- Signs of the level set of the group at the sub-samples of a box
+        //  (index ranges in nDir, sample coordinates by sampleCoord), +1
+        //  fluid, -1 solid, by hierarchical classification
+        void classifySamples
+        (
+            const label celli,
+            const boundBox& bb,
+            const Vector<label>& nDir,
+            const bodyGroup group,
+            List<signed char>& side
+        ) const;
+
         //- Fluid fraction of one cell by sub-sampling the level set, and the
         //  centroid of its fluid part
-        scalar sampleCellFraction(const label celli, point& centroid) const;
+        scalar sampleCellFraction
+        (
+            const label celli,
+            point& centroid,
+            const bodyGroup group = ALLBODIES
+        ) const;
 
         //- Fluid centroid of one cell of an alpha-field body: sub-samples of
         //  the trilinear interpolant of the point level set (its edge
@@ -903,7 +1031,10 @@ public:
             //- Move the bodies to the current time and rebuild the
             //  geometry and the moving-wall terms; for invariant bodies
             //  only the wall velocity. No-op for static bodies.
-            void update();
+            //  newStep false: again within the same time step (free bodies,
+            //  implicit coupling): the geometry of the previous time level
+            //  (face fractions, solid cells) is kept.
+            void update(const bool newStep = true);
 
             //- Whether the geometry belongs to the current mesh: false
             //  between a change of the mesh topology (adaptive refinement)
@@ -920,6 +1051,61 @@ public:
 
             //- Body velocity at the cell centres
             const volVectorField& Ub() const;
+
+
+        // Free bodies (motion type free, see freeMotion and
+        // cutCellGeometryFreeMotion.C)
+
+            //- True if any body moves freely under the flow
+            bool freeBodies() const;
+
+            //- True if any free body is coupled implicitly (the solver then
+            //  corrects the bodies in every outer corrector)
+            bool implicitFreeBodies() const;
+
+            //- Start of a time step, before update(): keep the old state of
+            //  the free bodies and predict the new one from the loads of the
+            //  fields at the old time level (nu, nuMolecularPtr as forces())
+            void predictFreeBodies
+            (
+                const volScalarField& p,
+                const volVectorField& U,
+                const volScalarField& nu,
+                const volScalarField* nuMolecularPtr = nullptr
+            );
+
+            //- Implicit coupling: correct the state of the free bodies from
+            //  the loads of the current iterate; returns the largest change
+            //  of a body velocity relative to its scale. Follow with
+            //  update(false).
+            scalar correctFreeBodies
+            (
+                const volScalarField& p,
+                const volVectorField& U,
+                const volScalarField& nu,
+                const volScalarField* nuMolecularPtr = nullptr
+            );
+
+            //- Print the loads on the free bodies (end of a time step)
+            void reportFreeBodyLoads
+            (
+                const volScalarField& p,
+                const volVectorField& U,
+                const volScalarField& nu,
+                const volScalarField* nuMolecularPtr = nullptr
+            ) const;
+
+            //- Write the state of the free bodies to
+            //  <time>/uniform/ibmFreeBodies (write times only)
+            void writeFreeBodies() const;
+
+            //- Driving force per unit mass of ibmMeanVelocityForce (minus the
+            //  mean pressure gradient), zero without it
+            vector meanPressureGradient() const;
+
+            //- Discrete solid volume of every body inside the domain,
+            //  sum (1 - alpha) V over the cells the body owns
+            void bodyVolumes(List<scalar>& Vb) const;
 
             //- Mass source per unit volume S/V, to be added to the
             //  right-hand side of the pressure equation

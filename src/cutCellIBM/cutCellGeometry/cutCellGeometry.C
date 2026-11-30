@@ -15,6 +15,7 @@
 #include "coupledPolyPatch.H"
 #include "processorPolyPatch.H"
 #include "cyclicPolyPatch.H"
+#include "clockTime.H"
 
 namespace Foam
 {
@@ -183,6 +184,17 @@ Foam::cutCellGeometry::cutCellGeometry(const fvMesh& mesh)
     invarianceTolerance_(getOrDefault<scalar>("invarianceTolerance", 1e-6)),
     periodicLengths_(getOrDefault<vector>("periodicLengths", Zero)),
     cellLevelSet_(),
+    cacheStatic_(getOrDefault<bool>("cacheStaticGeometry", true)),
+    hierSampling_(getOrDefault<bool>("hierarchicalSampling", true)),
+    staticCacheValid_(false),
+    staticPointPhi_(),
+    staticFacePhi_(),
+    staticCellPhi_(),
+    staticEdgeCross_(),
+    staticAlpha_(),
+    staticCentroid_(),
+    staticBodyPhi_(),
+    cellRadius_(),
     UbPtr_(nullptr),
     massSourcePtr_(nullptr),
     thetaOldPtr_(nullptr),
@@ -220,6 +232,7 @@ Foam::cutCellGeometry::cutCellGeometry(const fvMesh& mesh)
         << "    mergeAlpha " << mergeAlpha_
         << ", alphaMin " << alphaMin_
         << ", nSubSamples " << nSubSamples_
+        << (hierSampling_ ? " (hierarchical)" : "")
         << ", nBisect " << nBisect_
         << (secondOrder_ ? ", second-order wall treatment" : "")
         << (ibmConvection_ ? ", convective face values from the value points" : "")
@@ -298,6 +311,10 @@ Foam::cutCellGeometry::cutCellGeometry(const fvMesh& mesh)
             << invarianceTolerance_ << endl;
     }
 
+    // Free bodies: mass properties and the state of a restart, before the
+    // bodies are put in place
+    initFreeBodies();
+
     if (wallVelocity_)
     {
         forAll(bodies_, bodyi)
@@ -366,6 +383,10 @@ Foam::cutCellGeometry::cutCellGeometry(const fvMesh& mesh)
 
 void Foam::cutCellGeometry::calcGeometry()
 {
+    // Wall-clock times of the stages (reported for moving geometry)
+    clockTime clock;
+    FixedList<scalar, 8> times(Zero);
+
     // Fluid fractions: union of all bodies. Level-set bodies are combined
     // exactly through the minimum of their level sets; alpha-field bodies
     // and the level-set group are combined through the minimum of their
@@ -446,8 +467,9 @@ void Foam::cutCellGeometry::calcGeometry()
         calcFromLevelSet(a, t, xw, body, centroidOffset, phi, ec);
         merge(a, t, xw, body);
         mergeCut(phi, ec);
-        unionLevelSet(mesh_.cellCentres(), cellLevelSet_);
+        cellCentreLevelSet(cellLevelSet_);
     }
+    times[0] = clock.timeIncrement();
 
     forAll(bodies_, bodyi)
     {
@@ -638,17 +660,36 @@ void Foam::cutCellGeometry::calcGeometry()
             SubField<scalar>(theta, fvp.size(), fvp.start());
     }
 
+    times[1] = clock.timeIncrement();
     calcDerived();
+    times[2] = clock.timeIncrement();
     calcLinks();
+    times[3] = clock.timeIncrement();
     if (secondOrder_)
     {
         calcValueOffset();
+        times[4] = clock.timeIncrement();
         calcCentroidGeometry();
+        times[5] = clock.timeIncrement();
         calcWallPieces();
+        times[6] = clock.timeIncrement();
     }
     if (zeroShear_)
     {
         calcZeroShear();
+        times[7] = clock.timeIncrement();
+    }
+    if (moving_)
+    {
+        for (scalar& x : times)
+        {
+            reduce(x, maxOp<scalar>());
+        }
+        Info<< "    geometry times [s, max over ranks]: level set "
+            << times[0] << ", post " << times[1] << ", derived " << times[2]
+            << ", links " << times[3] << ", value offset " << times[4]
+            << ", centroids " << times[5] << ", wall pieces " << times[6]
+            << ", zero shear " << times[7] << endl;
     }
     wallSamplesDone_ = false;
     lsqDone_ = false;
@@ -1111,6 +1152,231 @@ void Foam::cutCellGeometry::unionLevelSet
 }
 
 
+bool Foam::cutCellGeometry::inGroup
+(
+    const label bodyi,
+    const bodyGroup group
+) const
+{
+    const ibmBody& b = bodies_[bodyi];
+    if (!b.hasLevelSet()) return false;
+    switch (group)
+    {
+        case STATICBODIES: return !b.moving();
+        case MOVINGBODIES: return b.moving();
+        default: return true;
+    }
+}
+
+
+void Foam::cutCellGeometry::unionLevelSet
+(
+    const pointField& pts,
+    scalarField& phi,
+    const bodyGroup group
+) const
+{
+    phi.setSize(pts.size());
+    phi = GREAT;
+    scalarField phib;
+    forAll(bodies_, bodyi)
+    {
+        if (inGroup(bodyi, group))
+        {
+            bodies_[bodyi].evaluate(pts, phib);
+            phi = min(phi, phib);
+        }
+    }
+}
+
+
+bool Foam::cutCellGeometry::staticCacheActive() const
+{
+    if (!cacheStatic_ || !moving_) return false;
+    bool hasStatic = false, hasMoving = false;
+    forAll(bodies_, bodyi)
+    {
+        if (inGroup(bodyi, STATICBODIES)) hasStatic = true;
+        if (inGroup(bodyi, MOVINGBODIES)) hasMoving = true;
+    }
+    return hasStatic && hasMoving;
+}
+
+
+Foam::label Foam::cutCellGeometry::cellSide
+(
+    const label celli,
+    const scalarField& pointPhi,
+    const scalarField& facePhi,
+    const scalarField& cellPhi
+) const
+{
+    const faceList& faces = mesh_.faces();
+    label nPos = 0, nNeg = 0;
+    (cellPhi[celli] > 0 ? nPos : nNeg)++;
+    for (const label facei : mesh_.cells()[celli])
+    {
+        (facePhi[facei] > 0 ? nPos : nNeg)++;
+        const face& f = faces[facei];
+        forAll(f, i)
+        {
+            (pointPhi[f[i]] > 0 ? nPos : nNeg)++;
+        }
+    }
+    if (nPos > 0 && nNeg > 0) return 0;
+    return (nPos > 0) ? 1 : -1;
+}
+
+
+void Foam::cutCellGeometry::bisectEdges
+(
+    const scalarField& pointPhi,
+    const labelUList& cutEdges,
+    const bodyGroup group,
+    pointField& edgeCross
+) const
+{
+    // All edges are bisected together so that the level set is evaluated
+    // in batches (matters for STL surfaces)
+    const pointField& points = mesh_.points();
+    const edgeList& edges = mesh_.edges();
+
+    pointField A(cutEdges.size()), B(cutEdges.size());
+    boolList fluidA(cutEdges.size());
+    forAll(cutEdges, i)
+    {
+        const edge& e = edges[cutEdges[i]];
+        label a = e[0], b = e[1];
+        if (lessPoint(points[b], points[a])) Swap(a, b);
+        A[i] = points[a];
+        B[i] = points[b];
+        fluidA[i] = pointPhi[a] > 0;
+    }
+
+    scalarField lo(cutEdges.size(), 0.0), hi(cutEdges.size(), 1.0);
+    pointField mid(cutEdges.size());
+    scalarField phiMid;
+    for (label it = 0; it < nBisect_; ++it)
+    {
+        forAll(mid, i)
+        {
+            mid[i] = A[i] + 0.5*(lo[i] + hi[i])*(B[i] - A[i]);
+        }
+        unionLevelSet(mid, phiMid, group);
+        forAll(mid, i)
+        {
+            if ((phiMid[i] > 0) == fluidA[i])
+            {
+                lo[i] = 0.5*(lo[i] + hi[i]);
+            }
+            else
+            {
+                hi[i] = 0.5*(lo[i] + hi[i]);
+            }
+        }
+    }
+
+    forAll(cutEdges, i)
+    {
+        edgeCross[cutEdges[i]] = A[i] + 0.5*(lo[i] + hi[i])*(B[i] - A[i]);
+    }
+}
+
+
+void Foam::cutCellGeometry::buildStaticCache() const
+{
+    const pointField& points = mesh_.points();
+    const edgeList& edges = mesh_.edges();
+    const cellList& cells = mesh_.cells();
+
+    unionLevelSet(points, staticPointPhi_, STATICBODIES);
+    unionLevelSet(mesh_.faceCentres(), staticFacePhi_, STATICBODIES);
+    unionLevelSet(mesh_.cellCentres(), staticCellPhi_, STATICBODIES);
+
+    DynamicList<label> cutEdges(edges.size()/8);
+    forAll(edges, edgei)
+    {
+        const edge& e = edges[edgei];
+        if ((staticPointPhi_[e[0]] > 0) != (staticPointPhi_[e[1]] > 0))
+        {
+            cutEdges.append(edgei);
+        }
+    }
+    staticEdgeCross_.setSize(edges.size());
+    staticEdgeCross_ = point::max;
+    bisectEdges(staticPointPhi_, cutEdges, STATICBODIES, staticEdgeCross_);
+
+    staticAlpha_.setSize(cells.size());
+    staticAlpha_ = -1;
+    staticCentroid_ = mesh_.cellCentres();
+    label nCut = 0;
+    forAll(cells, celli)
+    {
+        if
+        (
+            cellSide(celli, staticPointPhi_, staticFacePhi_, staticCellPhi_)
+         == 0
+        )
+        {
+            staticAlpha_[celli] =
+                sampleCellFraction(celli, staticCentroid_[celli], STATICBODIES);
+            ++nCut;
+        }
+    }
+
+    staticBodyPhi_.setSize(bodies_.size());
+    forAll(bodies_, bodyi)
+    {
+        staticBodyPhi_[bodyi].clear();
+        if (inGroup(bodyi, STATICBODIES))
+        {
+            bodies_[bodyi].evaluate(mesh_.cellCentres(), staticBodyPhi_[bodyi]);
+        }
+    }
+
+    // Circumradius of every cell about its centre: of its bounding box,
+    // which holds its points, face centres and sub-samples
+    cellRadius_.setSize(cells.size());
+    forAll(cells, celli)
+    {
+        const boundBox bb
+        (
+            cells[celli].points(mesh_.faces(), points),
+            false
+        );
+        const point& C = mesh_.cellCentres()[celli];
+        const tmp<pointField> tcorners(bb.points());
+        scalar r2 = 0;
+        for (const point& p : tcorners())
+        {
+            r2 = max(r2, magSqr(p - C));
+        }
+        cellRadius_[celli] = Foam::sqrt(r2);
+    }
+
+    staticCacheValid_ = true;
+    Info<< "    static bodies cached: "
+        << returnReduce(nCut, sumOp<label>()) << " sub-sampled cells, "
+        << returnReduce(cutEdges.size(), sumOp<label>()) << " cut edges"
+        << endl;
+}
+
+
+void Foam::cutCellGeometry::cellCentreLevelSet(scalarField& phi) const
+{
+    if (staticCacheActive() && staticCacheValid_)
+    {
+        scalarField phiM;
+        unionLevelSet(mesh_.cellCentres(), phiM, MOVINGBODIES);
+        phi = min(staticCellPhi_, phiM);
+    }
+    else
+    {
+        unionLevelSet(mesh_.cellCentres(), phi);
+    }
+}
+
+
 void Foam::cutCellGeometry::wallDistance
 (
     const pointField& pts,
@@ -1431,10 +1697,206 @@ bool Foam::cutCellGeometry::sampleInterpolatedCentroid
 }
 
 
+bool Foam::cutCellGeometry::distanceGroup(const bodyGroup group) const
+{
+    forAll(bodies_, bodyi)
+    {
+        if (inGroup(bodyi, group) && !bodies_[bodyi].distanceLevelSet())
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+
+namespace
+{
+    // Coordinate d of the sub-sample with index i: the arithmetic of the
+    // full sub-sampling, so the hierarchical one evaluates the same points
+    inline Foam::scalar sampleCoord
+    (
+        const Foam::boundBox& bb,
+        const Foam::Vector<Foam::label>& nDir,
+        const Foam::Vector<Foam::label>& solD,
+        const Foam::point& C,
+        const Foam::direction d,
+        const Foam::label i
+    )
+    {
+        return
+            (solD[d] < 0)
+          ? C[d]
+          : bb.min()[d] + (i + 0.5)/nDir[d]*bb.span()[d];
+    }
+
+    struct sampleBox
+    {
+        Foam::label lo[3];
+        Foam::label hi[3];   // exclusive
+    };
+}
+
+
+void Foam::cutCellGeometry::classifySamples
+(
+    const label celli,
+    const boundBox& bb,
+    const Vector<label>& nDir,
+    const bodyGroup group,
+    List<signed char>& side
+) const
+{
+    // Margin on the half-diagonal for the round-off of the body transform
+    static const scalar REACH = 1 + 1e-6;
+
+    const Vector<label>& solD = mesh_.solutionD();
+    const point& C = mesh_.cellCentres()[celli];
+    const label ny = nDir.y(), nz = nDir.z();
+    side.setSize(nDir.x()*ny*nz);
+    side = 0;
+
+    auto fill = [&](const sampleBox& b, const signed char s)
+    {
+        for (label i = b.lo[0]; i < b.hi[0]; ++i)
+        {
+            for (label j = b.lo[1]; j < b.hi[1]; ++j)
+            {
+                for (label k = b.lo[2]; k < b.hi[2]; ++k)
+                {
+                    side[(i*ny + j)*nz + k] = s;
+                }
+            }
+        }
+    };
+
+    DynamicList<sampleBox> boxes(1), next, multi;
+    {
+        sampleBox all;
+        for (direction d = 0; d < 3; ++d)
+        {
+            all.lo[d] = 0;
+            all.hi[d] = nDir[d];
+        }
+        boxes.append(all);
+    }
+    DynamicList<point> centres;
+    DynamicList<scalar> radii;
+    DynamicList<label> leafIdx;
+    DynamicList<point> leafPts;
+    scalarField phi;
+
+    while (boxes.size())
+    {
+        centres.clear();
+        radii.clear();
+        multi.clear();
+        next.clear();
+        for (const sampleBox& b : boxes)
+        {
+            if
+            (
+                b.hi[0] - b.lo[0] == 1
+             && b.hi[1] - b.lo[1] == 1
+             && b.hi[2] - b.lo[2] == 1
+            )
+            {
+                point p;
+                for (direction d = 0; d < 3; ++d)
+                {
+                    p[d] = sampleCoord(bb, nDir, solD, C, d, b.lo[d]);
+                }
+                leafIdx.append((b.lo[0]*ny + b.lo[1])*nz + b.lo[2]);
+                leafPts.append(p);
+                continue;
+            }
+            point c;
+            vector half;
+            for (direction d = 0; d < 3; ++d)
+            {
+                const scalar a = sampleCoord(bb, nDir, solD, C, d, b.lo[d]);
+                const scalar z = sampleCoord(bb, nDir, solD, C, d, b.hi[d] - 1);
+                c[d] = 0.5*(a + z);
+                half[d] = 0.5*(z - a);
+            }
+            multi.append(b);
+            centres.append(c);
+            radii.append(mag(half));
+        }
+        if (centres.size())
+        {
+            unionLevelSet(pointField(centres), phi, group);
+        }
+        forAll(multi, bi)
+        {
+            const sampleBox& b = multi[bi];
+            const scalar r = REACH*radii[bi];
+            if (phi[bi] > r)
+            {
+                fill(b, 1);
+            }
+            else if (phi[bi] < -r)
+            {
+                fill(b, -1);
+            }
+            else
+            {
+                // Split every direction with more than one sample in two
+                label m[3][3];
+                label nParts[3];
+                for (direction d = 0; d < 3; ++d)
+                {
+                    if (b.hi[d] - b.lo[d] > 1)
+                    {
+                        m[d][0] = b.lo[d];
+                        m[d][1] = (b.lo[d] + b.hi[d])/2;
+                        m[d][2] = b.hi[d];
+                        nParts[d] = 2;
+                    }
+                    else
+                    {
+                        m[d][0] = b.lo[d];
+                        m[d][1] = b.hi[d];
+                        nParts[d] = 1;
+                    }
+                }
+                for (label pi = 0; pi < nParts[0]; ++pi)
+                {
+                    for (label pj = 0; pj < nParts[1]; ++pj)
+                    {
+                        for (label pk = 0; pk < nParts[2]; ++pk)
+                        {
+                            sampleBox s;
+                            s.lo[0] = m[0][pi]; s.hi[0] = m[0][pi + 1];
+                            s.lo[1] = m[1][pj]; s.hi[1] = m[1][pj + 1];
+                            s.lo[2] = m[2][pk]; s.hi[2] = m[2][pk + 1];
+                            next.append(s);
+                        }
+                    }
+                }
+            }
+        }
+        boxes.transfer(next);
+    }
+
+    // The single samples, evaluated at the coordinates of the full
+    // sub-sampling: the same values, the same signs
+    if (leafPts.size())
+    {
+        unionLevelSet(pointField(leafPts), phi, group);
+        forAll(leafIdx, i)
+        {
+            side[leafIdx[i]] = (phi[i] > 0) ? 1 : -1;
+        }
+    }
+}
+
+
 Foam::scalar Foam::cutCellGeometry::sampleCellFraction
 (
     const label celli,
-    point& centroid
+    point& centroid,
+    const bodyGroup group
 ) const
 {
     const pointField cellPts
@@ -1462,6 +1924,59 @@ Foam::scalar Foam::cutCellGeometry::sampleCellFraction
         if (solD[d] < 0) nDir[d] = 1;   // empty direction: one sample
     }
 
+    centroid = C;
+
+    if (hierSampling_ && distanceGroup(group))
+    {
+        // The signs of all sub-samples by hierarchical classification, then
+        // the sums of the full sub-sampling in its order
+        List<signed char> side;
+        classifySamples(celli, bb, nDir, group, side);
+        label nIn = 0, nFluid = 0;
+        vector sum(Zero);
+        for (label i = 0; i < nDir.x(); ++i)
+        {
+            for (label j = 0; j < nDir.y(); ++j)
+            {
+                for (label k = 0; k < nDir.z(); ++k)
+                {
+                    point p
+                    (
+                        bb.min().x() + (i + 0.5)/nDir.x()*bb.span().x(),
+                        bb.min().y() + (j + 0.5)/nDir.y()*bb.span().y(),
+                        bb.min().z() + (k + 0.5)/nDir.z()*bb.span().z()
+                    );
+                    for (direction d = 0; d < 3; ++d)
+                    {
+                        if (solD[d] < 0) p[d] = C[d];
+                    }
+                    if
+                    (
+                        aligned
+                     || mesh_.pointInCell(p, celli, polyMesh::FACE_PLANES)
+                    )
+                    {
+                        ++nIn;
+                        if (side[(i*nDir.y() + j)*nDir.z() + k] > 0)
+                        {
+                            ++nFluid;
+                            sum += p;
+                        }
+                    }
+                }
+            }
+        }
+        if (nIn == 0)
+        {
+            return 1.0;
+        }
+        if (nFluid > 0)
+        {
+            centroid = sum/nFluid;
+        }
+        return scalar(nFluid)/nIn;
+    }
+
     DynamicList<point> samples(nDir.x()*nDir.y()*nDir.z());
     for (label i = 0; i < nDir.x(); ++i)
     {
@@ -1487,14 +2002,13 @@ Foam::scalar Foam::cutCellGeometry::sampleCellFraction
         }
     }
 
-    centroid = C;
     if (samples.empty())
     {
         return 1.0;
     }
 
     scalarField phi;
-    unionLevelSet(pointField(samples), phi);
+    unionLevelSet(pointField(samples), phi, group);
 
     label nFluid = 0;
     vector sum(Zero);
@@ -1527,72 +2041,78 @@ void Foam::cutCellGeometry::calcFromLevelSet
 {
     const pointField& points = mesh_.points();
     const edgeList& edges = mesh_.edges();
-    const faceList& faces = mesh_.faces();
     const cellList& cells = mesh_.cells();
+
+    // Wall-clock times of the sub-stages (reported for moving geometry)
+    clockTime clock;
+    FixedList<scalar, 5> times(Zero);
+
+    // Static-body cache: the static part once, the moving bodies here
+    const bool useCache = staticCacheActive();
+    if (useCache && !staticCacheValid_)
+    {
+        buildStaticCache();
+    }
 
     // Level set at the mesh points, face centres and cell centres
     scalarField facePhi, cellPhi;
-    unionLevelSet(points, pointPhi);
-    unionLevelSet(mesh_.faceCentres(), facePhi);
-    unionLevelSet(mesh_.cellCentres(), cellPhi);
+    scalarField movingPointPhi, movingCellPhi;
+    if (useCache)
+    {
+        scalarField movingFacePhi;
+        unionLevelSet(points, movingPointPhi, MOVINGBODIES);
+        unionLevelSet(mesh_.faceCentres(), movingFacePhi, MOVINGBODIES);
+        unionLevelSet(mesh_.cellCentres(), movingCellPhi, MOVINGBODIES);
+        pointPhi = min(staticPointPhi_, movingPointPhi);
+        facePhi = min(staticFacePhi_, movingFacePhi);
+        cellPhi = min(staticCellPhi_, movingCellPhi);
+    }
+    else
+    {
+        unionLevelSet(points, pointPhi);
+        unionLevelSet(mesh_.faceCentres(), facePhi);
+        unionLevelSet(mesh_.cellCentres(), cellPhi);
+    }
+
+    times[0] = clock.timeIncrement();
 
     // Crossing point on every cut edge, by bisection of the exact level set.
-    // All cut edges are bisected together so that the level set is evaluated
-    // in batches (matters for STL surfaces).
+    // With the cache, an edge the moving bodies cannot reach (their level
+    // set above the edge length at an end; distances, so positive along the
+    // whole edge) is cut by the static bodies alone, at their crossing.
+    // A small relative margin covers the round-off of the body transform.
+    static const scalar REACH = 1 + 1e-6;
+    edgeCross.setSize(edges.size());
+    edgeCross = point::max;
     DynamicList<label> cutEdges(edges.size()/8);
+    label nCutEdges = 0, nReused = 0;
     forAll(edges, edgei)
     {
         const edge& e = edges[edgei];
-        if ((pointPhi[e[0]] > 0) != (pointPhi[e[1]] > 0))
+        if ((pointPhi[e[0]] > 0) == (pointPhi[e[1]] > 0)) continue;
+        ++nCutEdges;
+        if (useCache)
         {
-            cutEdges.append(edgei);
-        }
-    }
-
-    pointField A(cutEdges.size()), B(cutEdges.size());
-    boolList fluidA(cutEdges.size());
-    forAll(cutEdges, i)
-    {
-        const edge& e = edges[cutEdges[i]];
-        label a = e[0], b = e[1];
-        if (lessPoint(points[b], points[a])) Swap(a, b);
-        A[i] = points[a];
-        B[i] = points[b];
-        fluidA[i] = pointPhi[a] > 0;
-    }
-
-    scalarField lo(cutEdges.size(), 0.0), hi(cutEdges.size(), 1.0);
-    pointField mid(cutEdges.size());
-    scalarField phiMid;
-    for (label it = 0; it < nBisect_; ++it)
-    {
-        forAll(mid, i)
-        {
-            mid[i] = A[i] + 0.5*(lo[i] + hi[i])*(B[i] - A[i]);
-        }
-        unionLevelSet(mid, phiMid);
-        forAll(mid, i)
-        {
-            if ((phiMid[i] > 0) == fluidA[i])
+            const scalar L = REACH*e.mag(points);
+            if
+            (
+                (movingPointPhi[e[0]] > L || movingPointPhi[e[1]] > L)
+             && staticEdgeCross_[edgei] != point::max
+            )
             {
-                lo[i] = 0.5*(lo[i] + hi[i]);
-            }
-            else
-            {
-                hi[i] = 0.5*(lo[i] + hi[i]);
+                edgeCross[edgei] = staticEdgeCross_[edgei];
+                ++nReused;
+                continue;
             }
         }
+        cutEdges.append(edgei);
     }
-
-    edgeCross.setSize(edges.size());
-    edgeCross = point::max;
-    forAll(cutEdges, i)
-    {
-        edgeCross[cutEdges[i]] = A[i] + 0.5*(lo[i] + hi[i])*(B[i] - A[i]);
-    }
+    bisectEdges(pointPhi, cutEdges, ALLBODIES, edgeCross);
+    times[1] = clock.timeIncrement();
 
     // Face fractions
     faceFractions(pointPhi, edgeCross, theta, wetCentre);
+    times[2] = clock.timeIncrement();
 
     // Cell fractions. A cell is a candidate for cutting if its vertices, face
     // centres or centre do not all lie on the same side; otherwise it is
@@ -1609,27 +2129,34 @@ void Foam::cutCellGeometry::calcFromLevelSet
     }
     const vectorField& faceAreas = mesh_.faceAreas();
 
-    label nCandidates = 0, nMissed = 0;
+    label nCandidates = 0, nMissed = 0, nCached = 0;
     forAll(cells, celli)
     {
         const cell& c = cells[celli];
-        label nPos = 0, nNeg = 0;
-        (cellPhi[celli] > 0 ? nPos : nNeg)++;
-        for (const label facei : c)
-        {
-            (facePhi[facei] > 0 ? nPos : nNeg)++;
-            const face& f = faces[facei];
-            forAll(f, i)
-            {
-                (pointPhi[f[i]] > 0 ? nPos : nNeg)++;
-            }
-        }
+        const label side = cellSide(celli, pointPhi, facePhi, cellPhi);
 
-        if (nPos > 0 && nNeg > 0)
+        if (side == 0)
         {
             point xc;
-            alpha[celli] = sampleCellFraction(celli, xc);
             ++nCandidates;
+            // With the cache, a cell the moving bodies cannot reach (their
+            // level set at its centre above its circumradius) has the
+            // fraction and centroid of the static bodies
+            if
+            (
+                useCache
+             && movingCellPhi[celli] > REACH*cellRadius_[celli]
+             && staticAlpha_[celli] >= 0
+            )
+            {
+                alpha[celli] = staticAlpha_[celli];
+                xc = staticCentroid_[celli];
+                ++nCached;
+            }
+            else
+            {
+                alpha[celli] = sampleCellFraction(celli, xc);
+            }
 
             // A cell with a wet face holds fluid (the face fractions are
             // exact up to the bisection), also when its fluid is smaller than
@@ -1662,15 +2189,21 @@ void Foam::cutCellGeometry::calcFromLevelSet
         }
         else
         {
-            alpha[celli] = (nPos > 0) ? 1.0 : 0.0;
+            alpha[celli] = (side > 0) ? 1.0 : 0.0;
         }
     }
+
+    times[3] = clock.timeIncrement();
 
     // Owning body of every cut or solid cell: the body closest to its centre
     List<scalarField> bodyPhi(bodies_.size());
     forAll(bodies_, bodyi)
     {
-        if (bodies_[bodyi].hasLevelSet())
+        if (useCache && inGroup(bodyi, STATICBODIES))
+        {
+            bodyPhi[bodyi] = staticBodyPhi_[bodyi];
+        }
+        else if (bodies_[bodyi].hasLevelSet())
         {
             bodies_[bodyi].evaluate(mesh_.cellCentres(), bodyPhi[bodyi]);
         }
@@ -1698,11 +2231,38 @@ void Foam::cutCellGeometry::calcFromLevelSet
         }
     }
 
+    times[4] = clock.timeIncrement();
+
     reduce(nCandidates, sumOp<label>());
     reduce(nMissed, sumOp<label>());
-    Info<< "    level-set bodies: " << returnReduce(cutEdges.size(), sumOp<label>())
+    reduce(nCutEdges, sumOp<label>());
+    Info<< "    level-set bodies: " << nCutEdges
         << " cut edges, " << nCandidates << " sub-sampled cells, " << nMissed
-        << " with fluid smaller than a sample" << endl;
+        << " with fluid smaller than a sample";
+    if (useCache)
+    {
+        Info<< " (static-body cache: " << returnReduce(nCached, sumOp<label>())
+            << " cells, " << returnReduce(nReused, sumOp<label>())
+            << " edges reused)";
+    }
+    Info<< endl;
+
+    if (moving_)
+    {
+        // Max and mean over the ranks: their ratio is the load imbalance
+        // (the cut cells of a moving body sit on a few ranks)
+        static const char* names[5] =
+            {"level set at points", "edges", "faces", "cells", "owners"};
+        Info<< "    level-set stage [s, max/mean over ranks]:";
+        for (label k = 0; k < 5; ++k)
+        {
+            const scalar tMax = returnReduce(times[k], maxOp<scalar>());
+            const scalar tMean =
+                returnReduce(times[k], sumOp<scalar>())/Pstream::nProcs();
+            Info<< (k ? ", " : " ") << names[k] << ' ' << tMax << '/' << tMean;
+        }
+        Info<< endl;
+    }
 }
 
 
