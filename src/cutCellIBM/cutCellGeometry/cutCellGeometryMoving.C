@@ -13,8 +13,6 @@
 #include "boundBox.H"
 #include "OStringStream.H"
 #include "clockTime.H"
-#include "syncTools.H"
-#include "globalIndex.H"
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
@@ -80,26 +78,6 @@ void Foam::cutCellGeometry::update(const bool newStep)
     // At the start of a step both are the same set.
     solidOld_ = solidCells_;
 
-    // The geometry at the start of the step and the one before, for the
-    // old content around wall crossings (kept once per step)
-    if (crossingCorrection_)
-    {
-        if (alphaPrev_.size() != mesh_.nCells())
-        {
-            alphaPrev_ = alpha_.primitiveField();
-            statusPrev_ = cellStatus();
-            alphaPrevPrev_ = alphaPrev_;
-            statusPrevPrev_ = statusPrev_;
-        }
-        else if (newStep)
-        {
-            alphaPrevPrev_.transfer(alphaPrev_);
-            statusPrevPrev_.transfer(statusPrev_);
-            alphaPrev_ = alpha_.primitiveField();
-            statusPrev_ = cellStatus();
-        }
-    }
-
     // Geometry at the new time level. The old geometry is never needed: the
     // fluid volume the cells had at the start of the step is recovered from
     // the wall flux (calcMovingTerms), which is what makes the discrete
@@ -137,13 +115,8 @@ void Foam::cutCellGeometry::updateMesh()
     Info<< "Cut-cell immersed boundary: rebuilding the geometry on the "
         << "changed mesh" << endl;
 
-    // The static-body cache belongs to the old mesh, and so do the old
-    // geometries of the crossing correction (none for the next step)
+    // The static-body cache belongs to the old mesh
     staticCacheValid_ = false;
-    alphaPrev_.clear();
-    alphaPrevPrev_.clear();
-    statusPrev_.clear();
-    statusPrevPrev_.clear();
 
     // The registered fields have been mapped to the new mesh (and are about
     // to be overwritten); the plain lists are resized here
@@ -181,119 +154,6 @@ void Foam::cutCellGeometry::updateMesh()
             a0->correctBoundaryConditions();
         }
     }
-}
-
-
-Foam::labelList Foam::cutCellGeometry::cellStatus() const
-{
-    labelList status(mesh_.nCells(), 0);
-    forAll(status, celli)
-    {
-        status[celli] =
-            (solidCells_.test(celli) ? 4 : 0)
-          + (cutCells_.test(celli) ? 2 : 0)
-          + (wallCells_.test(celli) ? 1 : 0);
-    }
-    return status;
-}
-
-
-Foam::labelList Foam::cutCellGeometry::crossingClusters
-(
-    const labelList& statusOld,
-    const labelList* statusMidPtr
-) const
-{
-    const label nCells = mesh_.nCells();
-    const label nInternal = mesh_.nInternalFaces();
-    const labelUList& own = mesh_.owner();
-    const labelUList& nei = mesh_.neighbour();
-    const labelList statusNow(cellStatus());
-
-    // Cells whose status changed
-    boolList event(nCells, false);
-    forAll(event, celli)
-    {
-        event[celli] = (statusNow[celli] != statusOld[celli]);
-        if (statusMidPtr)
-        {
-            const label mid = (*statusMidPtr)[celli];
-            event[celli] =
-                event[celli]
-             || statusNow[celli] != mid
-             || mid != statusOld[celli];
-        }
-    }
-
-    // ... and their face neighbours
-    boolList inK(event);
-    for (label facei = 0; facei < nInternal; ++facei)
-    {
-        if (event[own[facei]] || event[nei[facei]])
-        {
-            inK[own[facei]] = true;
-            inK[nei[facei]] = true;
-        }
-    }
-    {
-        boolList nbrEvent;
-        syncTools::swapBoundaryCellList(mesh_, event, nbrEvent);
-        forAll(mesh_.boundaryMesh(), patchi)
-        {
-            const polyPatch& pp = mesh_.boundaryMesh()[patchi];
-            if (!pp.coupled()) continue;
-            const labelUList& fc = pp.faceCells();
-            forAll(pp, i)
-            {
-                if (nbrEvent[pp.start() + i - nInternal]) inK[fc[i]] = true;
-            }
-        }
-    }
-
-    // Connected components: the smallest global cell index, propagated
-    // through the faces between cluster cells
-    const globalIndex gi(nCells);
-    labelList id(nCells, labelMax);
-    forAll(id, celli)
-    {
-        if (inK[celli]) id[celli] = gi.toGlobal(celli);
-    }
-    for (label iter = 0; iter < 1000; ++iter)
-    {
-        bool changed = false;
-        for (label facei = 0; facei < nInternal; ++facei)
-        {
-            const label o = own[facei], n = nei[facei];
-            if (inK[o] && inK[n] && id[o] != id[n])
-            {
-                id[o] = id[n] = min(id[o], id[n]);
-                changed = true;
-            }
-        }
-        labelList nbrId;
-        syncTools::swapBoundaryCellList(mesh_, id, nbrId);
-        forAll(mesh_.boundaryMesh(), patchi)
-        {
-            const polyPatch& pp = mesh_.boundaryMesh()[patchi];
-            if (!pp.coupled()) continue;
-            const labelUList& fc = pp.faceCells();
-            forAll(pp, i)
-            {
-                const label nb = nbrId[pp.start() + i - nInternal];
-                if (inK[fc[i]] && nb < id[fc[i]])
-                {
-                    id[fc[i]] = nb;
-                    changed = true;
-                }
-            }
-        }
-        if (!returnReduce(changed, orOp<bool>())) break;
-    }
-    forAll(id, celli)
-    {
-        if (id[celli] == labelMax) id[celli] = -1;
-    }
-    return id;
 }
 
 

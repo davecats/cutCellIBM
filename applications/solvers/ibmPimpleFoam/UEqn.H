@@ -31,10 +31,6 @@ tmp<fvVectorMatrix> tUEqn
 );
 fvVectorMatrix& UEqn = tUEqn.ref();
 
-// Moving bodies (crossingCorrection yes): the old content of the cells
-// around a wall crossing (cutCellGeometry::correctOldContent)
-ibm.correctOldContent(UEqn, U);
-
 if (ibmTurbulent)
 {
     // Transpose part of the viscous stress, div(nuEff dev2(T(grad U))), on the
