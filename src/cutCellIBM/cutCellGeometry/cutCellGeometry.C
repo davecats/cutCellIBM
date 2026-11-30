@@ -3941,7 +3941,14 @@ Foam::tmp<Foam::surfaceScalarField> Foam::cutCellGeometry::ddtCorr
 
     // The old flux lives on the faces of the cut mesh of its time level:
     // scale it to the new wet area, and give faces that have just opened
-    // the interpolated old velocity (no correction there)
+    // the interpolated old velocity (no correction there). Backward or a
+    // constant coefficient (ddtPhiCoeff >= 0): also faces whose wet
+    // fraction changed by more than a factor 2 count as just opened. The
+    // scaled flux of a face that was a sliver is otherwise amplified by
+    // theta/thetaOld without bound; the v1712 coefficient of the Euler form
+    // switches such faces off (|phi0 - phiU0| ~ |phi0|), a constant one
+    // does not (V6G Re 128: divergence in the first step)
+    const bool limitRatio = backward || ddtPhiCoeff >= 0;
     auto carried = [&]
     (
         const surfaceScalarField& phiOld,
@@ -3954,9 +3961,15 @@ Foam::tmp<Foam::surfaceScalarField> Foam::cutCellGeometry::ddtCorr
         if (moving_ && thetaOldPtr)
         {
             const surfaceScalarField& thetaOld = *thetaOldPtr;
+            auto keep = [limitRatio](const scalar t0, const scalar t1)
+            {
+                return
+                    t0 > 0
+                 && (!limitRatio || (t1 <= 2*t0 && t0 <= 2*t1));
+            };
             forAll(p0, facei)
             {
-                p0[facei] = (thetaOld[facei] > 0)
+                p0[facei] = keep(thetaOld[facei], theta_[facei])
                   ? p0[facei]*theta_[facei]/thetaOld[facei]
                   : phiUOld[facei];
             }
@@ -3970,7 +3983,7 @@ Foam::tmp<Foam::surfaceScalarField> Foam::cutCellGeometry::ddtCorr
                     phiUOld.boundaryField()[patchi];
                 forAll(pb, i)
                 {
-                    pb[i] = (t0[i] > 0) ? pb[i]*t1[i]/t0[i] : pU[i];
+                    pb[i] = keep(t0[i], t1[i]) ? pb[i]*t1[i]/t0[i] : pU[i];
                 }
             }
         }
@@ -3999,6 +4012,7 @@ Foam::tmp<Foam::surfaceScalarField> Foam::cutCellGeometry::ddtCorr
     {
         coeff = dimensionedScalar(dimless, ddtPhiCoeff);
     }
+    // (backward: the level two steps back gets its own coefficient below)
 
     // HbyA holds rAU c0 alpha0/dt U.oldTime() (- rAU c00 alpha00/dt
     // U.oldTime().oldTime() for backward), alpha0 the coefficient of
@@ -4037,12 +4051,28 @@ Foam::tmp<Foam::surfaceScalarField> Foam::cutCellGeometry::ddtCorr
     volScalarField alpha00("alpha00", alpha_.oldTime().oldTime());
     groupMean(alpha00);
 
+    // The coupling coefficient of that level (v1712 form or the constant)
+    surfaceScalarField coeff00
+    (
+        1.0
+      - min
+        (
+            mag(phi00 - phiU00)
+           /(mag(phi00) + dimensionedScalar(phi00.dimensions(), SMALL)),
+            1.0
+        )
+    );
+    if (ddtPhiCoeff >= 0)
+    {
+        coeff00 = dimensionedScalar(dimless, ddtPhiCoeff);
+    }
+
     tmp<surfaceScalarField> tcorr
     (
-        coeff*rDeltaT
+        rDeltaT
        *(
-            c0*fvc::interpolate(rAU*alpha0)*(phi0 - phiU0)
-          - c00*fvc::interpolate(rAU*alpha00)*(phi00 - phiU00)
+            c0*coeff*fvc::interpolate(rAU*alpha0)*(phi0 - phiU0)
+          - c00*coeff00*fvc::interpolate(rAU*alpha00)*(phi00 - phiU00)
         )
     );
     tcorr.ref().rename("ddtCorr(" + U.name() + ',' + phi.name() + ')');
