@@ -380,6 +380,18 @@ class cutCellGeometry
         scalar alphaOldMin_;
         label nSwept_;
 
+        //- Old content of the cells around a wall crossing
+        //  (crossingCorrection, default false; see correctOldContent)
+        bool crossingCorrection_;
+
+        //- Fluid fractions and status (solid 4, cut 2, wall 1) of the
+        //  geometry at the start of the step (G^n) and of the one before
+        //  (G^{n-1}), shifted at every new step (crossingCorrection only)
+        scalarField alphaPrev_;
+        scalarField alphaPrevPrev_;
+        labelList statusPrev_;
+        labelList statusPrevPrev_;
+
 
     // Wall law of the turbulent no-slip walls with a wall function (the
     // analytic law of the wall of the SA model), demand-driven
@@ -1264,6 +1276,46 @@ public:
             void fillUncovered
             (
                 GeometricField<Type, fvPatchField, volMesh>& f
+            ) const;
+
+            //- Status of every cell: solid 4, cut 2, wall 1 (summed)
+            labelList cellStatus() const;
+
+            //- Clusters around the wall crossings since the geometry of
+            //  status statusOld (and statusMid, the one in between, for the
+            //  level two steps back): the cells whose status changed and
+            //  their face neighbours, connected through faces (also
+            //  coupled); a global cluster id per cell, -1 outside
+            labelList crossingClusters
+            (
+                const labelList& statusOld,
+                const labelList* statusMidPtr
+            ) const;
+
+            //- Old content of the cells around a wall crossing
+            //  (crossingCorrection yes). ddt(alpha, f) takes the old content
+            //  of cell i as alpha0_i f0_i with alpha0 = alpha - dt S from
+            //  the wall flux at the new position, exact (to dt^2) while the
+            //  wall stays in the cell over the step. When it enters or
+            //  leaves a cell within the step the swept volume is credited
+            //  to the wrong cell: a dying cell loses its old fluid, a
+            //  neighbour is credited with it at its own velocity, an O(dt)
+            //  error at every crossing. In each cluster (crossingClusters)
+            //  a live cell gets the content alpha^n_i f0_i - delta_i fbar,
+            //  delta_i = alpha^n_i - alpha0_i with alpha^n the fraction of
+            //  the old geometry, fbar the old value of the fluid the dying
+            //  cells give away (their alpha^n V weighted mean; without
+            //  dying cells the mean of the cluster): the old content of the
+            //  cluster is conserved (to the volume balance of the cluster),
+            //  a uniform field keeps alpha0 f (geometric conservation), and
+            //  the value of a cell that has just opened is not used. Added
+            //  as a source to eqn for the level n (Euler, backward) and the
+            //  level n-1 (backward, statuses over both steps)
+            template<class Type>
+            void correctOldContent
+            (
+                fvMatrix<Type>& eqn,
+                const GeometricField<Type, fvPatchField, volMesh>& f
             ) const;
 
             //- Link the small cut cells to their masters in an assembled
