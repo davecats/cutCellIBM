@@ -138,6 +138,7 @@ public:
         //  flow (nu dt/h^2 >> 1), almost nothing in transient flow, where
         //  the summed increments overshoot (~ the number of correctors) and
         //  the outer iteration diverges (V6G Re 128, 2026-11-25)
+        //  Refreshes the coupled patch values of H (collective).
         void addCorrectorSource(volVectorField& H) const;
 
         //- addCorrectorSource of every active ibmMeanVelocityForce of a list

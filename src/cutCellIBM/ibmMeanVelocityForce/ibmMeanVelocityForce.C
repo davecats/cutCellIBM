@@ -294,6 +294,12 @@ void Foam::fv::ibmMeanVelocityForce::addCorrectorSource
         const label celli = cells_[i];
         HI[celli] += flowDir_*dGradP_*a[celli];
     }
+    // The coupled patch values of H (processor faces) are those of
+    // fvMatrix::H(): refresh them, ibm.flux(HbyA) reads them. Only mergeH
+    // refreshed them before, which does nothing without linking (NeoN port
+    // session, 2026-12-01: 2 ranks against serial 3.7e-6 at mergeAlpha 0).
+    // dGradP_ is the same on every rank, so all ranks get here.
+    H.correctBoundaryConditions();
 }
 
 
