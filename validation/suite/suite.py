@@ -21,7 +21,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 
-GATES = ["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9"]
+GATES = ["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9", "G10"]
 TIER1 = ["V1", "V2", "V3", "V4", "V5", "V7", "V12", "V13", "V15"]
 ALL = GATES + ["V%d" % i for i in range(1, 17)] + ["V6G"]
 
