@@ -191,21 +191,39 @@ void ibmSpalartAllmaras<BasicTurbulenceModel>::correct()
             )
         );
 
-        #if (OPENFOAM >= 2112)
-        tmp<volScalarField> tStilda
+        // fw with the arithmetic of the base class (v2106 and v2412 alike),
+        // with SA-neg from nuTilda >= 0: fw is not used where nuTilda < 0
+        // (fwNeg below), but r is bounded only from above, and a negative
+        // nuTilda over a tiny wall distance overflowed pow6(g) (|r| > 4e8:
+        // a cell a moving body has just covered keeps its last fluid value
+        // and gets the floored solid distance; oscillating cylinder,
+        // 2026-12-01). Where nuTilda >= 0 the values are the base class's.
+        volScalarField::Internal nur("nur", nuTilda());
+        if (negative_)
+        {
+            nur.field() = max(nur.field(), scalar(0));
+        }
+        const volScalarField::Internal r
         (
-            volScalarField::New
+            min
             (
-                "Stilda",
-                this->mesh_,
-                dimensionedScalar(Stilda.dimensions(), Zero)
+                nur
+               /(
+                   max(Stilda, dimensionedScalar(Stilda.dimensions(), SMALL))
+                  *sqr(this->kappa_*yCells)
+                ),
+                scalar(10)
             )
         );
-        tStilda.ref().primitiveFieldRef() = Stilda.field();
-        const volScalarField::Internal fw(this->fw(tStilda(), this->y_));
-        #else
-        const volScalarField::Internal fw(this->fw(Stilda));
-        #endif
+        const volScalarField::Internal g(r + this->Cw2_*(pow6(r) - r));
+        const volScalarField::Internal fw
+        (
+            g*pow
+            (
+                (scalar(1) + pow6(this->Cw3_))/(pow6(g) + pow6(this->Cw3_)),
+                scalar(1)/scalar(6)
+            )
+        );
 
         // nuTilda vanishes on the immersed no-slip walls
         volVectorField gradNuTilda
