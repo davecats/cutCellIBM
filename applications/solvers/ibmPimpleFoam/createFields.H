@@ -38,6 +38,14 @@ if (!ibm.moving())
     ibm.zeroSolid(U);
     ibm.zeroSolid(p);
 }
+else
+{
+    // zeroSolid also evaluates the patches; here only that: the coupled
+    // patch values as read are not the neighbour values on a processorCyclic
+    // patch made by decomposePar (the face values of the serial cyclic patch)
+    U.correctBoundaryConditions();
+    p.correctBoundaryConditions();
+}
 
 Info<< "Reading/calculating face flux field phi\n" << endl;
 surfaceScalarField phi
