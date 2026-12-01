@@ -69,6 +69,11 @@ Foam::ibmScalarTransport::ibmScalarTransport
         ibm.alpha()
     )
 {
+    // The coupled patch values as read are not the neighbour values on a
+    // processorCyclic patch made by decomposePar (the face values of the
+    // serial cyclic patch): evaluate them before the first use
+    T_.correctBoundaryConditions();
+
     Info<< "Passive scalar " << T_.name() << ": DT = " << DT_.value() << endl;
 
     // Wall condition per body: from "walls" of this scalar, else from the

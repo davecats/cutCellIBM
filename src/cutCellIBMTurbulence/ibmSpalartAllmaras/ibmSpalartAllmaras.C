@@ -55,6 +55,14 @@ ibmSpalartAllmaras<BasicTurbulenceModel>::ibmSpalartAllmaras
             << "(found " << method << ")" << exit(FatalError);
     }
 
+    // The coupled patch values as read are not the neighbour values on a
+    // processorCyclic patch made by decomposePar (it writes the face values
+    // of the serial cyclic patch): evaluate them before the first use, as
+    // zeroSolid does for U and p. On every other patch this is the
+    // evaluation that ends each correct() (NeoN port session, 2026-12-01:
+    // 2 ranks cutting a cyclic pair against serial 1.7e-4 after 3 iterations)
+    this->nuTilda_.correctBoundaryConditions();
+
     if (type == typeName)
     {
         this->printCoeffs(type);
