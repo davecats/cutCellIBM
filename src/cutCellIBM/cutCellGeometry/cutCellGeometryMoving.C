@@ -13,6 +13,7 @@
 #include "boundBox.H"
 #include "OStringStream.H"
 #include "clockTime.H"
+#include "wallDist.H"
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
@@ -89,6 +90,23 @@ void Foam::cutCellGeometry::update(const bool newStep)
         << "smallest old fluid fraction " << alphaOldMin_
         << ", cells swept through by more than they hold: " << nSwept_
         << endl;
+
+    // The wall distance of the turbulence models (wallDist, method
+    // ibmLevelSet) follows the bodies. OpenFOAM recomputes it only when the
+    // mesh moves or changes (the adaptive mesh: ibmRefineFvMesh::
+    // updateWallDistance), so on a fixed mesh the models kept the distance
+    // of the first geometry: a cell uncovered by the body kept the floored
+    // solid distance and the SA destruction term overflowed (oscillating
+    // cylinder with ibmSpalartAllmaras: FPE in fw at t 0.875; NeoN port
+    // session, 2026-12-01). Collective; nothing without a wall distance.
+    HashTable<wallDist*> wallDists
+    (
+        const_cast<fvMesh&>(mesh_).lookupClass<wallDist>()
+    );
+    forAllIters(wallDists, iter)
+    {
+        iter.val()->movePoints();
+    }
 }
 
 
