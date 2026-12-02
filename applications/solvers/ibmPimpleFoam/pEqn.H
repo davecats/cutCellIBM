@@ -11,9 +11,20 @@ surfaceScalarField phiHbyA("phiHbyA", ibm.flux(HbyA));
 
 if (pimple.ddtCorr())
 {
+    // ddtPhiCoeff: by default the v1712 coefficient (-1) with Euler and the
+    // full old-flux correction (1) with backward, which needs it for second
+    // order in time (the Rhie-Chow part of the face flux is first order
+    // otherwise: oscillating and static cylinder, V6G Re 128, 2026-11-30)
+    const bool backwardU =
+        word(mesh.ddtScheme("ddt(" + ibm.alpha().name() + ",U)"))
+     == "backward";
     phiHbyA += ibm.ddtCorr
     (
-        rAU, U, phi, pimple.dict().getOrDefault<scalar>("ddtPhiCoeff", -1)
+        rAU, U, phi,
+        pimple.dict().getOrDefault<scalar>
+        (
+            "ddtPhiCoeff", backwardU ? 1 : -1
+        )
     );
 }
 
