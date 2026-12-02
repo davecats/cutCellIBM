@@ -59,6 +59,7 @@ Foam::ibmScalarTransport::ibmScalarTransport
         "zeroGradient"
     ),
     steady_(false),
+    backward_(false),
     content0_(0),
     injected_(0),
     wallFlux_(0),
@@ -66,6 +67,15 @@ Foam::ibmScalarTransport::ibmScalarTransport
     alphaPrev_
     (
         IOobject("ibmScalarAlphaPrev:" + name, mesh_.time().timeName(), mesh_),
+        ibm.alpha()
+    ),
+    budgetError_(0),
+    alphaPrevPrev_
+    (
+        IOobject
+        (
+            "ibmScalarAlphaPrevPrev:" + name, mesh_.time().timeName(), mesh_
+        ),
         ibm.alpha()
     )
 {
@@ -141,6 +151,7 @@ Foam::ibmScalarTransport::ibmScalarTransport
             mesh_.ddtScheme("ddt(" + ibm_.alpha().name() + ',' + T_.name() + ')')
         );
         steady_ = (scheme == "steadyState");
+        backward_ = (scheme == "backward");
     }
 
     updateWall();
@@ -189,7 +200,7 @@ void Foam::ibmScalarTransport::solve()
     // difference between the geometric old fluid volume and the swept one
     // the equation uses (zero for static bodies)
     updateWall();
-    if (ibm_.moving())
+    if (ibm_.moving() && !backward_)
     {
         const scalarField& alphaSwept = ibm_.alpha().oldTime().primitiveField();
         sweptDefect_ +=
@@ -257,7 +268,7 @@ void Foam::ibmScalarTransport::solve()
             << " (balance " << sourceRate - wallRate
             << "), max |T - Twall| in the solid " << maxSolid << endl;
     }
-    else
+    else if (!backward_)
     {
         injected_ += dt*sourceRate;
         wallFlux_ += dt*wallRate;
@@ -269,6 +280,55 @@ void Foam::ibmScalarTransport::solve()
             << C - content0_ - injected_ + wallFlux_ + sweptDefect_
             << ", max |T - Twall| in the solid " << maxSolid << endl;
     }
+    else
+    {
+        // Backward: the summed equation holds the three levels with the
+        // coefficients of backwardDdtScheme (Euler in the first step, when
+        // the level two back is still a copy of the last one). The content
+        // change of one step is then not dt (rates): the residual of the
+        // summed equation is accumulated instead, and the swept-volume
+        // defect is that of both old levels (geometric against swept
+        // fractions). Euler: c = c0 = 1, c00 = 0, the budget above.
+        const scalar dt0 =
+            (T_.oldTime().timeIndex() == T_.oldTime().oldTime().timeIndex())
+          ? GREAT
+          : mesh_.time().deltaT0Value();
+        const scalar c00 = dt*dt/(dt0*(dt + dt0));
+        const scalar c = 1 + dt/(dt + dt0);
+        const scalar c0 = c + c00;
 
+        const scalarField& T = T_.primitiveField();
+        const scalarField& T0 = T_.oldTime().primitiveField();
+        const scalarField& T00 = T_.oldTime().oldTime().primitiveField();
+        const scalarField& a0 = ibm_.alpha().oldTime().primitiveField();
+        const scalarField& a00 =
+            ibm_.alpha().oldTime().oldTime().primitiveField();
+
+        injected_ += dt*sourceRate;
+        wallFlux_ += dt*wallRate;
+        budgetError_ +=
+            gSum(V*(c*alpha*T - c0*a0*T0 + c00*a00*T00))
+          - dt*(sourceRate - wallRate);
+        if (ibm_.moving())
+        {
+            sweptDefect_ +=
+                gSum
+                (
+                    V
+                   *(
+                        c0*(alphaPrev_.primitiveField() - a0)*T0
+                      - c00*(alphaPrevPrev_.primitiveField() - a00)*T00
+                    )
+                );
+        }
+        Info<< "scalar " << T_.name() << ": fluid content " << C
+            << ", injected " << injected_
+            << ", through fixed-value walls " << wallFlux_
+            << ", swept-volume defect " << sweptDefect_
+            << ", budget error " << budgetError_
+            << ", max |T - Twall| in the solid " << maxSolid << endl;
+    }
+
+    alphaPrevPrev_.primitiveFieldRef() = alphaPrev_.primitiveField();
     alphaPrev_.primitiveFieldRef() = alpha;
 }

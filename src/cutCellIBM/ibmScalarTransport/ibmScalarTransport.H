@@ -96,6 +96,10 @@ class ibmScalarTransport
         //- True for a steady-state time scheme (no budget in time)
         bool steady_;
 
+        //- True for the backward scheme (BDF2): the budget of its three
+        //  levels, c C^{n+1} - c0 C^n + c00 C^{n-1} = dt (rates)
+        bool backward_;
+
         // Budget
         scalar content0_;
         scalar injected_;
@@ -104,6 +108,10 @@ class ibmScalarTransport
         //- Fluid fractions after the previous step, a registered field so
         //  that an adaptive mesh maps it with the others
         volScalarField alphaPrev_;
+        //- Backward: the accumulated residual of the summed equation, and
+        //  the fluid fractions one step further back
+        scalar budgetError_;
+        volScalarField alphaPrevPrev_;
 
 
     // Private member functions
