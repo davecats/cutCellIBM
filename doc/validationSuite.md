@@ -58,12 +58,13 @@ fill these gaps.
 | G1 | geometry: Σ αV against the exact area/volume (cylinder 2-D, sphere 3-D, cylinder through the walls z = 0, L in 3-D straight and tilted (V14), inverted), closure Σ S_k = S_w, linear pressure exact | volume error converging at ≥ 1.8; closure and linear p ≤ 10⁻¹⁰ |
 | G2 | operator orders, `ibmOrderTest` LD LN CD CN GL GQ, N = 20…160, mergeAlpha 0 and 0.5 | order ≥ 1.8 (LD LN CD CN GL), ≥ 0.9 (GQ); errors within 1 % of the stored baseline |
 | G3 | hydrostatic container | max \|U\| ≤ stored baseline × 1.05 and converging at ≥ 1.8 |
-| G4 | free stream around a translating body | max \|U − u_b\| ≤ 10⁻¹⁰ |
+| G4 | free stream around a translating body: the tutorial (backward, `ddtCorr`) and an Euler copy (`ddtCorr`) | max \|U − u_b\| ≤ 10⁻¹⁰ |
 | G5 | rotation sources (`rotatingCylinder`, `eccentricRotation`) | \|Σ S\| ≤ 10⁻¹² ; max \|S\| ≤ stored × 1.05 |
-| G6 | scalar budgets (`tutorials/scalar`) | closure ≤ 10⁻¹⁰ relative |
+| G6 | scalar budgets (`tutorials/scalar`; the moving cases also with Euler without `ddtCorr`, suffix `_euler`) | closure ≤ 10⁻¹⁰ relative |
 | G7 | regression: forces and moments of every tutorial against the stored baseline | ≤ 10⁻⁶ of the body's load scale (larger = intended change, baseline updated in the same commit with a reason) |
 | G8 | decomposition: cylinderRe1 and channelSA (linked, wall law) serial vs 4 and 6 ranks, cylinderRe1 on 5 slabs that split linked groups, converged | ≤ 10⁻⁸ relative in the forces |
 | G9 | stagnation flow onto a plane wall, exact NS solution (Hiemenz 2-D: tan α = 0 at cut fractions 0.1, 0.5, 0.9 and tan α = 1/3, 1; Homann 3-D: tan α = 0, 1/3), §11 | order ≥ 1.8 (L2 of u and p), ≥ 1.5 (tangential wall shear); errors within 1 % of the stored baseline |
+| G10 | turbulence model with a moving body: oscillating cylinder with ibmSpalartAllmaras (ν 0.01), continuous run against a restart at t 2.5, compared at 2.525 (the wall distance must follow the geometry; added 2026-12-01) | ν̃, ν_t ≤ 10⁻⁹ of their maximum; self-consistency, no baseline |
 
 ## 4. Validation cases
 
@@ -849,6 +850,47 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
   branch, most likely 13e83a8 (ibmMeanVelocityForce increments in H, effective in transient flow).
   **G7 re-accepted from b95fa3a** (user, 2026-11-30, f2f8050). Rest of tier 1 on HoreKa 2 after
   2026-12-05.
+- **Parallel start-up and SA with moving bodies** (2026-12-01, found by the NeoN port session's
+  reference runs): 500624f (halo values of H after the ibmMeanVelocityForce increments: mergeAlpha 0
+  strip, 2 ranks against serial 3.7e-6 → round-off), 1deeb0d (patches of ν̃, the scalars and, with
+  moving bodies, U and p evaluated after reading: decomposePar writes the serial face values on a
+  processorCyclic patch), 538bf9f (f_w from max(ν̃, 0) with SA-neg: |r| > 4e8 overflowed pow6(g) in a
+  just-covered cell), 69fa1cf (the wall distance of the turbulence models follows the geometry:
+  OpenFOAM updates it only when the mesh moves; the oscillating cylinder with SA crashed at t 0.875,
+  with the distance frozen ν̃ was 63 % off). New gate **G10** (bb577ba). Gates bit-identical.
+- **Merge of feature_bdf2** (2026-12-02, aa49a6d; gates G3/G4/G6/G7/G9/G10 and the V6G gate
+  bit-identical to before the merge). Backward (BDF2) for moving bodies: α^{n−1} = α^{n+1} −
+  (Δt + Δt₀) S/V so that the backward coefficients reproduce Δt S; `ddtCorr` in backward form with
+  the face fractions two steps back; free bodies with BDF2; `ddtPhiCoeff` (PIMPLE); faces whose wet
+  fraction changed by more than 2× count as just opened (d0d7f9e: V6G Re 128 diverged without).
+  Findings on the oscillating cylinder (`~/runs/bdf2`): the Rhie–Chow part of the face flux keeps
+  backward first order unless `ddtCorr` carries the full old flux (`ddtPhiCoeff` 1), which moves the
+  Δt → 0 limit after the impulsive start by a spatial error (20, 5.4, 1.3 % at R/h 8, 16, 24); the
+  order then falls 2.05 → 1.78 → 1.53 at small Δt, held at ~6e-5 of the force by linked-cell switches
+  (user, 2026-11-30: accepted, continuous linking is a spatial change). Follow-ups: 6f670bd (finding
+  38), e8b845a (`ddtPhiCoeff` default 1 with backward, −1 with Euler as before), c04aea1 (scalar budget
+  of the summed BDF2 equation; the Euler budget left 2e-7…1e-5 per step with backward), 10cced7
+  (oscillatingCylinder, freeStreamTranslating, galileanTranslating and the three moving scalar
+  tutorials on backward with `ddtCorr`; user, 2026-12-02), ffe90d4 (finding 39). Euler stays
+  available and gated: G4 runs an Euler copy with `ddtCorr` (1.6e-13; the tutorial 1.1e-13), G6 runs
+  the moving cases once more with Euler without `ddtCorr` (f15090a; ratio backward/Euler 1.08, 2.25,
+  1.43, reported without verdict: both set by the solver tolerance, 100× smaller at 1e-14), V3 sets
+  Euler without `ddtCorr` (`common.set_time_scheme`), V6G stays Euler. Gates G1–G10, V3 and the V6G
+  gate PASS at ffe90d4. **G7 re-accepted from ffe90d4** (user, 8b4f628: oscillatingCylinder force
+  2.2e-3 of its load scale, galileanTranslating 4.8e-4), **G6 and V3 re-accepted from ffe90d4**
+  (user, 95e0c0b): the G6 FAIL (1.075) compared backward with the old Euler value under the same key;
+  the Euler runs equal the old values within the tolerance (1.075e-10 vs 1.019e-10, 6.78e-11 vs
+  6.15e-11, 3.48e-10 vs 3.71e-10). The V3 drift (finding 42) is 13e83a8.
+- **V6G with BDF2** (Re 128, ε/ε* 0.4, from the settled Euler state at t 12 to 17, backward with
+  `ddtCorr` and `ddtPhiCoeff` 1, draco 32 ranks, `~/runs/bdf2/v6g128/{dt,dth,dtq}`; before 6f670bd and
+  ffe90d4, whose errors touched only the first steps and the dt/4 restart at t 13, outside the
+  window): Ω 0.86398, 0.83637, 0.83260; f/Re 0.21527, 0.19994, 0.19883; β 0.73500, 0.71740, 0.71633;
+  V 1.637140, 1.637748, 1.637806. Observed order Ω 2.9, f/Re 3.8, β 4.0, V 3.4: monotone from above,
+  not yet asymptotic. Extrapolated Ω ≈ 0.832; BDF2 +3.8, +0.5, +0.07 %, Euler −7.1, −3.4 % at dt, dt/2
+  (Euler Richardson 0.8356). Euler with `ddtPhiCoeff` 1 (dtE1) equals Euler within 0.03 %: the shift is
+  the scheme. Time-converged lab frame against the steady sphere frame on the same mesh: Ω −1.1 %,
+  β +2.4 % (finding 28). Settle drifts at dt/2, dt/4 0.13–0.20 of the tolerance in Ω, β. V6G itself
+  stays Euler (baseline 554da12). Cost ≈ 640 core-hours (four runs).
 - **V6G** (2026-11-25/28, branch `feature_free_motion`, module `v6g.py` there, OpenFOAM v2412; key
   72ee6a3, suite db7602b, `~/runs/suite/72ee6a3/V6G`, draco, chunked). V6 in the laboratory frame: the
   pipe still, the sphere free along x and about z (implicit coupling), transverse position held; the
@@ -1262,7 +1304,8 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
    disturbance crosses the mesh at ~V, numerical diffusion ~V² dt/2 (40 % of ν at Re 128, 0.3 % at
    Re 2). Re 128 Ω −8.2 % at Courant 0.4, −4.4 % at half; a static frame on the same mesh and step
    keeps the balance (torque 1e-7). Decision (user): Richardson in dt, Ω and β at Re 128 REPORT; BDF2
-   (backward, not Crank–Nicolson) for the moving IBM as a separate development step.
+   (backward, not Crank–Nicolson) for the moving IBM as a separate development step. BDF2 merged
+   2026-12-02 (aa49a6d; §12 "V6G with BDF2": +3.8, +0.5, +0.07 % in Ω at dt, dt/2, dt/4); V6G stays Euler.
 28. **V6G: the V6 mesh is not the V6G mesh, and steady ≠ transient** (2026-11-25/26): V6 refines only
    near the sphere, the V6G mesh over the whole length; on the latter the V6 balance gives f/Re up to
    0.01 different. At Re 128 the steady (SIMPLEC) and the transient static-frame β differ by 2 %
@@ -1275,6 +1318,35 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
    covered and uncovered), not a drift.
 30. **V6G side findings, open**: `consistent no` gives an FPE with a moving body; a `flowDir` that
    contradicts `Ubar` silently reverses the target of ibmMeanVelocityForce.
+35. **Stale halo of H after the ibmMeanVelocityForce increments** (2026-12-01, NeoN port): 13e83a8
+   changed only the internal field; without linking nothing refreshed the coupled values that
+   `ibm.flux(HbyA)` reads. Fixed 500624f.
+36. **Coupled patch values after decomposePar** (2026-12-01, NeoN port): a processorCyclic patch holds
+   the serial cyclic face values, not the neighbour cell values, until evaluated; the first iteration
+   used them (SA, 2 ranks cutting a cyclic pair, 1.7e-4 after 3 iterations). Fixed 1deeb0d.
+37. **SA with moving bodies: wall distance of the first geometry** (2026-12-01): OpenFOAM updates
+   `wallDist` only when the mesh moves; the f_w overflow of a negative ν̃ over the floored solid
+   distance crashed the oscillating cylinder at t 0.875. Fixed 538bf9f, 69fa1cf; gate G10.
+38. **Old flux levels created on first request** (2026-12-02): `phi.oldTime()` was first requested
+   after `phi = ibm.flux(U)` had put the flux on the new geometry, and `ddtCorr` rescaled that to the
+   new wet area again: free stream with `ddtCorr` 8.7e-4 after the first step (Euler and backward),
+   hidden because the tutorials and G4 ran without `ddtCorr`. Fixed 6f670bd (old levels stored when
+   phi is created; static bodies unchanged); G4 now runs with `ddtCorr`.
+39. **Backward restart not exact** (2026-12-02): α^{n−1} was created by the backward ddt as a copy of
+   α^n in the first step after a restart, and the face fractions of the previous geometry were not
+   in the restart state. Fixed ffe90d4 (α^{n−1} from calcMovingTerms whenever U is backward;
+   `ibmThetaOld` written): oscillating cylinder 5.0e-4 → 1.0e-12, G10 with backward 1.2e-2 → 1.2e-11.
+40. **Backward and the Rhie–Chow flux** (2026-11-30): first order unless `ddtCorr` carries the full
+   old flux; with `ddtPhiCoeff` 1 the impulsive-start limit moves by a spatial error (20, 5.4, 1.3 %
+   at R/h 8, 16, 24). Decision (user, 2026-12-02): `ddtPhiCoeff` 1 the default with backward,
+   documented; the relaxation-independent Rhie–Chow flux is not implemented.
+41. **Linking floor of the time order** (2026-11-30): linked-cell switches hold the force error of the
+   oscillating cylinder at ~6e-5 (order 2.05 → 1.78 → 1.53). Accepted (user): continuous linking
+   would be a spatial change.
+42. **V3 regression drift** (2026-12-02): the notebook-difference metrics (final u 7.93e-7 → 7.33e-7
+   oscillating, 1.144e-6 → 1.162e-6 translating) left their 1e-5 relative regression tolerance;
+   bisected (`~/runs/v3bisect`) to 13e83a8, not 500624f/1deeb0d. The notebook checks pass;
+   re-accepted (user, 95e0c0b).
 
 ### Decisions (2026-11-07)
 

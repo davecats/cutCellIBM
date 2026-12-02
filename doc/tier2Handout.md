@@ -4,7 +4,26 @@ Branch `feature_iddes_from_scalar_secondOrder`, pushed to origin at 690bd53 (thi
 after). Main tree `~/Codes/openFoam.ibm`, built with OpenFOAM v2412 at 2190505 (2026-11-15; the last
 commit touching src, applications or tutorials, so it is the suite key). Nothing is running.
 
-## Status 2026-11-30 (latest; the sections below are the history)
+## Status 2026-12-02 (latest; the sections below are the history)
+
+- **Parallel and SA fixes** (2026-12-01, from the NeoN port session's reference runs): 500624f, 1deeb0d,
+  538bf9f, 69fa1cf (findings 35–37); new gate **G10** (SA with the oscillating cylinder, restart
+  against continuous run; bb577ba).
+- **feature_bdf2 merged** (aa49a6d) and backward with `ddtCorr` the default of the moving tutorials
+  (10cced7; `ddtPhiCoeff` 1 by default with backward, e8b845a). Fixes found on the way: old flux levels
+  (6f670bd, finding 38), backward scalar budget (c04aea1), exact backward restart (ffe90d4, finding 39).
+  Euler stays and is gated: G4 Euler copy, G6 `_euler` runs (f15090a), V3 and V6G on Euler.
+- **Baselines** (user, 2026-12-02): G7 (8b4f628), G6 and V3 (95e0c0b) re-accepted from ffe90d4; gates
+  G1–G10, V3 and the V6G gate PASS (`~/runs/suite/ffe90d4`, draco/io2, v2412).
+- **V6G Re 128 BDF2 Δt study** done (`~/runs/bdf2/v6g128/{dt,dth,dtq,dtE1}`): Ω 0.8640, 0.8364, 0.8326,
+  order 2.9 (pre-asymptotic); validationSuite.md §12, report §V6G.
+- **Report** regenerated 2026-12-02 (G10 chapter, BDF2, findings 35–42; `latexreport.py` gained
+  `chapter=c:IDs`). Worktree `v3bisect` removed (runs kept in `~/runs/v3bisect`); the `bdf2` worktree
+  still exists.
+- Pushed: this branch up to 95e0c0b. Next: tier 1 on the merged state and V7/V15 tier 2 on HoreKa 2
+  after 2026-12-05; V8, V9, V12 complete.
+
+## Status 2026-11-30
 
 - **STL level-set patch applied** (c41af04, from the NeoN session): `searchableSurfaceBody::levelSet`
   finds the nearest triangle of a `triSurfaceMesh` with its own bounding-volume hierarchy, the side from
