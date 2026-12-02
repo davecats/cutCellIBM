@@ -633,3 +633,56 @@ data in `validation/data/naca0012/results.txt` (last block).
   (default: +5.41 / +1.27 / +0.70 and +2.76 / +0.83 / +0.64 %).
 - The remainder at L6/L7 is pressure drag (+3 %), independent of the level and of the linking.
 - The residual-control convergence in §12 is weak: restarts stop after a few iterations.
+
+## 14. SA-IDDES: implementation, gates and cases (plan agreed 2026-12-02)
+
+Branch `feature_sa_iddes` (worktree `openFoam.ibm.docs/iddes`), from 78d0856. Order agreed with
+the user: implementation and gates now; tier-2 cases V17/V18 and the HoreKa 2 job scripts next;
+then, after HoreKa 2 is back (2026-12-05), one rerun of tier 1 and tier 2 with the merged code
+(new baselines from a single commit); vehicles as tier 3 afterwards (Windsor body first, then
+DrivAer). The tier-1 run on eridanus (started 2026-11-29 at c41af04) was stopped: the main tree
+was rebuilt under it (free motion, parallel fixes, BDF2), so V5 and V12 of that run mix builds.
+
+**Code.** One template for the nuTilda equation on the cut mesh,
+`ibmSpalartAllmarasBase<BasicTurbulenceModel, SAModel, EddyBase>` (the former
+`ibmSpalartAllmaras::correct()`: IBM operators, Dirichlet wall, wall law of unresolved walls,
+linking, SA-neg), with the length scale and S̃ taken from the virtual `dTilda`/`Stilda` of
+OpenFOAM's `SpalartAllmarasBase` and the velocity gradient over the fluid. Leaves:
+`RASModels::ibmSpalartAllmaras` (dTilda = y), `LESModels::ibmSpalartAllmarasDDES`,
+`LESModels::ibmSpalartAllmarasIDDES` (OpenFOAM's shielding and blending unchanged; IDDESDelta
+takes y and its normal from `wallDist`, i.e. `ibmLevelSet`). OpenFOAM v2112 and later
+(user, 2026-12-02); with v2106 the hybrid models stop with an error, SA RANS stays.
+`writeLengthScale true` writes dTilda. The wall law keeps the wall distance y (the wall cells are
+in the RANS branch).
+
+**Gates (cheap, workstation).**
+- *SA bit-identity*: the refactor leaves `ibmSpalartAllmaras` unchanged to the bit (G10, channel
+  wall-resolved and wall-function inclined, NACA 0012 on 4 ranks, against the main-tree build).
+- *G11a, RANS limit (exact)*: IDDES with `fe false` and hmax > 2 h_channel has f̃_d = 1 exactly
+  (f_B = 1 for y ≤ 0.5275 hmax), so dTilda = y and `ibmSpalartAllmarasIDDES` must reproduce
+  `ibmSpalartAllmaras` (same solver, same steps) to the bit; with `fe true` within the fe
+  contribution. Checks the wiring of the template.
+- *G11b, immersed = body-fitted*: a 3-D channel slab with walls on grid faces, IDDES in the LES
+  branch (fine wall-parallel cells), `ibmPimpleFoam` + `ibmSpalartAllmarasIDDES` against
+  `pimpleFoam` + `SpalartAllmarasIDDES` from identical fields, a few steps: U, nut, dTilda equal
+  to solver tolerance if the aligned immersed wall reproduces the body-fitted one (checked first
+  for SA RANS; otherwise judged on the converged difference with h). Off-grid offsets: dTilda
+  converges to the body-fitted one. Checks y, the wall normal of IDDESDelta (normalised grad y),
+  hmax and the IBM velocity gradient in the blending functions.
+- *Decomposition and restart*: IDDES in G8 (serial vs 4/6 ranks) and G10 (moving cylinder,
+  restart vs continuous).
+
+**Tier 2 (HoreKa 2).**
+- *V17*: periodic channel at Re_τ ≈ 2000, IDDES in its WMLES branch (Shur et al. 2008),
+  body-fitted vs immersed plane walls (aligned and off-grid); u_τ, mean u⁺ (log-layer
+  mismatch), Reynolds stresses; DNS Hoyas & Jiménez (2006, Re_τ 2003) for orientation.
+- *V18*: shielding, NACA 0012 at α = 10° on a thin spanwise slab with IDDES on the Cartesian
+  IBM mesh (isotropic wall cells): the attached boundary layer must stay RANS (dTilda = y in
+  it), C_l, C_d as SA RANS (V8), no grid-induced separation.
+
+**Tier 3 (after the rerun).** Windsor body (AutoCFD4 case 1; experiments), then DrivAer.
+The exasim micro-benchmark `drivAer_AutoCFD` ships no geometry (mesh and initial field from
+download scripts), selects `simulationType RAS` in `turbulenceProperties` although
+`caseDefinition` names SpalartAllmarasDDES, and has no reference data; U 38.9 m/s, wheelbase
+2.786 m (Re ≈ 7·10⁶), so wall functions. Needs the STL, a static hexRef refinement around the
+body, and a budget decision.

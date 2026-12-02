@@ -6,5 +6,8 @@
 
 #include "turbulentTransportModels.H"
 #include "ibmSpalartAllmaras.H"
+#include "ibmSpalartAllmarasDES.H"
 
 makeRASModel(ibmSpalartAllmaras);
+makeLESModel(ibmSpalartAllmarasDDES);
+makeLESModel(ibmSpalartAllmarasIDDES);

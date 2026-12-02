@@ -1,5 +1,6 @@
 EXE_INC = \
     -IibmSpalartAllmaras \
+    -IibmSpalartAllmarasDES \
     -I../cutCellIBM/lnInclude \
     -I$(LIB_SRC)/finiteVolume/lnInclude \
     -I$(LIB_SRC)/meshTools/lnInclude \

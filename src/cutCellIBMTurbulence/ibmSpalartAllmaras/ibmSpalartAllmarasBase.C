@@ -1,15 +1,14 @@
-#include "ibmSpalartAllmaras.H"
+#include "ibmSpalartAllmarasBase.H"
 #include "cutCellGeometry.H"
 #include "fvOptions.H"
 #include "bound.H"
+#include "fvm.H"
 
 namespace Foam
 {
-namespace RASModels
-{
 
-template<class BasicTurbulenceModel>
-ibmSpalartAllmaras<BasicTurbulenceModel>::ibmSpalartAllmaras
+template<class BasicTurbulenceModel, class SAModel, class EddyBase>
+ibmSpalartAllmarasBase<BasicTurbulenceModel, SAModel, EddyBase>::ibmSpalartAllmarasBase
 (
     const alphaField& alpha,
     const rhoField& rho,
@@ -21,10 +20,7 @@ ibmSpalartAllmaras<BasicTurbulenceModel>::ibmSpalartAllmaras
     const word& type
 )
 :
-    SpalartAllmaras<BasicTurbulenceModel>
-    (
-        alpha, rho, U, alphaRhoPhi, phi, transport, propertiesName, type
-    ),
+    SAModel(alpha, rho, U, alphaRhoPhi, phi, transport, propertiesName, type),
     ibm_
     (
         this->mesh_.template lookupObject<cutCellGeometry>("ibmProperties")
@@ -40,6 +36,10 @@ ibmSpalartAllmaras<BasicTurbulenceModel>::ibmSpalartAllmaras
     Cn1_
     (
         dimensioned<scalar>::getOrAddToDict("Cn1", this->coeffDict_, 16)
+    ),
+    writeLengthScale_
+    (
+        this->coeffDict_.template getOrDefault<Switch>("writeLengthScale", false)
     )
 {
     const word method
@@ -55,6 +55,15 @@ ibmSpalartAllmaras<BasicTurbulenceModel>::ibmSpalartAllmaras
             << "(found " << method << ")" << exit(FatalError);
     }
 
+    #if (OPENFOAM >= 2112)
+    if (this->ft2_)
+    {
+        FatalErrorInFunction
+            << type << ": the trip term ft2 is not implemented with the "
+            << "immersed walls (set ft2 false)" << exit(FatalError);
+    }
+    #endif
+
     // The coupled patch values as read are not the neighbour values on a
     // processorCyclic patch made by decomposePar (it writes the face values
     // of the serial cyclic patch): evaluate them before the first use, as
@@ -62,17 +71,12 @@ ibmSpalartAllmaras<BasicTurbulenceModel>::ibmSpalartAllmaras
     // evaluation that ends each correct() (NeoN port session, 2026-12-01:
     // 2 ranks cutting a cyclic pair against serial 1.7e-4 after 3 iterations)
     this->nuTilda_.correctBoundaryConditions();
-
-    if (type == typeName)
-    {
-        this->printCoeffs(type);
-    }
 }
 
 
-template<class BasicTurbulenceModel>
+template<class BasicTurbulenceModel, class SAModel, class EddyBase>
 tmp<vectorField>
-ibmSpalartAllmaras<BasicTurbulenceModel>::wallVelocity() const
+ibmSpalartAllmarasBase<BasicTurbulenceModel, SAModel, EddyBase>::wallVelocity() const
 {
     if (ibm_.wallVelocity())
     {
@@ -82,23 +86,37 @@ ibmSpalartAllmaras<BasicTurbulenceModel>::wallVelocity() const
 }
 
 
-template<class BasicTurbulenceModel>
-bool ibmSpalartAllmaras<BasicTurbulenceModel>::read()
+template<class BasicTurbulenceModel, class SAModel, class EddyBase>
+tmp<volTensorField>
+ibmSpalartAllmarasBase<BasicTurbulenceModel, SAModel, EddyBase>::ibmGradU() const
 {
-    if (SpalartAllmaras<BasicTurbulenceModel>::read())
+    // With linked small cut cells the gradients are averaged over each
+    // merged group; with its common wall distance and its linked values,
+    // every cell of a group then has the source density of the merged cell
+    tmp<volTensorField> tgradU(ibm_.fluidGrad(this->U_, wallVelocity()()));
+    ibm_.groupAverage(tgradU.ref().primitiveFieldRef());
+    return tgradU;
+}
+
+
+template<class BasicTurbulenceModel, class SAModel, class EddyBase>
+bool ibmSpalartAllmarasBase<BasicTurbulenceModel, SAModel, EddyBase>::read()
+{
+    if (SAModel::read())
     {
         negative_.readIfPresent("negativeNuTilda", this->coeffDict());
         Ct3_.readIfPresent(this->coeffDict());
         Cn1_.readIfPresent(this->coeffDict());
+        writeLengthScale_.readIfPresent("writeLengthScale", this->coeffDict());
         return true;
     }
     return false;
 }
 
 
-template<class BasicTurbulenceModel>
+template<class BasicTurbulenceModel, class SAModel, class EddyBase>
 tmp<volScalarField>
-ibmSpalartAllmaras<BasicTurbulenceModel>::DnuTildaEffNeg() const
+ibmSpalartAllmarasBase<BasicTurbulenceModel, SAModel, EddyBase>::DnuTildaEffNeg() const
 {
     // fn = 1 for chi >= 0 (exactly: the base diffusivity), and
     // (Cn1 + chi^3)/(Cn1 - chi^3) for chi < 0 (denominator >= Cn1)
@@ -116,8 +134,8 @@ ibmSpalartAllmaras<BasicTurbulenceModel>::DnuTildaEffNeg() const
 }
 
 
-template<class BasicTurbulenceModel>
-void ibmSpalartAllmaras<BasicTurbulenceModel>::correctNut()
+template<class BasicTurbulenceModel, class SAModel, class EddyBase>
+void ibmSpalartAllmarasBase<BasicTurbulenceModel, SAModel, EddyBase>::correctNut()
 {
     // nut = nuTilda fv1 where nuTilda >= 0 (fv1 of chi >= 0, which is
     // regular), zero where it is negative
@@ -128,12 +146,13 @@ void ibmSpalartAllmaras<BasicTurbulenceModel>::correctNut()
     this->nut_.correctBoundaryConditions();
     fv::options::New(this->mesh_).correct(this->nut_);
 
+    // The thermal diffusivity of the underlying turbulence model
     BasicTurbulenceModel::correctNut();
 }
 
 
-template<class BasicTurbulenceModel>
-void ibmSpalartAllmaras<BasicTurbulenceModel>::correct()
+template<class BasicTurbulenceModel, class SAModel, class EddyBase>
+void ibmSpalartAllmarasBase<BasicTurbulenceModel, SAModel, EddyBase>::correct()
 {
     if (!this->turbulence_)
     {
@@ -143,7 +162,9 @@ void ibmSpalartAllmaras<BasicTurbulenceModel>::correct()
     {
         fv::options& fvOptions(fv::options::New(this->mesh_));
 
-        eddyViscosity<RASModel<BasicTurbulenceModel>>::correct();
+        // The eddy-viscosity base (for the hybrid models also the LES
+        // filter width, from the wall distance of the current geometry)
+        EddyBase::correct();
 
         volScalarField& nuTilda = this->nuTilda_;
         const volScalarField& alpha = ibm_.alpha();
@@ -157,39 +178,65 @@ void ibmSpalartAllmaras<BasicTurbulenceModel>::correct()
         );
         const volScalarField fv1(this->fv1(chi));
 
-        // The wall distance on the cells (a volScalarField::Internal in
-        // v2106, a volScalarField in later versions)
-        const volScalarField::Internal& yCells = this->y_;
-
-        // Vorticity from the velocity gradient over the fluid, with the
-        // wall velocity on the immersed wall. With linked small cut cells
-        // the gradients are averaged over each merged group; with its
-        // common wall distance and its linked values, every cell of a group
-        // then has the source density of the merged cell
-        // (over the merged control volume for linked small cut cells)
-        volTensorField gradU(ibm_.fluidGrad(this->U_, wallVelocity()()));
-        ibm_.groupAverage(gradU.primitiveFieldRef());
+        // Velocity gradient over the fluid with the wall velocity on the
+        // immersed wall (averaged over each merged group)
+        const volTensorField gradU(ibmGradU());
         const volScalarField::Internal Omega
         (
             ::sqrt(scalar(2))*mag(skew(gradU()))
         );
 
-        // The model functions of the base class take whole fields since
-        // SpalartAllmarasBase (v2112)
+        // The length scale and the modified vorticity of the model: the
+        // wall distance for RAS, the DDES/IDDES blend for the hybrid models
+        // (v2112 and later: the virtual functions of SpalartAllmarasBase,
+        // called with the gradient over the fluid). For RAS dTilda is y and
+        // Stilda the expression of the earlier versions below, to the bit.
         #if (OPENFOAM >= 2112)
-        const volScalarField::Internal fv2(this->fv2(chi, fv1)()());
+        const volScalarField dTildaField(this->dTilda(chi, fv1, gradU));
+        const volScalarField::Internal& dTilda = dTildaField();
+        const volScalarField::Internal Stilda
+        (
+            this->Stilda(chi, fv1, gradU, dTildaField)()()
+        );
+        if (writeLengthScale_)
+        {
+            volScalarField* p =
+                this->mesh_.template getObjectPtr<volScalarField>("dTilda");
+            if (!p)
+            {
+                p = new volScalarField
+                (
+                    IOobject
+                    (
+                        "dTilda",
+                        this->runTime_.timeName(),
+                        this->mesh_,
+                        IOobject::NO_READ,
+                        IOobject::AUTO_WRITE
+                    ),
+                    dTildaField
+                );
+                p->store();
+            }
+            else
+            {
+                *p = dTildaField;
+            }
+        }
         #else
+        // v2106: the RAS model only; the wall distance on the cells (a
+        // volScalarField::Internal in v2106)
+        const volScalarField::Internal& dTilda = this->y_;
         const volScalarField::Internal fv2(this->fv2(chi(), fv1()));
-        #endif
-
         const volScalarField::Internal Stilda
         (
             max
             (
-                Omega + fv2*nuTilda()/sqr(this->kappa_*yCells),
+                Omega + fv2*nuTilda()/sqr(this->kappa_*dTilda),
                 this->Cs_*Omega
             )
         );
+        #endif
 
         // fw with the arithmetic of the base class (v2106 and v2412 alike),
         // with SA-neg from nuTilda >= 0: fw is not used where nuTilda < 0
@@ -210,7 +257,7 @@ void ibmSpalartAllmaras<BasicTurbulenceModel>::correct()
                 nur
                /(
                    max(Stilda, dimensionedScalar(Stilda.dimensions(), SMALL))
-                  *sqr(this->kappa_*yCells)
+                  *sqr(this->kappa_*dTilda)
                 ),
                 scalar(10)
             )
@@ -233,7 +280,7 @@ void ibmSpalartAllmaras<BasicTurbulenceModel>::correct()
         ibm_.groupAverage(gradNuTilda.primitiveFieldRef());
 
         // SA-neg where nuTilda < 0: production with Omega and (1 - Ct3),
-        // destruction -Cw1 (nuTilda/y)^2 (fw replaced by -1). Where
+        // destruction -Cw1 (nuTilda/dTilda)^2 (fw replaced by -1). Where
         // nuTilda >= 0 both factors are the standard ones to the bit.
         const volScalarField::Internal production
         (
@@ -275,7 +322,7 @@ void ibmSpalartAllmaras<BasicTurbulenceModel>::correct()
             this->Cb1_*alpha()*production*nuTilda()
           - fvm::Sp
             (
-                this->Cw1_*alpha()*fwNeg*nuTilda()/sqr(yCells),
+                this->Cw1_*alpha()*fwNeg*nuTilda()/sqr(dTilda),
                 nuTilda
             )
           + fvOptions(nuTilda)
@@ -288,7 +335,8 @@ void ibmSpalartAllmaras<BasicTurbulenceModel>::correct()
         // the wall (fv1 is built for it), with the weight w of the wall law
         // (cutCellGeometry::wallLaw): a conductance w/(1 - w) times the
         // diagonal, so w = 0 (resolved walls) leaves the equation unchanged
-        // and w = 1 fixes the value
+        // and w = 1 fixes the value. y is the wall distance itself (the
+        // hybrid models are in their RANS branch in the wall cells)
         {
             scalarField uTau, w;
             ibm_.wallLaw(this->U_, nu, uTau, w);
@@ -321,5 +369,4 @@ void ibmSpalartAllmaras<BasicTurbulenceModel>::correct()
     this->correctNut();
 }
 
-} // End namespace RASModels
 } // End namespace Foam
