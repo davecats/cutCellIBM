@@ -1,6 +1,20 @@
 #include "freeMotion.H"
 #include "addToRunTimeSelectionTable.H"
 
+namespace
+{
+    // Normalised quaternion: Foam::normalised since v2112, Foam::normalize in v2106 (q/|q|, the
+    // same for the unit quaternions of rotations)
+    inline Foam::quaternion unitQuaternion(const Foam::quaternion& q)
+    {
+        #if (OPENFOAM >= 2112)
+        return Foam::normalised(q);
+        #else
+        return Foam::normalize(q);
+        #endif
+    }
+}
+
 namespace Foam
 {
     defineTypeNameAndDebug(freeMotion, 0);
@@ -434,14 +448,14 @@ void Foam::freeMotion::advance
                 const scalar mt = mag(theta);
                 q =
                     (mt > 0)
-                  ? normalised(quaternion(theta/mt, mt)*orientation0_)
+                  ? unitQuaternion(quaternion(theta/mt, mt)*orientation0_)
                   : orientation0_;
             }
             else
             {
                 q =
                     (mw > 0)
-                  ? normalised(quaternion(w/mw, dt*mw)*orientation0_)
+                  ? unitQuaternion(quaternion(w/mw, dt*mw)*orientation0_)
                   : orientation0_;
             }
             // (the first pass solved with the orientation of the iterate,
