@@ -43,10 +43,15 @@ and stays out of the repository.
 
 Each branch builds on the previous one; each carries its own methods document
 `doc/cutCellIBM.pdf` (source `doc/cutCellIBM.tex`) describing exactly the features it contains.
-You are on **`scalar_secondOrder`**.
+You are on **`feature_iddes_from_scalar_secondOrder`**, the development branch. It starts from
+`scalar_secondOrder`; `feature_amr`, `linked_solvers`, `convection_upwind`, `feature_free_motion` and
+`feature_bdf2` are merged into it.
 
 ```
 main ── movingBody ── scalar ── scalar_secondOrder ── fouling
+                                        └── feature_iddes_from_scalar_secondOrder
+                                              (+ feature_amr, linked_solvers, convection_upwind,
+                                                 feature_free_motion, feature_bdf2)
 ```
 
 | branch | adds | verified by |
@@ -56,6 +61,9 @@ main ── movingBody ── scalar ── scalar_secondOrder ── fouling
 | `scalar` | passive scalars (any number), fixed-value or zero-flux walls per body and per scalar, disk sources, `fvOptions`, running budget | budgets close to 1e-11 (static) and 1e-10 (moving); moving bodies leave a swept-volume defect below 1e-4 of the content |
 | `scalar_secondOrder` | optional second-order wall treatment (`secondOrder true`, `cutCellCorrected` scheme, linearly exact pressure gradient), `ibmOrderTest` | manufactured Laplace / convection–diffusion problems: order 1 → 2 for Dirichlet walls; pressure gradient of a linear p exact to 4e-13; Taylor–Couette velocity order 1.9; forces and cut-cell pressure remain first order |
 | `fouling` | plan only (`doc/foulingPlan.md`): reacting scalars, conjugate temperature, deposit growth with conservative sliver handover | — |
+| `feature_iddes_from_scalar_secondOrder` | Spalart–Allmaras near immersed walls (`ibmSpalartAllmaras`: `ibmLevelSet` wall distance, SA-neg, wall law blended in h+; IDDES planned, `doc/iddesPlan.md`); cell linking by default (`mergeAlpha 0.5`) with the `linkedGroup` preconditioner and `ibmSetGeometry -linkZone`; `secondOrder` and `ibmConvection` on by default; zero-shear free slip; moments (C1); invariant motions (C2); the validation suite `validation/suite` | `doc/validationReport.pdf`: gates G1–G10, tier 1 (V1–V5, V7, V12, V13, V15) and tier 2 (V6, V6G, V7, V10, V11, V14, V15, V16) against exact, literature and body-fitted references |
+| `feature_free_motion` (merged) | free rigid bodies (`motion { type free; }`, up to six degrees of freedom, implicit coupling with a secant added mass, or explicit), `couplingTolerance`, hierarchical sub-sampling and static-body geometry cache, `ibmFreeMotionTest` | V6G: a free sphere in a still pipe reproduces the steady sphere-frame balance (V within 0.06 %, Ω 0.02 % at Re 2); terminal velocity of a sphere within 0.02 % for ρ_s/ρ 0.1–10 |
+| `feature_bdf2` (merged) | backward (BDF2) for moving bodies: second old fluid fraction from the wall flux, `ddtCorr` in backward form (`ddtPhiCoeff` 1 by default), free bodies with BDF2, exact restart | oscillating cylinder about second order down to the linking floor; V6G Re 128 Ω +3.8, +0.5, +0.07 % at Δt, Δt/2, Δt/4 (Euler −7.1, −3.4 %) |
 | `feature_amr` | adaptive mesh refinement (`dynamicFvMesh ibmRefineFvMesh`, 2-D and 3-D): cut cells and `nCutCellLayers` layers around them at `maxLevel`, optional distance and solution-field regions, steady and transient, static and moving bodies, serial and parallel, optional dynamic load balancing (`enableBalancing`) (`doc/amr.md`) | byte-identical without `dynamicMeshDict`; moving cylinder within 1 % of the uniform mesh; Re 100 cylinder with 7× fewer cells than a fixed refined mesh: St equal, C_d −0.5 % (`doc/amr.md`) |
 
 **`main`** — static bodies
@@ -112,9 +120,11 @@ temperature through deposit and wall, deposition driven by local wall shear into
 `alphaField` body, conservative handover of species when slivers are absorbed, quasi-steady
 outer loop (`doc/foulingPlan.md`, and the last chapter of `doc/cutCellIBM.pdf`).
 
-Known limitations common to all branches: first order in time; cut-cell pressure and forces
-first order (small-cell problem of the pressure; cell merging is the next step); laminar only;
-one fluid region. The mass source of a body rotating in place is zero except in the cells next
+Known limitations of the early branches (`main` to `scalar_secondOrder`): first order in time,
+cut-cell pressure and forces first order, laminar only. On `feature_iddes_from_scalar_secondOrder`
+moving bodies are second order in time with backward, small cut cells are linked to a neighbour,
+and SA is available; the cut-cell pressure still converges below second order (1.1–1.4,
+`doc/secondOrderStudy.md`). All branches: one fluid region. The mass source of a body rotating in place is zero except in the cells next
 to an absorbed sliver, whose closed face moves with the body.
 
 License: cutCellIBM is free software, distributed under the GNU General Public License,
@@ -132,7 +142,8 @@ Contents
 5. [Coupling to an external body dynamics or an α transport equation](#5-driving-the-bodies-from-outside)
 6. [Validation against the notebooks](#6-validation-against-the-notebooks)
 7. [Passive scalar transport](#7-passive-scalar-transport)
-8. [Limitations and possible improvements](#8-limitations-and-possible-improvements)
+8. [Second-order wall treatment](#8-second-order-wall-treatment-secondorder-true-the-default)
+9. [Limitations and possible improvements](#9-limitations-and-possible-improvements)
 
 ## 1. Layout, build and run
 
@@ -457,9 +468,13 @@ momentumSource
 * The pressure reference cell (`pRefCell`/`pRefPoint`) must be a fluid cell; with moving
   bodies it is replaced by the fluid cell farthest from the bodies whenever a body covers
   it.
-* `transportProperties` Newtonian ν; `turbulenceProperties simulationType laminar`.
-  Turbulence models are constructed for `nuEff()` only; their own transport equations are
-  not IBM-aware, so only laminar is supported.
+* `transportProperties` Newtonian ν; `turbulenceProperties` laminar, or RAS with
+  `RASModel ibmSpalartAllmaras` (`libs (cutCellIBMTurbulence)` in controlDict, `wallDist { method
+  ibmLevelSet; }` in fvSchemes; the solver stops otherwise). Other OpenFOAM models run but ignore
+  the immersed walls (a warning says so). Wall law of under-resolved walls: weight 0 below
+  `hPlusResolved` (1), 1 above `hPlusModelled` (10), sampled `wallSampleDistance` (1.5) cells from
+  the wall (`ibmProperties`). With moving bodies the wall distance follows the geometry (gate G10).
+  Set-ups: `tutorials/turbulence/{channelSA,naca0012}/makeCase.py`.
 * Δt for moving bodies is a physical time step, not a relaxation parameter: keep
   `Δt |u_b|` below the smallest wet cell thickness `2 d_wall` (the log reports violations).
 
@@ -477,7 +492,16 @@ at the start of every step:
   ```
   The hydrodynamic force needed by the particle equation is available from
   `ibm.forces(p, U, nu, Fp, Fv)` (per body, per unit density) at the end of the previous
-  step; a light body would need an added-mass sub-iteration inside the outer loop.
+  step.
+* **Rigid body moved by the flow.** `motion { type free; density 2; translation (1 0 0);
+  rotation (0 0 1); coupling implicit; }` integrates Newton–Euler for the body from the IBM wall
+  forces (plus gravity, an external force and the mean pressure gradient of
+  `ibmMeanVelocityForce`). Implicit coupling corrects the body velocity in every PIMPLE outer
+  corrector with a secant added mass and converges for any density ratio, down to 0 (a bubble);
+  explicit coupling needs a body well heavier than its added mass. Implicit Euler, or BDF2 when
+  the flow runs backward. `couplingTolerance` (PIMPLE) keeps the body once its iterate has
+  converged. State in `<time>/uniform/ibmFreeBodies`; all keywords in
+  `src/cutCellIBM/ibmBody/freeMotion.H`.
 * **α from a transport equation.** Register the solved field on the mesh under the name
   given in `field` and declare the body `type alphaField; moving true;` with its velocity
   (uniform `velocity`, or `velocityField` naming a `volVectorField` on the mesh).
@@ -718,25 +742,29 @@ bodies are unaffected (the moving-body tutorials reproduce their results to the 
 
 ## 9. Limitations and possible improvements
 
-* Laminar only; a turbulence model would need θ-aware transport equations and wall
-  treatment.
+* Turbulence: SA only (`ibmSpalartAllmaras`); IDDES is planned (`doc/iddesPlan.md`). Other
+  OpenFOAM models ignore the immersed walls.
 * Implicit Euler is first order in time; backward (BDF2, with `ddtCorr`) is second order for
   moving bodies (oscillating cylinder 2.05 → 1.53 at the linking floor; V6G Re 128 observed 2.9,
   pre-asymptotic).
-* Slivers are absorbed below `alphaMin` and lose their momentum when absorbed; mass
-  conservation is unaffected. Cell merging would remove the O(alphaMin h) boundary shift
-  and relax the step restriction.
+* Small cut cells are linked to a fluid neighbour (`mergeAlpha 0.5`, the default; `alphaMin`
+  then 0). Without linking (`mergeAlpha 0`) slivers below `alphaMin` (0.02) are absorbed and lose
+  their momentum (mass conservation unaffected, O(alphaMin h) boundary shift). With moving
+  bodies the switching of links limits the time accuracy at small Δt (force error ~6e-5 of the
+  peak on the oscillating cylinder); continuous linking would remove it.
 * The alpha-field route reconstructs θ from the 0.5 iso-surface of the point-interpolated
   α (θ errors up to 0.1 on single faces at h = 0.12, O(h); the wall position is O(h²)).
   At second order the fluid centroids and the wall distance come from the same interpolant,
   and the drag converges to the level-set value at second order. θ is still not consistent
   with α cell by cell (a per-cell iso-value search as in geometricVoF's `isoAlpha` would
   make it so).
-* Prescribed rigid motion; the `external` motion type and `forces()` are the hooks for a
-  rigid-body ODE, and a light body would need an added-mass sub-iteration.
+* Free bodies: no collision or contact model (body–body, body–wall); `consistent no` gives a
+  floating-point exception with a moving body (finding 30 of the validation report).
 * One fluid region: a single pressure reference cell; a body splitting the fluid in two
   would need one reference per region.
-* Geometry cost for moving bodies: the level set is evaluated at all points, face and cell
-  centres every step and `nSubSamples^d` samples per cut cell; for 3-D STL bodies reduce
-  `nSubSamples` (e.g. 8) or restrict the evaluation to a band around the previous
-  position (not implemented).
+* Geometry cost for moving bodies: the geometry is rebuilt in every outer corrector (V6G:
+  ~4 s per step for 408 000 cells on 32 ranks). Static bodies are cached
+  (`cacheStaticGeometry`), the sub-sampling is hierarchical (`hierarchicalSampling`), and STL
+  bodies find the nearest triangle from a bounding-volume hierarchy; the level set is still
+  evaluated at all points, face and cell centres (a band around the previous position is not
+  implemented).

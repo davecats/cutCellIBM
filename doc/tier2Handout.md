@@ -18,8 +18,9 @@ commit touching src, applications or tutorials, so it is the suite key). Nothing
 - **V6G Re 128 BDF2 Δt study** done (`~/runs/bdf2/v6g128/{dt,dth,dtq,dtE1}`): Ω 0.8640, 0.8364, 0.8326,
   order 2.9 (pre-asymptotic); validationSuite.md §12, report §V6G.
 - **Report** regenerated 2026-12-02 (G10 chapter, BDF2, findings 35–42; `latexreport.py` gained
-  `chapter=c:IDs`). Worktree `v3bisect` removed (runs kept in `~/runs/v3bisect`); the `bdf2` worktree
-  still exists.
+  `chapter=c:IDs`). Worktrees `v3bisect` and `bdf2` removed (user; runs kept in `~/runs/v3bisect`,
+  `~/runs/bdf2`, the bdf2 suite results in `~/runs/bdf2/suite_results_worktree`). README updated
+  (branches, SA, free bodies, backward, limitations).
 - Pushed: this branch up to 95e0c0b. Next: tier 1 on the merged state and V7/V15 tier 2 on HoreKa 2
   after 2026-12-05; V8, V9, V12 complete.
 
