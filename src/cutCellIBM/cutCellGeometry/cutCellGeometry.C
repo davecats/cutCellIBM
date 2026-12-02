@@ -349,6 +349,20 @@ Foam::cutCellGeometry::cutCellGeometry(const fvMesh& mesh)
         theta_.writeOpt(IOobject::AUTO_WRITE);
         Sw_.writeOpt(IOobject::AUTO_WRITE);
         bodyIndex_.writeOpt(IOobject::AUTO_WRITE);
+
+        // Restart state of backward: the face fractions of the step before
+        // the start time (written as ibmThetaOld), where the flux two steps
+        // back of the first step lives. Without it that flux was carried
+        // with the current fractions (G10 restart with backward: U 1.2e-2)
+        IOobject thetaOldIO
+        (
+            "ibmThetaOld", mesh.time().timeName(), mesh,
+            IOobject::MUST_READ, IOobject::NO_WRITE, false
+        );
+        if (thetaOldIO.typeHeaderOk<surfaceScalarField>(true))
+        {
+            thetaOldOldPtr_.reset(new surfaceScalarField(thetaOldIO, mesh));
+        }
     }
 
     calcGeometry();

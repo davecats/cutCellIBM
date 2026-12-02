@@ -58,11 +58,27 @@ void Foam::cutCellGeometry::update(const bool newStep)
     // and of the geometry before it (the flux two steps back of backward)
     if (!thetaOldPtr_)
     {
-        thetaOldPtr_.reset(new surfaceScalarField("ibmThetaOld", theta_));
-        thetaOldOldPtr_.reset
+        // Written with the solution: the restart state of backward (read
+        // back by the constructor as the fractions two steps back)
+        thetaOldPtr_.reset
         (
-            new surfaceScalarField("ibmThetaOldOld", theta_)
+            new surfaceScalarField
+            (
+                IOobject
+                (
+                    "ibmThetaOld", mesh_.time().timeName(), mesh_,
+                    IOobject::NO_READ, IOobject::AUTO_WRITE
+                ),
+                theta_
+            )
         );
+        if (!thetaOldOldPtr_)
+        {
+            thetaOldOldPtr_.reset
+            (
+                new surfaceScalarField("ibmThetaOldOld", theta_)
+            );
+        }
     }
     else if (newStep)
     {
@@ -356,9 +372,14 @@ void Foam::cutCellGeometry::calcMovingTerms()
     // flux over dt + dt0, alpha^{n-1} = alpha^{n+1} - (dt + dt0) S/V. The
     // backward coefficients c (alpha) - c0 (alpha^n) + c00 (alpha^{n-1})
     // then give dt S/V for any dt0, the geometric conservation law of
-    // the Euler step. The level exists once the backward ddt has asked
-    // for it (the first step is Euler there: c00 = 0)
-    if (alpha0.nOldTimes())
+    // the Euler step. The level is made here with backward: created later
+    // by the backward ddt, it would be a copy of alpha^n in the first step
+    // after a restart, where U has its two old levels and c00 > 0 (restart
+    // of the oscillating cylinder: U 5e-4 off at the next step). In the
+    // first step of a run c00 = 0
+    const bool backward =
+        word(mesh_.ddtScheme("ddt(" + alpha_.name() + ",U)")) == "backward";
+    if (backward || alpha0.nOldTimes())
     {
         const scalar dt0 = mesh_.time().deltaT0Value();
         volScalarField& alpha00 = alpha0.oldTime();
