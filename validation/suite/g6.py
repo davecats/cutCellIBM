@@ -13,6 +13,9 @@ GATE = {"transient": 1e-9, "steady": 1e-8}   # budget error, per step / of the s
 
 CASES = ["staticCylinder_zeroFlux", "staticCylinder_fixedValue", "steadyCylinder_fixedValue",
          "oscillating_zeroFlux", "oscillating_fixedValue", "galilean_zeroFlux", "multiScalar"]
+# the moving cases use backward with ddtCorr (the tutorials since 2026-12-02); Euler stays gated:
+# they run again with the earlier settings (Euler without ddtCorr), name suffix _euler
+MOVING = ["oscillating_zeroFlux", "oscillating_fixedValue", "galilean_zeroFlux"]
 NUM = r"([-+0-9.eE]+)"
 
 
@@ -30,8 +33,11 @@ def steps(log, s):
     return out
 
 
-def one(ctx, name):
-    d = common.copy_case(common.TUTORIALS / "scalar" / name, ctx.root / name)
+def one(ctx, name, euler=False):
+    tag = name + ("_euler" if euler else "")
+    d = common.copy_case(common.TUTORIALS / "scalar" / name, ctx.root / tag)
+    if euler:
+        common.set_time_scheme(d, "Euler", ddt_corr=False)
     app = re.search(r"application\s+(\w+)", (d / "system" / "controlDict").read_text()).group(1)
     for cmd in ("blockMesh", "ibmSetGeometry", app):
         common.sh(cmd, d, "log." + cmd)
@@ -61,12 +67,13 @@ def one(ctx, name):
             e = max(e, abs(err[-1])/max(cont[-1], 1e-30) if not jumps else 0.0)
             kind = "transient"
         solid = float(re.search(r"in the solid " + NUM, ls[-1]).group(1))
-        out.append((name + ("" if s == "T" else "/" + s), kind, e, solid, len(ls), jumps))
+        out.append((tag + ("" if s == "T" else "/" + s), kind, e, solid, len(ls), jumps))
     return out
 
 
 def run(ctx, res):
-    rows = [r for rs in common.pmap(lambda n: one(ctx, n), CASES, ctx.jobs) for r in rs]
+    jobs = [(n, False) for n in CASES] + [(n, True) for n in MOVING]
+    rows = [r for rs in common.pmap(lambda j: one(ctx, *j), jobs, ctx.jobs) for r in rs]
     res.data["rows"] = rows
     res.data["metrics"] = {n + "_budget": e for n, _, e, _, _, _ in rows}
     for n, kind, e, solid, nsteps, jumps in rows:
@@ -79,6 +86,13 @@ def run(ctx, res):
             res.report("%s: steps whose scalar solve hit maxIter %d" % (n, MAXITER), len(jumps),
                        note="budget change there up to %.2e relative (open: doc/secondOrderStudy.md, "
                             "ibmConvection by default)" % max(jumps))
+    # both schemes at the same linear-solver tolerance, no verdict: the budget errors are set by
+    # that tolerance (galilean_zeroFlux 1e-12 -> 1e-14: both drop by ~100, 2026-12-02)
+    e = {n: v for n, _, v, _, _, _ in rows}
+    for n in MOVING:
+        res.report("%s: budget error backward / Euler (same solver tolerance)" % n,
+                   e[n]/max(e[n + "_euler"], 1e-300),
+                   note="backward %.2e, Euler %.2e" % (e[n], e[n + "_euler"]))
     # the budget errors are round-off: a change counts when it takes a tenth of the margin to the gate
     common.regression(res, common.load_baseline(ID), 0.05,
                       atol={n + "_budget": 0.1*GATE[kind] for n, kind, _, _, _, _ in rows})
