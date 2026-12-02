@@ -61,6 +61,16 @@ surfaceScalarField phi
     ibm.flux(U)
 );
 
+// Store the old flux levels now. Created on the first request, they would
+// be copies of the flux the step has already put on the new geometry of the
+// moving bodies (phi = ibm.flux(U) before ddtCorr), scaled to the new wet
+// area a second time by ddtCorr in the first step, and for backward the
+// level two steps back a copy of the last one in the second step (free
+// stream around a translating cylinder with ddtCorr: 8.7e-4 after the first
+// step, Euler and backward alike; now round-off). Static bodies: the same
+// values as before (phi is not reassigned before ddtCorr)
+phi.oldTime().oldTime();
+
 
 label pRefCell = 0;
 scalar pRefValue = 0.0;
