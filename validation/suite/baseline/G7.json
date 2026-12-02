@@ -13,156 +13,156 @@
  "RELIES": [],
  "KIND": "gate",
  "TIER": 0,
- "commit": "b95fa3a",
- "suite": "b95fa3a",
+ "commit": "ffe90d4",
+ "suite": "ffe90d4",
  "status": "FAIL",
- "started": "2026-11-30 11:24:43",
- "seconds": 96.4,
- "cases": "/home/ws/xt8786/runs/suite/b95fa3a/G7",
+ "started": "2026-12-02 10:14:16",
+ "seconds": 101.6,
+ "cases": "/home/ws/xt8786/runs/suite/ffe90d4/G7",
  "checks": [
   {
    "name": "cylinderRe1/cylinder: max |F - F_base| / max(|F_base|, |M_base|/L)",
    "status": "PASS",
-   "value": 7.318217465149434e-11,
+   "value": 0.0,
    "ref": null,
    "tol": "<= 1e-06",
-   "note": "baseline 8c6cc10, L 1.062"
+   "note": "baseline b95fa3a, L 1.062"
   },
   {
    "name": "cylinderRe1/cylinder: max |M - M_base| / max(|M_base|, L |F_base|)",
    "status": "PASS",
-   "value": 4.253627209609074e-12,
+   "value": 0.0,
    "ref": null,
    "tol": "<= 1e-06",
-   "note": "baseline 8c6cc10, L 1.062"
+   "note": "baseline b95fa3a, L 1.062"
   },
   {
    "name": "cylinderRe1_stl/cylinder: max |F - F_base| / max(|F_base|, |M_base|/L)",
    "status": "PASS",
-   "value": 7.091111051368371e-11,
+   "value": 0.0,
    "ref": null,
    "tol": "<= 1e-06",
-   "note": "baseline 8c6cc10, L 1.062"
+   "note": "baseline b95fa3a, L 1.062"
   },
   {
    "name": "cylinderRe1_stl/cylinder: max |M - M_base| / max(|M_base|, L |F_base|)",
    "status": "PASS",
-   "value": 4.121621620218971e-12,
+   "value": 0.0,
    "ref": null,
    "tol": "<= 1e-06",
-   "note": "baseline 8c6cc10, L 1.062"
+   "note": "baseline b95fa3a, L 1.062"
   },
   {
    "name": "cylinderRe1_alphaField/cylinder: max |F - F_base| / max(|F_base|, |M_base|/L)",
    "status": "PASS",
-   "value": 1.1751212653463221e-11,
+   "value": 0.0,
    "ref": null,
    "tol": "<= 1e-06",
-   "note": "baseline 8c6cc10, L 1.062"
+   "note": "baseline b95fa3a, L 1.062"
   },
   {
    "name": "cylinderRe1_alphaField/cylinder: max |M - M_base| / max(|M_base|, L |F_base|)",
    "status": "PASS",
-   "value": 5.750741600447324e-14,
+   "value": 0.0,
    "ref": null,
    "tol": "<= 1e-06",
-   "note": "baseline 8c6cc10, L 1.062"
+   "note": "baseline b95fa3a, L 1.062"
   },
   {
    "name": "cylinderRe1_pimple/cylinder: max |F - F_base| / max(|F_base|, |M_base|/L)",
    "status": "PASS",
-   "value": 2.615179264711049e-09,
+   "value": 0.0,
    "ref": null,
    "tol": "<= 1e-06",
-   "note": "baseline 8c6cc10, L 1.062"
+   "note": "baseline b95fa3a, L 1.062"
   },
   {
    "name": "cylinderRe1_pimple/cylinder: max |M - M_base| / max(|M_base|, L |F_base|)",
    "status": "PASS",
-   "value": 1.519702118585202e-10,
+   "value": 0.0,
    "ref": null,
    "tol": "<= 1e-06",
-   "note": "baseline 8c6cc10, L 1.062"
+   "note": "baseline b95fa3a, L 1.062"
   },
   {
    "name": "cylinderRe1_pimple_freeSlip/cylinder: max |F - F_base| / max(|F_base|, |M_base|/L)",
    "status": "PASS",
-   "value": 2.132218520123871e-10,
+   "value": 0.0,
    "ref": null,
    "tol": "<= 1e-06",
-   "note": "baseline 8c6cc10, L 1.062"
+   "note": "baseline b95fa3a, L 1.062"
   },
   {
    "name": "cylinderRe1_pimple_freeSlip/cylinder: max |M - M_base| / max(|M_base|, L |F_base|)",
    "status": "PASS",
-   "value": 1.2428680404320894e-11,
+   "value": 0.0,
    "ref": null,
    "tol": "<= 1e-06",
-   "note": "baseline 8c6cc10, L 1.062"
+   "note": "baseline b95fa3a, L 1.062"
   },
   {
    "name": "twoCylinders/bigNoSlip: max |F - F_base| / max(|F_base|, |M_base|/L)",
    "status": "PASS",
-   "value": 6.804007178787382e-11,
+   "value": 0.0,
    "ref": null,
    "tol": "<= 1e-06",
-   "note": "baseline 8c6cc10, L 1.085"
+   "note": "baseline b95fa3a, L 1.085"
   },
   {
    "name": "twoCylinders/bigNoSlip: max |M - M_base| / max(|M_base|, L |F_base|)",
    "status": "PASS",
-   "value": 3.8711039930832226e-12,
+   "value": 0.0,
    "ref": null,
    "tol": "<= 1e-06",
-   "note": "baseline 8c6cc10, L 1.085"
+   "note": "baseline b95fa3a, L 1.085"
   },
   {
    "name": "twoCylinders/smallFreeSlip: max |F - F_base| / max(|F_base|, |M_base|/L)",
    "status": "PASS",
-   "value": 6.53517573835525e-11,
+   "value": 0.0,
    "ref": null,
    "tol": "<= 1e-06",
-   "note": "baseline 8c6cc10, L 0.783"
+   "note": "baseline b95fa3a, L 0.783"
   },
   {
    "name": "twoCylinders/smallFreeSlip: max |M - M_base| / max(|M_base|, L |F_base|)",
    "status": "PASS",
-   "value": 5.1521523407752315e-12,
+   "value": 0.0,
    "ref": null,
    "tol": "<= 1e-06",
-   "note": "baseline 8c6cc10, L 0.783"
+   "note": "baseline b95fa3a, L 0.783"
   },
   {
    "name": "oscillatingCylinder/cylinder: max |F - F_base| / max(|F_base|, |M_base|/L)",
-   "status": "PASS",
-   "value": 6.944626066756124e-07,
+   "status": "FAIL",
+   "value": 0.0021610284974930348,
    "ref": null,
    "tol": "<= 1e-06",
-   "note": "baseline 8c6cc10, L 1.062"
+   "note": "baseline b95fa3a, L 1.062"
   },
   {
    "name": "oscillatingCylinder/cylinder: max |M - M_base| / max(|M_base|, L |F_base|)",
-   "status": "PASS",
-   "value": 4.036479244442586e-08,
+   "status": "FAIL",
+   "value": 0.00012560723004734363,
    "ref": null,
    "tol": "<= 1e-06",
-   "note": "baseline 8c6cc10, L 1.062"
+   "note": "baseline b95fa3a, L 1.062"
   },
   {
    "name": "galileanTranslating/cylinder: max |F - F_base| / max(|F_base|, |M_base|/L)",
    "status": "FAIL",
-   "value": 1.203756441076994e-06,
+   "value": 0.00048016512849739025,
    "ref": null,
    "tol": "<= 1e-06",
-   "note": "baseline 8c6cc10, L 1.062"
+   "note": "baseline b95fa3a, L 1.062"
   },
   {
    "name": "galileanTranslating/cylinder: max |M - M_base| / max(|M_base|, L |F_base|)",
-   "status": "PASS",
-   "value": 6.996690256887411e-08,
+   "status": "FAIL",
+   "value": 2.7909031171418904e-05,
    "ref": null,
    "tol": "<= 1e-06",
-   "note": "baseline 8c6cc10, L 1.062"
+   "note": "baseline b95fa3a, L 1.062"
   },
   {
    "name": "order/taylorCouette/inner: max |F - F_base| / max(|F_base|, |M_base|/L)",
@@ -170,7 +170,7 @@
    "value": 0.0,
    "ref": null,
    "tol": "<= 1e-06",
-   "note": "baseline 8c6cc10, L 0.5337"
+   "note": "baseline b95fa3a, L 0.5337"
   },
   {
    "name": "order/taylorCouette/inner: max |M - M_base| / max(|M_base|, L |F_base|)",
@@ -178,7 +178,7 @@
    "value": 0.0,
    "ref": null,
    "tol": "<= 1e-06",
-   "note": "baseline 8c6cc10, L 0.5337"
+   "note": "baseline b95fa3a, L 0.5337"
   },
   {
    "name": "order/taylorCouette/outer: max |F - F_base| / max(|F_base|, |M_base|/L)",
@@ -186,7 +186,7 @@
    "value": 0.0,
    "ref": null,
    "tol": "<= 1e-06",
-   "note": "baseline 8c6cc10, L 1.544"
+   "note": "baseline b95fa3a, L 1.544"
   },
   {
    "name": "order/taylorCouette/outer: max |M - M_base| / max(|M_base|, L |F_base|)",
@@ -194,7 +194,7 @@
    "value": 0.0,
    "ref": null,
    "tol": "<= 1e-06",
-   "note": "baseline 8c6cc10, L 1.544"
+   "note": "baseline b95fa3a, L 1.544"
   }
  ],
  "data": {
@@ -248,16 +248,16 @@
    },
    "oscillatingCylinder": {
     "cylinder": [
-     0.479538805343,
-     4.36193182268e-13,
-     1.62010194145e-32
+     0.478502508319,
+     9.77459866519e-13,
+     1.54862214044e-32
     ]
    },
    "galileanTranslating": {
     "cylinder": [
-     -0.719656342145,
-     3.03180549242e-13,
-     4.91222914495e-32
+     -0.719310788265,
+     3.1321044933e-12,
+     5.09525162715e-32
     ]
    },
    "order/taylorCouette": {
@@ -323,16 +323,16 @@
    },
    "oscillatingCylinder": {
     "cylinder": [
-     -2.69259576658e-14,
-     0.0296011608235,
-     -1.65169744201e-13
+     -6.03368537858e-14,
+     0.0295371918714,
+     5.01713267828e-14
     ]
    },
    "galileanTranslating": {
     "cylinder": [
-     -1.87135260087e-14,
-     -0.0444232309964,
-     2.11121471325e-13
+     -1.93340162673e-13,
+     -0.04440190051,
+     -3.53032151581e-14
     ]
    },
    "order/taylorCouette": {
@@ -422,18 +422,18 @@
    "twoCylinders/smallFreeSlip_Mx": -4.81985560612e-05,
    "twoCylinders/smallFreeSlip_My": 0.0168876480171,
    "twoCylinders/smallFreeSlip_Mz": -3.16496128009e-05,
-   "oscillatingCylinder/cylinder_Fx": 0.479538805343,
-   "oscillatingCylinder/cylinder_Fy": 4.36193182268e-13,
-   "oscillatingCylinder/cylinder_Fz": 1.62010194145e-32,
-   "oscillatingCylinder/cylinder_Mx": -2.69259576658e-14,
-   "oscillatingCylinder/cylinder_My": 0.0296011608235,
-   "oscillatingCylinder/cylinder_Mz": -1.65169744201e-13,
-   "galileanTranslating/cylinder_Fx": -0.719656342145,
-   "galileanTranslating/cylinder_Fy": 3.03180549242e-13,
-   "galileanTranslating/cylinder_Fz": 4.91222914495e-32,
-   "galileanTranslating/cylinder_Mx": -1.87135260087e-14,
-   "galileanTranslating/cylinder_My": -0.0444232309964,
-   "galileanTranslating/cylinder_Mz": 2.11121471325e-13,
+   "oscillatingCylinder/cylinder_Fx": 0.478502508319,
+   "oscillatingCylinder/cylinder_Fy": 9.77459866519e-13,
+   "oscillatingCylinder/cylinder_Fz": 1.54862214044e-32,
+   "oscillatingCylinder/cylinder_Mx": -6.03368537858e-14,
+   "oscillatingCylinder/cylinder_My": 0.0295371918714,
+   "oscillatingCylinder/cylinder_Mz": 5.01713267828e-14,
+   "galileanTranslating/cylinder_Fx": -0.719310788265,
+   "galileanTranslating/cylinder_Fy": 3.1321044933e-12,
+   "galileanTranslating/cylinder_Fz": 5.09525162715e-32,
+   "galileanTranslating/cylinder_Mx": -1.93340162673e-13,
+   "galileanTranslating/cylinder_My": -0.04440190051,
+   "galileanTranslating/cylinder_Mz": -3.53032151581e-14,
    "order/taylorCouette/inner_Fx": -2.06218945388e-08,
    "order/taylorCouette/inner_Fy": -3.93745374695e-08,
    "order/taylorCouette/inner_Fz": 1.05884596554e-33,
@@ -449,5 +449,5 @@
   }
  },
  "figures": [],
- "accepted_from": "b95fa3a"
+ "accepted_from": "ffe90d4"
 }
