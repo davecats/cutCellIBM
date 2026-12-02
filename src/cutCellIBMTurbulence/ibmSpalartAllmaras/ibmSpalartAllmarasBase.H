@@ -108,6 +108,11 @@ protected:
         //- nut = nuTilda fv1, zero where nuTilda < 0
         virtual void correctNut();
 
+        //- Update the LES filter width after the base update (hybrid
+        //  models with moving bodies; nothing for RAS)
+        virtual void correctFilterWidth()
+        {}
+
 private:
 
     ibmSpalartAllmarasBase(const ibmSpalartAllmarasBase&) = delete;

@@ -25,6 +25,9 @@ Description
             IDDESDeltaCoeffs { hmax maxDeltaxyz; }
         }
     \endverbatim
+    With moving bodies the filter width is recomputed every step (OpenFOAM
+    does it only when the mesh changes). wallDist { nRequired true; } avoids
+    the warning of IDDESDelta about the wall normal.
     writeLengthScale true (in <model>Coeffs) writes the length scale dTilda
     (dTilda = y where the model is in its RANS branch).
 
@@ -92,6 +95,20 @@ public:                                                                        \
     }                                                                          \
                                                                                \
     virtual ~Name() = default;                                                 \
+                                                                               \
+protected:                                                                     \
+                                                                               \
+    /* OpenFOAM recomputes the filter width only when the mesh changes   */    \
+    /* (IDDESDelta::correct); immersed bodies move on a fixed mesh, and  */    \
+    /* the wall distance and its normal of IDDESDelta follow them        */    \
+    /* (wallDist, ibmLevelSet): recompute it, as read() does             */    \
+    virtual void correctFilterWidth()                                          \
+    {                                                                          \
+        if (this->ibm_.moving() && !this->mesh_.changing())                    \
+        {                                                                      \
+            this->delta_().read(this->LESDict_);                               \
+        }                                                                      \
+    }                                                                          \
 };
 
 namespace Foam

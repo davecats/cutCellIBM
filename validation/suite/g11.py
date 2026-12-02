@@ -22,7 +22,21 @@ b) Immersed wall = body-fitted wall, a priori. A 3-D slab of the same channel (8
    branch; dTilda < y, LES branch). The step changes dTilda by O(dt) (1.1e-9 at dt 1e-7,
    1.1e-11 at 1e-9, 2026-12-02). In addition the IDDES filter width of the immersed case is
    compared with stock OpenFOAM (pimpleFoam, SpalartAllmarasIDDES, wallDist meshWave, whose
-   wall normal is the nearest wall face's; ibmLevelSet takes the normalised grad y)."""
+   wall normal is the nearest wall face's; ibmLevelSet takes the normalised grad y).
+
+c) Decomposition: the slab of b) with the walls cut at fluid fraction 0.3 (linked cut cells),
+   20 steps of IDDES serial and on 4 ranks (2 x 2 along the walls: processor faces through the
+   cut cells; 4 slabs across the channel), every solve converged (relTol 0): U, nuTilda, nut,
+   dTilda equal to the solver tolerance (with relTol 0.01 in the first pressure corrector the
+   decomposition-dependent partial solve gave 8e-8 in U, SA and IDDES alike).
+
+d) Moving body, restart: G10 (oscillating cylinder, cells change status every few steps) with
+   ibmSpalartAllmarasIDDES: continuous run and restart at t 2.5 agree at t 2.525 to the precision
+   of the written state (the model state is nuTilda; y, its normal and the filter width are
+   recomputed from the geometry). OpenFOAM recomputes the IDDES filter width only when the mesh
+   changes: without the update for moving bodies (ibmSpalartAllmarasDES.H, correctFilterWidth)
+   the continuous run kept the width of the first geometry, 9.7e-3 in nuTilda against the
+   restart (2026-12-02)."""
 import re
 import shutil
 import subprocess
@@ -32,6 +46,7 @@ import numpy as np
 
 import common
 from foamio import read_field
+import g10
 
 ID, KIND, TIER = "G11", "gate", 0
 TITLE = "hybrid RANS-LES (IDDES, DDES): RANS limit = SA to the bit, immersed = body-fitted length scale"
@@ -41,6 +56,8 @@ REGRESSION = None   # exact identities and a priori comparisons, no baseline
 GEN = common.TUTORIALS / "turbulence" / "channelSA" / "makeCase.py"
 NU = 1e-4
 TOL_B = 1e-10       # b): relative to max dTilda (1.1e-11 at dt 1e-9; round-off near the walls)
+TOL_C = 1e-9        # c): relative to max |field|, every solve converged (U 6e-12, nuTilda 2e-10)
+TOL_D = 1e-9        # d): as G10
 TOL_DELTA = 1e-12   # b): filter width against stock OpenFOAM, relative (4.5e-15)
 
 
@@ -279,6 +296,75 @@ def run_b(ctx, res):
            "stock OpenFOAM SpalartAllmarasIDDES with wallDist meshWave, body-fitted mesh")
 
 
+def run_c(ctx, res):
+    base = ctx.root / "c"
+    end, n = 0.1, 20
+    cases = {"np1": None, "np4_xz": "2 1 2", "np4_y": "1 4 1"}
+
+    def one(key):
+        d = base / key
+        np_ = 1 if cases[key] is None else 4
+        if not (d / ("%g" % end)).exists() and not (d / "processor0" / ("%g" % end)).exists():
+            make(d, "--kind", "ibm", "--mesh", "wr", "--offset", "0.3")
+            slab(d, 8, 0.8)
+            to_pimple(d, end/n, end, n)
+            # every solve converged: a pressure corrector stopped at relTol 0.01 depends on the
+            # decomposition (DIC), 8e-8 in U after 20 steps for SA and IDDES alike
+            f = d / "system" / "fvSolution"
+            f.write_text(re.sub(r"relTol 0\.\d+;", "relTol 0;", f.read_text()))
+            model(d, "ibmSpalartAllmarasIDDES", writeLengthScale=True)
+            common.sh("blockMesh", d, "log.blockMesh")
+            write_initial(d)
+            if np_ > 1:
+                common.write_dict(d / "system" / "decomposeParDict", "dictionary", "decomposeParDict",
+                                  "numberOfSubdomains 4;\nmethod simple;\ncoeffs { n (%s); }\n" % cases[key])
+                common.sh("decomposePar -force", d, "log.decomposePar")
+        common.sh("ibmPimpleFoam", d, "log.ibmPimpleFoam", np_=np_)
+        if np_ > 1:
+            common.sh("reconstructPar -latestTime", d, "log.reconstructPar")
+    common.pmap(one, list(cases), max(1, ctx.jobs // 4))
+    t = "%g" % end
+    m = {}
+    for f in ("U", "nuTilda", "nut", "dTilda"):
+        r = np.asarray(read_field(base / "np1" / t / f)[0])
+        for key in ("np4_xz", "np4_y"):
+            v = np.asarray(read_field(base / key / t / f)[0])
+            m["%s_%s" % (key, f)] = float(np.abs(v - r).max()/max(np.abs(r).max(), 1e-300))
+    res.data["metrics_c"] = m
+    for key, lab in (("np4_xz", "2 x 2 along the walls"), ("np4_y", "4 slabs across")):
+        for f in ("U", "nuTilda", "nut", "dTilda"):
+            res.le("c) %s: max |%s_np4 - %s_serial| / max |%s|" % (lab, f, f, f), m["%s_%s" % (key, f)],
+                   TOL_C, "%d steps of %g, linked cut cells at fluid fraction 0.3" % (n, end/n))
+
+
+def run_d(ctx, res):
+    import shutil as sht
+    a = common.copy_case(g10.SRC, ctx.root / "d" / "continuous")
+    g10.setup(a)
+    model(a, "ibmSpalartAllmarasIDDES")
+    for cmd in ("blockMesh", "ibmSetGeometry", "ibmPimpleFoam"):
+        common.sh(cmd, a, "log." + cmd)
+    b = ctx.root / "d" / "restart"
+    if not (b / g10.T_END).exists():
+        b.mkdir(parents=True, exist_ok=True)
+        for x in ("constant", "system", g10.T_RESTART):
+            sht.copytree(a / x, b / x, dirs_exist_ok=True)
+        common.set_keys(b / "system" / "controlDict", startFrom="latestTime")
+    common.sh("ibmPimpleFoam", b, "log.ibmPimpleFoam")
+    m = {}
+    for f in ("nuTilda", "nut", "U"):
+        fa = np.asarray(read_field(a / g10.T_END / f)[0])
+        fb = np.asarray(read_field(b / g10.T_END / f)[0])
+        m["d_" + f] = float(np.abs(fa - fb).max()/max(np.abs(fa).max(), 1e-300))
+    res.data["metrics_d"] = m
+    note = "IDDES, continuous run vs restart at t %s, at t %s" % (g10.T_RESTART, g10.T_END)
+    res.le("d) moving cylinder: max |nuTilda_cont - nuTilda_restart| / max |nuTilda|", m["d_nuTilda"], TOL_D, note)
+    res.le("d) moving cylinder: max |nut_cont - nut_restart| / max |nut|", m["d_nut"], TOL_D, note)
+    res.report("d) moving cylinder: max |U_cont - U_restart| / max |U|", m["d_U"], note=note)
+
+
 def run(ctx, res):
     run_a(ctx, res)
     run_b(ctx, res)
+    run_c(ctx, res)
+    run_d(ctx, res)

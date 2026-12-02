@@ -165,6 +165,7 @@ void ibmSpalartAllmarasBase<BasicTurbulenceModel, SAModel, EddyBase>::correct()
         // The eddy-viscosity base (for the hybrid models also the LES
         // filter width, from the wall distance of the current geometry)
         EddyBase::correct();
+        correctFilterWidth();
 
         volScalarField& nuTilda = this->nuTilda_;
         const volScalarField& alpha = ibm_.alpha();
