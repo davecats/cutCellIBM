@@ -67,6 +67,14 @@ Foam::freeMotion::freeMotion(const dictionary& dict)
     velocity0_(velocity_),
     omega0_(Zero),
     orientation0_(quaternion::I),
+    backward_(false),
+    velocity00_(velocity_),
+    omega00_(Zero),
+    orientation00_(quaternion::I),
+    dInc0_(Zero),
+    thetaInc0_(Zero),
+    dt0_(0),
+    dtLast_(0),
     residual_(0),
     ma_(Zero),
     Ia_(Zero),
@@ -116,6 +124,23 @@ Foam::freeMotion::freeMotion(const dictionary& dict)
     // The initial angular velocity about the free axes only
     omega_ = cmptMultiply(omega_, rotationMask_);
     omega0_ = omega_;
+    omega00_ = omega_;
+}
+
+
+namespace
+{
+    //- Rotation vector (axis times angle, |angle| <= pi) of a unit
+    //  quaternion
+    Foam::vector rotationVector(const Foam::quaternion& q)
+    {
+        using namespace Foam;
+        const scalar sgn = (q.w() < 0) ? -1 : 1;
+        const vector v(sgn*q.v());
+        const scalar s = mag(v);
+        if (s < VSMALL) return Zero;
+        return (2*Foam::atan2(s, sgn*q.w())/s)*v;
+    }
 }
 
 
@@ -202,6 +227,16 @@ void Foam::freeMotion::readState(const dictionary& dict)
     velocity0_ = velocity_;
     orientation0_ = orientation_;
     omega0_ = omega_;
+    // The previous level (backward): the next step continues with BDF2
+    if (dict.found("previous"))
+    {
+        const dictionary& prev = dict.subDict("previous");
+        displacement0_ = prev.get<vector>("displacement");
+        velocity0_ = prev.get<vector>("velocity");
+        orientation0_ = prev.get<quaternion>("orientation");
+        omega0_ = prev.get<vector>("angularVelocity");
+        dtLast_ = prev.get<scalar>("deltaT");
+    }
 }
 
 
@@ -212,6 +247,16 @@ Foam::dictionary Foam::freeMotion::state() const
     d.add("velocity", velocity_);
     d.add("orientation", orientation_);
     d.add("angularVelocity", omega_);
+    if (dtLast_ > 0)
+    {
+        dictionary prev;
+        prev.add("displacement", displacement0_);
+        prev.add("velocity", velocity0_);
+        prev.add("orientation", orientation0_);
+        prev.add("angularVelocity", omega0_);
+        prev.add("deltaT", dtLast_);
+        d.add("previous", prev);
+    }
     return d;
 }
 
@@ -227,6 +272,15 @@ void Foam::freeMotion::advance
     const vector Uk(velocity_);
     const vector Ok(omega_);
 
+    // Time-scheme coefficients: implicit Euler (1, 1, 0) or backward
+    scalar c = 1, c0 = 1, c00 = 0;
+    if (backward_ && dt0_ > 0)
+    {
+        c00 = dt*dt/(dt0_*(dt + dt0_));
+        c = 1 + dt/(dt + dt0_);
+        c0 = c + c00;
+    }
+
     // Inertia of the body in the global frame at the old orientation and at
     // the current iterate of the new one, and the unscaled one (fluid
     // density) for the bound of the added inertia
@@ -239,7 +293,8 @@ void Foam::freeMotion::advance
     {
         // Bounds of the effective added mass: the given coefficient, and a
         // cap against a secant from two nearly equal iterates
-        const scalar maMin = addedMass_*volume_;
+        // (backward: the added mass enters as c m_a)
+        const scalar maMin = c*addedMass_*volume_;
         // Secant estimate of -dt dF/dU. The estimate in use decays by the
         // factor DECAY per update and is raised at once by a larger secant:
         // the loads of an iterate carry the noise of an unconverged flow and
@@ -271,7 +326,7 @@ void Foam::freeMotion::advance
         forAll(rotationMask_, i)
         {
             if (rotationMask_[i] == 0) continue;
-            const scalar IaMin = addedMass_*J1(i, i);
+            const scalar IaMin = c*addedMass_*J1(i, i);
             scalar Ia = max(DECAY*Ia_[i], IaMin);
             // noise threshold on the velocity scale of the body, as for the
             // translation (changes of the wall velocity k dw below SECANT
@@ -302,10 +357,14 @@ void Foam::freeMotion::advance
         if (translationMask_[i] > 0)
         {
             const scalar ma = implicit() ? ma_[i] : 0;
-            velocity_[i] = (m*velocity0_[i] + ma*Uk[i] + dt*F[i])/(m + ma);
+            velocity_[i] =
+                (
+                    m*(c0*velocity0_[i] - c00*velocity00_[i])
+                  + ma*Uk[i] + dt*F[i]
+                )/(c*m + ma);
         }
     }
-    displacement_ = displacement0_ + dt*velocity_;
+    displacement_ = displacement0_ + (c00*dInc0_ + dt*velocity_)/c;
 
     // Rotation about the free axes, the same scheme for the angular
     // momentum: (I^{n+1} + I_a) omega^{k+1} = I^n omega^n + I_a omega^k + dt M
@@ -318,7 +377,11 @@ void Foam::freeMotion::advance
     if (rotates())
     {
         const vector Ia(implicit() ? Ia_ : vector::zero);
-        vector b((I0 & omega0_) + dt*M);
+        vector b(c0*(I0 & omega0_) + dt*M);
+        if (c00 > 0)
+        {
+            b -= c00*(globalInertia(orientation00_) & omega00_);
+        }
         for (direction i = 0; i < 3; ++i)
         {
             b[i] = (rotationMask_[i] > 0) ? b[i] + Ia[i]*Ok[i] : 0;
@@ -333,7 +396,7 @@ void Foam::freeMotion::advance
         // previous one; converged when the angular velocity repeats
         for (label iter = 0; iter < NITER && change > 0; ++iter)
         {
-            tensor A(globalInertia(q));
+            tensor A(c*globalInertia(q));
             label nFree = 0;
             direction iFree = 0;
             for (direction i = 0; i < 3; ++i)
@@ -364,10 +427,23 @@ void Foam::freeMotion::advance
             const scalar dw = mag(wNew - w);
             w = wNew;
             const scalar mw = mag(w);
-            q =
-                (mw > 0)
-              ? normalised(quaternion(w/mw, dt*mw)*orientation0_)
-              : orientation0_;
+            if (c00 > 0)
+            {
+                // the rotation of the step, backward
+                const vector theta((c00*thetaInc0_ + dt*w)/c);
+                const scalar mt = mag(theta);
+                q =
+                    (mt > 0)
+                  ? normalised(quaternion(theta/mt, mt)*orientation0_)
+                  : orientation0_;
+            }
+            else
+            {
+                q =
+                    (mw > 0)
+                  ? normalised(quaternion(w/mw, dt*mw)*orientation0_)
+                  : orientation0_;
+            }
             // (the first pass solved with the orientation of the iterate,
             // not the one of this omega)
             change = (iter > 0 && dw <= TOL*max(mw, VSMALL)) ? 0 : max(dw, SMALL);
@@ -398,6 +474,17 @@ void Foam::freeMotion::predict
     const vector& M
 )
 {
+    // The level two steps back and the increments of the last step
+    if (dtLast_ > 0)
+    {
+        velocity00_ = velocity0_;
+        omega00_ = omega0_;
+        orientation00_ = orientation0_;
+        dInc0_ = displacement_ - displacement0_;
+        thetaInc0_ = rotationVector(orientation_*conjugate(orientation0_));
+    }
+    dt0_ = dtLast_;
+    dtLast_ = dt;
     displacement0_ = displacement_;
     velocity0_ = velocity_;
     omega0_ = omega_;

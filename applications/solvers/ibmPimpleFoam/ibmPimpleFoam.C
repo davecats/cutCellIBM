@@ -31,8 +31,10 @@ Description
     nu dt/h^2 ~ 4), the coupling iterate much faster, and the rebuild is the
     largest part of a corrector.
 
-    The transient Rhie-Chow correction (ddtCorr) is available in its Euler
-    form, theta- and alpha-consistent; the flux of a coupled face is made
+    Time schemes: Euler, or backward (BDF2; moving bodies get the second
+    old fluid fraction from the wall flux, cutCellGeometry). The transient
+    Rhie-Chow correction (ddtCorr) is available for both, theta- and
+    alpha-consistent; the flux of a coupled face is made
     single-valued after the pressure correction. Turbulence models are constructed for their
     effective viscosity only; simulationType laminar is supported.
 
