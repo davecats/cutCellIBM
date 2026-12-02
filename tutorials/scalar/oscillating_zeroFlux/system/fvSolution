@@ -34,7 +34,7 @@ PIMPLE
     nCorrectors         1;
     nNonOrthogonalCorrectors 0;
     consistent          yes;
-    ddtCorr             no;
+    ddtCorr             yes;
     pRefCell            0;
     pRefValue           0;
 }

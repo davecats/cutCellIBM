@@ -1,6 +1,8 @@
 FoamFile { version 2.0; format ascii; class dictionary; object fvSchemes; }
 
-ddtSchemes      { default Euler; }
+// backward (BDF2) for moving bodies, with ddtCorr (ddtPhiCoeff 1 by default
+// with backward): second order in time. Euler (first order) remains available
+ddtSchemes      { default backward; }
 gradSchemes     { default Gauss linear; }
 divSchemes      { default none; div(phi,U) Gauss linear; }
 laplacianSchemes { default Gauss linear cutCellCorrected; }

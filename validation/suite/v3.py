@@ -23,6 +23,10 @@ NUM = r"([-+0-9.eE]+)"
 
 def case(ctx, src, name, opts):
     d = common.copy_case(common.TUTORIALS / src, ctx.root / name)
+    if src != "cylinderRe1":
+        # the time settings of the notebook and of the stored references (the moving tutorials
+        # use backward with ddtCorr since 2026-12-02)
+        common.set_time_scheme(d, "Euler", ddt_corr=False)
     if opts:
         common.set_keys(d / "constant" / "ibmProperties", **opts)
     app = re.search(r"application\s+(\w+)", (d / "system" / "controlDict").read_text()).group(1)

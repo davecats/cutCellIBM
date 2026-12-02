@@ -83,6 +83,22 @@ def copy_case(src, dst, extra=()):
     return dst
 
 
+def set_time_scheme(d, scheme, ddt_corr=None):
+    """case d: ddtSchemes default <scheme>, and ddtCorr yes/no (bool) in the PIMPLE dictionary if
+    given. The tutorials with moving bodies use backward with ddtCorr since 2026-12-02; cases
+    whose references were made with the earlier Euler settings set them here"""
+    d = Path(d)
+    f = d / "system" / "fvSchemes"
+    t, n = re.subn(r"ddtSchemes\s*\{[^}]*\}", "ddtSchemes      { default %s; }" % scheme, f.read_text())
+    assert n == 1, f
+    f.write_text(t)
+    if ddt_corr is not None:
+        f = d / "system" / "fvSolution"
+        t, n = re.subn(r"(\bddtCorr\s+)\w+;", r"\g<1>%s;" % ("yes" if ddt_corr else "no"), f.read_text())
+        assert n == 1, f
+        f.write_text(t)
+
+
 def set_keys(path, **entries):
     """set top-level 'key value;' entries of an OpenFOAM dictionary (appended if absent)"""
     path = Path(path)
