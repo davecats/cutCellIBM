@@ -567,6 +567,23 @@ def v2(out, r):
     out.save(fig, "V2_flow")
 
 
+def g10(out, r):
+    """oscillating cylinder with SA: the eddy viscosity of the continuous run, and where it differs from
+    the run restarted one step earlier (both at the last time)"""
+    root = Path(r["cases"])
+    a, b = Case2D(root / "continuous"), Case2D(root / "restart")
+    nu = 0.01
+    fig, ax = plt.subplots(1, 2, figsize=(6.6, 2.9), layout="constrained")
+    pc = a.draw(ax[0], a.field("nut")/nu, cmap=SEQ)
+    tidy(ax[0], "continuous run, t = %s" % a.time)
+    colorbar(fig, pc, ax[0], "$\\nu_t/\\nu$")
+    d = np.abs(a.field("nuTilda") - b.field("nuTilda"))/np.abs(a.field("nuTilda")).max()
+    pc = a.draw(ax[1], np.maximum(d, 1e-300), cmap=SEQ, norm=matplotlib.colors.LogNorm(1e-14, 1e-9))
+    tidy(ax[1], "restart at t = 2.5 vs continuous: max %.1e" % d[a.alpha() > 0].max(), ylabel=False)
+    colorbar(fig, pc, ax[1], "$|\\Delta\\tilde\\nu|$ / max $\\tilde\\nu$")
+    out.save(fig, "G10_flow")
+
+
 def v3(out, r):
     root = Path(r["cases"])
     fig, ax = plt.subplots(1, 2, figsize=(6.6, 2.9), layout="constrained")
@@ -697,7 +714,7 @@ def v15(out, r):
 
 C1 = "#eb6834"
 CAT = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
-FIGURES = {"G1": g1, "G2": g2, "G3": g3, "G4": g4, "G5": g5, "G6": g6, "G7": g7, "G8": g8, "G9": g9,
+FIGURES = {"G1": g1, "G2": g2, "G3": g3, "G4": g4, "G5": g5, "G6": g6, "G7": g7, "G8": g8, "G9": g9, "G10": g10,
            "V1": v1, "V2": v2, "V3": v3, "V4": v4, "V5": v5, "V7": v7, "V12": v12, "V13": v13, "V15": v15}
 
 

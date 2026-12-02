@@ -10,11 +10,17 @@ COMPONENTS = ["K%d" % i for i in range(1, 16)]
 COLOURS = {"PASS": "#2e7d32", "FAIL": "#c62828", "REPORT": "#9e9e9e"}
 
 
+ORDER = {c: i for i, c in enumerate(["G%d" % i for i in range(1, 11)] + ["V%d" % i for i in range(1, 17)])}
+
+
+def order(cid):
+    return ORDER.get(cid, 99)
+
+
 def load(commit):
     d = common.SUITE / "results" / commit
-    order = {c: i for i, c in enumerate(["G%d" % i for i in range(1, 10)] + ["V%d" % i for i in range(1, 17)])}
     res = [json.loads(f.read_text()) for f in d.glob("*.json")]
-    return d, sorted(res, key=lambda r: order.get(r["id"], 99))
+    return d, sorted(res, key=lambda r: order(r["id"]))
 
 
 def fmt(v):

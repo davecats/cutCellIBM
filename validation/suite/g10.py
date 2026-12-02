@@ -15,7 +15,7 @@ from foamio import read_field
 
 ID, KIND, TIER = "G10", "gate", 0
 TITLE = "turbulence model with moving bodies: wall distance follows the geometry"
-STRESSES, RELIES = ["K9"], ["G7"]
+STRESSES, RELIES = ["K9", "K12"], ["G7"]
 REGRESSION = None   # self-consistency, no baseline
 
 SRC = common.TUTORIALS / "oscillatingCylinder"

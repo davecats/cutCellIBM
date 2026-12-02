@@ -4,7 +4,8 @@ they name (flow pictures of the 2-D cases: flowfield.py), results/<commit>/table
 note). The narrative (results/<commit>/report/report.tex) includes them.
 
     latexreport.py <commit> [ID=commit ...] [status=c]   (ID=commit: that case from another commit's runs;
-    status=c[,c...]: the newest full runs; the overview takes the newest of each gate and case)
+    status=c[,c...]: the newest full runs; the overview takes the newest of each gate and case;
+    chapter=c:ID,ID,...[;c2:ID,...]: the chapters of these tier-1 gates and cases show the runs of c)
 
 Diagnostic runs outside the suite (V5 time step / outer correctors, V12 outer correctors) are
 read from ~/runs/suite/diag_V5 and diag_V12 when present."""
@@ -130,7 +131,7 @@ def table(out, r, name=None, keep=lambda c: True, notes=True):
 def current(commit, other, status):
     """the newest run of every gate and case (tiers 1 and 2) among the report commit, its ID=commit
     overrides and the status commit: what the overview shows"""
-    ids = ["G%d" % i for i in range(1, 10)] + ["V%d" % i for i in range(1, 17)] + ["V6G"]
+    ids = ["G%d" % i for i in range(1, 11)] + ["V%d" % i for i in range(1, 17)] + ["V6G"]
     res = []
     for k in ids:
         cand = [common.SUITE / "results" / c / ("%s.json" % k)
@@ -259,9 +260,13 @@ def g6(out, r):
     k = list(m)
     v = [m[x] for x in k]
     tol = [1e-8 if x.startswith("steady") else 1e-9 for x in k]
-    fig, ax = plt.subplots(figsize=(5.5, 2.6))
+    fig, ax = plt.subplots(figsize=(5.5, 0.6 + 0.2*len(k)))
     y = np.arange(len(k))
-    ax.barh(y, v, color=C[0], height=0.55)
+    eu = np.array(["_euler" in x for x in k])
+    ax.barh(y[~eu], np.array(v)[~eu], color=C[0], height=0.55,
+            label="tutorial scheme (moving: backward + ddtCorr)" if eu.any() else None)
+    if eu.any():   # the moving cases once more with Euler without ddtCorr (since f15090a)
+        ax.barh(y[eu], np.array(v)[eu], color=C[1], height=0.55, label="moving, Euler without ddtCorr")
     ax.scatter(tol, y, marker="|", s=120, color=REF, label="tolerance", zorder=3)
     ax.set_yticks(y)
     ax.set_yticklabels([x.replace("_budget", "") for x in k])
@@ -269,7 +274,7 @@ def g6(out, r):
     ax.set_xlim(1e-13, 1e-7)
     ax.set_xlabel("budget error per step (relative)")
     ax.invert_yaxis()
-    ax.legend(loc="lower right")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.4, -0.18), ncol=3)
     out.save(fig, "G6_budgets")
 
 
@@ -1010,6 +1015,13 @@ def main():
     out = Out(d)
     import report
     _, res = report.load(commit)
+    chapter = other.pop("chapter", None)   # chapter=c:ID,ID: these tier-1 chapters show the runs of c
+    for part in (chapter or "").split(";") if chapter else []:   # c1:IDs;c2:IDs
+        c, ids = part.split(":")
+        for k in ids.split(","):
+            f = common.SUITE / "results" / c / ("%s.json" % k)
+            res = [r for r in res if r["id"] != k] + [json.loads(f.read_text())]
+    res.sort(key=lambda r: report.order(r["id"]))
     now = current(commit, other, status)
     summary_table(out, now)
     report.matrix(d, now)
