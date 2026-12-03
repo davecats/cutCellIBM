@@ -50,10 +50,46 @@ MESHES = {
     "wr": (["--levels", "5"],         6.25e-5,  2.5e-4, 3,     32),
 }
 MODELS = {"sa": "ibmSpalartAllmaras", "iddes": "ibmSpalartAllmarasIDDES", "ddes": "ibmSpalartAllmarasDDES"}
-# body-fitted control (user 2026-12-03): stock SA and IDDES on a C-mesh with isotropic wall cells of the
-# immersed mesh's size (2e-3 along the whole surface up to 0.08 from the wall, makeCase --iso): if the
-# shielding fails there too, the failure is the model's on such grids, not the immersed walls'
-BF = (["--mesh", "wf", "--iso", "2e-3"], 2e-3, 1e-3, 8)          # makeCase args, dz, dt, np
+# body-fitted control (user 2026-12-03): stock SA and IDDES on the immersed run's own Cartesian
+# background mesh (h = 2e-3) snapped to the same STL with snappyHexMesh (no layers): the same isotropic
+# cells with a body-fitted wall. If the shielding fails there too, the failure is the model's on such
+# grids, not the immersed walls'. (A C-mesh with uniform 2e-3 wall cells reached 65 deg
+# non-orthogonality in the boundary layer ahead of x = 0.3 and diverged; the snapped mesh: 24 deg.)
+BF = (["--mesh", "wf"], 2e-3, 1e-3, 8)                           # makeCase args, dz, dt, np
+SNAPPY = """FoamFile { version 2.0; format ascii; class dictionary; object snappyHexMeshDict; }
+castellatedMesh true;
+snap            true;
+addLayers       false;
+geometry { naca0012.stl { type triSurfaceMesh; name airfoil; } }
+castellatedMeshControls
+{
+    maxLocalCells 10000000; maxGlobalCells 20000000; minRefinementCells 0; nCellsBetweenLevels 1;
+    maxLoadUnbalance 0.1;
+    features ( { file "naca0012.eMesh"; level 0; } );
+    refinementSurfaces { airfoil { level (0 0); patchInfo { type wall; } } }
+    resolveFeatureAngle 30;
+    refinementRegions { }
+    locationInMesh (2 2 %g);
+    allowFreeStandingZoneFaces true;
+}
+snapControls
+{
+    nSmoothPatch 3; tolerance 2.0; nSolveIter 50; nRelaxIter 5; nFeatureSnapIter 10;
+    implicitFeatureSnap false; explicitFeatureSnap true; multiRegionFeatureSnap false;
+}
+addLayersControls { relativeSizes true; layers { } expansionRatio 1; finalLayerThickness 0.3; minThickness 0.1;
+    nGrow 0; featureAngle 60; nRelaxIter 3; nSmoothSurfaceNormals 1; nSmoothNormals 3; nSmoothThickness 10;
+    maxFaceThicknessRatio 0.5; maxThicknessToMedialRatio 0.3; minMedialAxisAngle 90; nBufferCellsNoExtrude 0;
+    nLayerIter 50; }
+meshQualityControls
+{
+    maxNonOrtho 65; maxBoundarySkewness 20; maxInternalSkewness 4; maxConcave 80; minVol 1e-13;
+    minTetQuality 1e-15; minArea -1; minTwist 0.02; minDeterminant 0.001; minFaceWeight 0.05;
+    minVolRatio 0.01; minTriangleTwist -1; nSmoothScale 4; errorReduction 0.75;
+    relaxed { maxNonOrtho 75; }
+}
+mergeTolerance 1e-6;
+"""
 BF_MODELS = {"sa": "SpalartAllmaras", "iddes": "SpalartAllmarasIDDES"}
 REGIONS = """
 functions
@@ -201,13 +237,31 @@ def start(src, d, np_, ywall=False, regions=False):
     common.sh("reconstructPar -latestTime -fields '(dTilda nut DESModelRegions)'", d, "log.reconstructPar")
 
 
-def bf_steady(d):
-    """body-fitted control: stock SA with simpleFoam (Spalding wall function) on the isotropic C-mesh"""
+def bf_steady(d, bg):
+    """body-fitted control: stock SA with simpleFoam (Spalding wall function) on the background mesh
+    of the immersed case bg snapped to its STL"""
     args, dz, _, np_ = BF
     if not (d / "Allrun").exists():
         subprocess.run([sys.executable, str(GEN), str(d), "--kind", "bf", "--alpha", str(ALPHA),
                         "--R", str(RFAR), "--dz", repr(dz), "--np", str(np_), "--endTime", "30000"] + args,
                        check=True, capture_output=True)
+        shutil.copy2(bg / "system" / "blockMeshDict", d / "system" / "blockMeshDict")
+        (d / "constant" / "triSurface").mkdir(exist_ok=True)
+        shutil.copy2(bg / "constant" / "triSurface" / "naca0012.stl", d / "constant" / "triSurface")
+        (d / "system" / "surfaceFeatureExtractDict").write_text(
+            common.header("dictionary", "surfaceFeatureExtractDict")
+            + "naca0012.stl { extractionMethod extractFromSurface; includedAngle 150; writeObj no; }\n")
+        (d / "system" / "snappyHexMeshDict").write_text(SNAPPY % (0.5*dz))
+        (d / "Allrun").write_text("""#!/bin/bash
+cd "${0%%/*}" || exit 1
+blockMesh > log.blockMesh 2>&1 && surfaceFeatureExtract > log.surfaceFeatureExtract 2>&1 &&
+decomposePar -force > log.decomposeBackground 2>&1 &&
+mpirun --oversubscribe -np %d snappyHexMesh -overwrite -parallel > log.snappyHexMesh 2>&1 &&
+reconstructParMesh -constant > log.reconstructParMesh 2>&1 && checkMesh > log.checkMesh 2>&1;
+decomposePar -force > log.decomposePar 2>&1 &&
+mpirun --oversubscribe -np %d simpleFoam -parallel > log.simpleFoam 2>&1 &&
+reconstructPar -latestTime > log.reconstructPar 2>&1
+""" % (np_, np_))
     common.sh("./Allrun", d, "log.Allrun")
     if not any(t.name != "0" for t in times(d)):
         raise common.RunError("no converged time in %s" % d)
@@ -491,7 +545,7 @@ def run(ctx, res):
         common.pmap(lambda p: start(ctx.root / p[0], ctx.root / p[1], np_, p[2]), probes,
                     max(1, ctx.jobs // np_))
         keys += ks
-    bf_steady(ctx.root / "bf_steady")
+    bf_steady(ctx.root / "bf_steady", ctx.root / "wf_steady")
     common.pmap(lambda m: bf_transient(ctx.root / "bf_steady", ctx.root / ("bf_" + m), m), list(BF_MODELS),
                 max(1, ctx.jobs // BF[3]))
     start(ctx.root / "bf_iddes", ctx.root / "bf_iddes_start", BF[3], regions=True)
