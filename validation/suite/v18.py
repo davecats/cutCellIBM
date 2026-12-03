@@ -65,6 +65,16 @@ def steady(d, mesh):
         subprocess.run([sys.executable, str(GEN), str(d), "--kind", "ibm", "--alpha", str(ALPHA),
                         "--R", str(RFAR), "--dz", repr(dz), "--np", str(np_), "--endTime", "30000"] + args,
                        check=True, capture_output=True)
+        # U and nuTilda with the Krylov solver of linked cells (README section 4), not the
+        # tutorial's Gauss-Seidel smoother: on this case it takes 1000 sweeps per nuTilda solve from
+        # the first iteration without reaching relTol 0.1 (also serial, also with the default slab);
+        # PBiCGStab with linkedGroup/DILU takes one
+        f = d / "system" / "fvSolution"
+        gs = '"(U|nuTilda)" { solver smoothSolver; smoother GaussSeidel; nSweeps 2; tolerance 1e-12; relTol 0.1; }'
+        t = f.read_text()
+        assert gs in t, f
+        f.write_text(t.replace(gs, '"(U|nuTilda)" { solver PBiCGStab; preconditioner { preconditioner '
+                                   'linkedGroup; base DILU; } tolerance 1e-12; relTol 0.1; }'))
     common.sh("./Allrun", d, "log.Allrun")   # Allrun changes to ${0%/*}: not "bash Allrun"
     if not any(t.name != "0" for t in times(d)):
         raise common.RunError("no converged time in %s" % d)
