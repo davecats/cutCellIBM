@@ -50,6 +50,17 @@ MESHES = {
     "wr": (["--levels", "5"],         6.25e-5,  2.5e-4, 3,     32),
 }
 MODELS = {"sa": "ibmSpalartAllmaras", "iddes": "ibmSpalartAllmarasIDDES", "ddes": "ibmSpalartAllmarasDDES"}
+# body-fitted control (user 2026-12-03): stock SA and IDDES on a C-mesh with isotropic wall cells of the
+# immersed mesh's size (2e-3 along the whole surface up to 0.08 from the wall, makeCase --iso): if the
+# shielding fails there too, the failure is the model's on such grids, not the immersed walls'
+BF = (["--mesh", "wf", "--iso", "2e-3"], 2e-3, 1e-3, 8)          # makeCase args, dz, dt, np
+BF_MODELS = {"sa": "SpalartAllmaras", "iddes": "SpalartAllmarasIDDES"}
+REGIONS = """
+functions
+{
+    regions { type DESModelRegions; libs (fieldFunctionObjects); writeControl timeStep; writeInterval 1; }
+}
+"""
 LES_CUT = 0.99                          # LES mode: dTilda < LES_CUT y
 BL_NUT = 10.0                           # boundary layer: nut_SA > BL_NUT nu, 0 < x < 1, y < BL_Y
 BL_Y = 0.1
@@ -177,24 +188,116 @@ def start(src, d, np_, ywall=False):
             f.write_text(t.replace("writeLengthScale true;", "writeLengthScale true; CDES 1e10;"))
         cd = d / "system" / "controlDict"
         t = cd.read_text()
-        cd.write_text(t[:t.index("functions")] if "functions" in t else t)
+        # OpenFOAM's LES-region indicator (dTilda < y) of the stock and the immersed models alike
+        cd.write_text((t[:t.index("functions")] if "functions" in t else t) + REGIONS)
         dt = float(re.search(r"deltaT\s+([^;]+);", t).group(1))
         common.set_keys(cd, endTime=dt, writeControl="timeStep", writeInterval=1)
+    app = re.search(r"application\s+(\w+);", (d / "system" / "controlDict").read_text()).group(1)
     common.sh("decomposePar -force", d, "log.decomposePar")
-    common.sh("ibmPimpleFoam", d, "log.ibmPimpleFoam", np_=np_)
-    common.sh("reconstructPar -latestTime -fields '(dTilda nut)'", d, "log.reconstructPar")
+    common.sh(app, d, "log." + app, np_=np_)
+    common.sh("reconstructPar -latestTime -fields '(dTilda nut DESModelRegions)'", d, "log.reconstructPar")
+
+
+def bf_steady(d):
+    """body-fitted control: stock SA with simpleFoam (Spalding wall function) on the isotropic C-mesh"""
+    args, dz, _, np_ = BF
+    if not (d / "Allrun").exists():
+        subprocess.run([sys.executable, str(GEN), str(d), "--kind", "bf", "--alpha", str(ALPHA),
+                        "--R", str(RFAR), "--dz", repr(dz), "--np", str(np_), "--endTime", "30000"] + args,
+                       check=True, capture_output=True)
+    common.sh("./Allrun", d, "log.Allrun")
+    if not any(t.name != "0" for t in times(d)):
+        raise common.RunError("no converged time in %s" % d)
+
+
+def bf_transient(src, d, model):
+    """the converged body-fitted SA state as the start of a stock pimpleFoam run (SA or IDDES)"""
+    _, dz, dt, np_ = BF
+    if not (d / "system").exists():
+        d.mkdir(parents=True, exist_ok=True)
+        for name in ("constant", "system", "0"):
+            shutil.copytree(src / name, d / name)
+        last = times(src)[-1]
+        for f in ("U", "p", "nuTilda", "nut"):
+            shutil.copy2(last / f, d / "0" / f)
+        sch = d / "system" / "fvSchemes"
+        sch.write_text(sch.read_text().replace("bounded Gauss", "Gauss"))
+        common.set_time_scheme(d, "backward")
+        fs = d / "system" / "fvSolution"
+        pref = re.search(r"pRefPoint\s+(\([^)]*\));", fs.read_text()).group(1)
+        fs.write_text(common.header("dictionary", "fvSolution") + """
+solvers
+{
+    p { solver GAMG; smoother GaussSeidel; tolerance 1e-8; relTol 0.01; }
+    pFinal { $p; relTol 0; }
+    "(U|nuTilda)" { solver PBiCGStab; preconditioner DILU; tolerance 1e-10; relTol 0.01; }
+    "(U|nuTilda)Final" { $U; relTol 0; }
+}
+PIMPLE
+{
+    nOuterCorrectors 1;
+    nCorrectors 2;
+    nNonOrthogonalCorrectors 1;
+    pRefPoint %s;
+    pRefValue 0;
+}
+relaxationFactors { equations { ".*" 1; } }
+""" % pref)
+        if model == "sa":
+            body = "simulationType RAS;\nRAS { RASModel SpalartAllmaras; turbulence on; printCoeffs on; }\n"
+        else:
+            body = ("simulationType LES;\nLES\n{\n    LESModel %s;\n    turbulence on;\n    printCoeffs on;\n"
+                    "    delta IDDESDelta;\n    IDDESDeltaCoeffs { hmax maxDeltaxyz; maxDeltaxyzCoeffs { } }\n}\n"
+                    % BF_MODELS[model])
+        (d / "constant" / "turbulenceProperties").write_text(common.header("dictionary", "turbulenceProperties") + body)
+        cd = d / "system" / "controlDict"
+        common.set_keys(cd, application="pimpleFoam", startTime=0, deltaT=dt, endTime=T_END,
+                        writeControl="runTime", writeInterval=1.0, purgeWrite=2, writePrecision=12,
+                        timePrecision=8)
+        t = cd.read_text()
+        i = t.index("functions")
+        i = t.index("{", i) + 1
+        cd.write_text(t[:i] + """
+    average
+    {
+        type fieldAverage; libs (fieldFunctionObjects);
+        timeStart %g; writeControl writeTime;
+        fields ( U { mean on; prime2Mean off; base time; } nut { mean on; prime2Mean off; base time; } );
+    }
+""" % T_AVG + t[i:])
+    common.sh("decomposePar -force", d, "log.decomposePar")
+    common.sh("pimpleFoam", d, "log.pimpleFoam", np_=np_)
+
+
+def wall_distance(P):
+    """distance of the points P (n x 2) to the airfoil (the generator's NACA 0012, 40001 cosine-spaced
+    points per side): the wall distance of the body-fitted cell centres"""
+    sys.path.insert(0, str(GEN.parent))
+    from makeCase import yt
+    x = 0.5*(1 - np.cos(np.linspace(0, np.pi, 40001)))
+    S = np.r_[np.c_[x, yt(x)], np.c_[x, -yt(x)]]
+    try:
+        from scipy.spatial import cKDTree
+        return cKDTree(S).query(P)[0]
+    except ImportError:
+        out = np.empty(len(P))
+        for i in range(0, len(P), 200):
+            out[i:i + 200] = np.sqrt(((P[i:i + 200, None, :] - S[None, :, :])**2).sum(-1)).min(1)
+        return out
 
 
 def coefficients(d, dz):
     """time (or iteration) and C_l, C_d (pressure + viscous) of postProcessing/ibmForces, restarts joined"""
     rows = []
-    base = d / "postProcessing" / "ibmForces"
+    ibm = (d / "postProcessing" / "ibmForces").is_dir()
+    base = d / "postProcessing" / ("ibmForces" if ibm else "forces")
     for t in sorted(base.iterdir(), key=lambda p: float(p.name)):
-        for line in (t / "forces.dat").read_text().splitlines():
+        for line in (t / ("forces.dat" if ibm else "force.dat")).read_text().splitlines():
             if line.startswith("#") or not line.strip():
                 continue
             v = [float(x) for x in re.sub(r"[()]", " ", line).split()]
-            rows.append([v[0], v[1] + v[4], v[2] + v[5]])
+            # immersed: time, pressure, viscous; forces function object: time, total, pressure, viscous
+            rows.append([v[0], v[1] + v[4], v[2] + v[5]] if ibm else [v[0], v[1], v[2]])
     a = np.array(rows)
     ca, sa = math.cos(math.radians(ALPHA)), math.sin(math.radians(ALPHA))
     q = 0.5*dz
@@ -215,6 +318,43 @@ def fields(d):
     for n in names:
         f[n] = np.asarray(read_field(d / t / n)[0])
     return f
+
+
+def evaluate_bf(root):
+    """the body-fitted control: forces of SA and IDDES, the LES region at the start"""
+    dz = BF[1]
+    o = {}
+    _, cl, cd = coefficients(root / "bf_steady", dz)
+    o["steady"] = {"Cl": float(cl[-1]), "Cd": float(cd[-1]), "iterations": len(cl)}
+    for model in BF_MODELS:
+        d = root / ("bf_%s" % model)
+        if not (d / "log.pimpleFoam").exists():
+            continue
+        t, cl, cd = coefficients(d, dz)
+        w = t >= T_AVG
+        o[model] = {"Cl": float(cl[w].mean()), "Cd": float(cd[w].mean()),
+                    "Cl_ptp": float(np.ptp(cl[w])), "Cd_ptp": float(np.ptp(cd[w])), "t_end": float(t[-1])}
+    ds = root / "bf_iddes_start"
+    if "iddes" in o and ds.exists():
+        common.sh("postProcess -func 'writeCellCentres' -time 0", ds, "log.C")
+        C = np.asarray(read_field(ds / "0" / "C")[0])[:, :2]
+        y = wall_distance(C)
+        nut0 = np.asarray(read_field(times(root / "bf_steady")[-1] / "nut")[0])
+        reg = np.asarray(read_field(times(ds)[-1] / "DESModelRegions")[0]) > 0.5
+        bl0 = (C[:, 0] > 0) & (C[:, 0] < 1) & (y < BL_Y) & (nut0 > BL_NUT*NU)
+        for side, s in (("upper", C[:, 1] > 0), ("lower", C[:, 1] < 0)):
+            b0 = bl0 & s
+            o["iddes"]["region_start_" + side] = float(np.average(reg[b0], weights=nut0[b0]))
+        onset = {}
+        up = (C[:, 1] > 0) & (y < BL_Y)
+        for x0 in STATIONS:
+            # cells of the wall-normal grid line nearest x0: the surface point nearest each cell
+            col = up & (np.abs(C[:, 0] - x0) < 1e-3)
+            delta = y[col & (nut0 > BL_NUT*NU)].max()
+            l = y[col & reg & (y < delta)]
+            onset["%g" % x0] = float(l.min()/delta) if len(l) else 1.0
+        o["iddes"]["les_onset"] = onset
+    return o
 
 
 def evaluate(ctx, res, keys):
@@ -257,6 +397,10 @@ def evaluate(ctx, res, keys):
                 for side, s in (("upper", C[:, 1] > 0), ("lower", C[:, 1] < 0)):
                     b0, b = bl0 & s, bl & s
                     o[model]["les_start_" + side] = float(np.average(les0[b0], weights=nut0[b0]))
+                    reg = times(ds)[-1] / "DESModelRegions"
+                    if reg.exists():
+                        o[model]["region_start_" + side] = float(np.average(
+                            np.asarray(read_field(reg)[0])[b0] > 0.5, weights=nut0[b0]))
                     o[model]["les_mean_" + side] = float(np.average(m["dTildaMean"][b] < LES_CUT*y[b],
                                                                     weights=sa["nutMean"][b]))
                     o[model]["nut_ratio_" + side] = float((m["nutMean"][b]*sa["V"][b]).sum()
@@ -273,7 +417,34 @@ def evaluate(ctx, res, keys):
                     onset["%g" % x0] = float(l.min()/delta) if len(l) else 1.0
                 o[model]["les_onset"] = onset
         out[mesh] = o
+    if (ctx.root / "bf_steady").exists():
+        out["bf"] = evaluate_bf(ctx.root)
     res.data["cases"] = out
+    if "bf" in out:
+        o = out.pop("bf")
+        st = o["steady"]
+        res.report("bf SA steady: C_l vs TMR body-fitted - 1", st["Cl"]/BF_REF["Cl"] - 1,
+                   note="isotropic C-mesh 2e-3, Spalding: C_l %.4f, C_d %.5f" % (st["Cl"], st["Cd"]))
+        if "sa" in o:
+            res.report("bf SA transient vs steady: C_l - 1", o["sa"]["Cl"]/st["Cl"] - 1,
+                       note="C_d %+.3g %%; peak-to-peak C_l %.2g" % (100*(o["sa"]["Cd"]/st["Cd"] - 1), o["sa"]["Cl_ptp"]))
+        if "iddes" in o and "sa" in o:
+            m = o["iddes"]
+            res.report("bf IDDES vs SA: C_l - 1", m["Cl"]/o["sa"]["Cl"] - 1,
+                       note="stock models, isotropic body-fitted C-mesh; peak-to-peak %.2g (SA %.2g)"
+                       % (m["Cl_ptp"], o["sa"]["Cl_ptp"]))
+            res.report("bf IDDES vs SA: C_d - 1", m["Cd"]/o["sa"]["Cd"] - 1,
+                       note="peak-to-peak %.2g (SA %.2g)" % (m["Cd_ptp"], o["sa"]["Cd_ptp"]))
+            for side in ("upper", "lower"):
+                res.report("bf IDDES: LES-region share of the boundary layer at the start, %s" % side,
+                           m["region_start_" + side], note="DESModelRegions (dTilda < y), nut-weighted, "
+                           "cells with nut_SA > %g nu; immersed (wf): %s" % (BL_NUT, ", ".join(
+                               "%s %.3g" % (k.upper(), out.get("wf", {}).get(k, {}).get("region_start_" + side, float("nan")))
+                               for k in ("iddes", "ddes"))))
+            res.report("bf IDDES: LES onset in the upper layer at the start / its thickness",
+                       min(m["les_onset"].values()), note="DESModelRegions at x = %s: %s" % (
+                           ", ".join(m["les_onset"]), ", ".join("%.2f" % v for v in m["les_onset"].values())))
+        res.data["cases"]["bf"] = o
     for mesh, o in out.items():
         st = o["steady"]
         res.report("%s SA steady: C_l vs body-fitted - 1" % mesh, st["Cl"]/BF_REF["Cl"] - 1,
@@ -320,4 +491,8 @@ def run(ctx, res):
         common.pmap(lambda p: start(ctx.root / p[0], ctx.root / p[1], np_, p[2]), probes,
                     max(1, ctx.jobs // np_))
         keys += ks
+    bf_steady(ctx.root / "bf_steady")
+    common.pmap(lambda m: bf_transient(ctx.root / "bf_steady", ctx.root / ("bf_" + m), m), list(BF_MODELS),
+                max(1, ctx.jobs // BF[3]))
+    start(ctx.root / "bf_iddes", ctx.root / "bf_iddes_start", BF[3])
     evaluate(ctx, res, keys)

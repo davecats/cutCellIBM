@@ -87,7 +87,10 @@ def n_for(L, first, r):
     return max(1, int(round(math.log(1 + L * (r - 1) / first) / math.log(r))))
 
 
-def bf_mesh(d, first, Nn):
+def bf_mesh(d, first, Nn, iso=0.0, layer=0.08):
+    """iso > 0: isotropic wall cells of size iso along the whole surface and up to a wall-normal
+    layer of thickness 'layer' (uniform, then geometric growth by 1.15 to the far field): the
+    body-fitted counterpart of the Cartesian immersed mesh (the hybrid RANS/LES shielding test V18)"""
     xs = 0.3                                   # split point of the surface blocks
     ys = float(yt(xs))
     # surface distributions: LE block clustered at the LE, aft block towards the TE
@@ -95,6 +98,10 @@ def bf_mesh(d, first, Nn):
     dLE, dTE = 1.5e-3, 2.5e-3
     s1 = np.linspace(0, 1, 2001); x1 = xs * (1 - np.cos(0.5 * np.pi * s1))   # LE..xs
     L1 = np.sum(np.hypot(np.diff(x1), np.diff(yt(x1))))
+    if iso:
+        L2i = np.sum(np.hypot(np.diff(np.linspace(xs, 1, 2001)), np.diff(yt(np.linspace(xs, 1, 2001)))))
+        N1, N2 = int(math.ceil(L1 / iso)), int(math.ceil(L2i / iso))
+        dLE, dTE = L1 / N1, L2i / N2
     r1 = ratio_first(L1, N1, dLE); last1 = dLE * r1**(N1 - 1)
     L2 = np.sum(np.hypot(np.diff(np.linspace(xs, 1, 2001)), np.diff(yt(np.linspace(xs, 1, 2001)))))
     r2 = ratio_first(L2, N2, last1); last2 = last1 * r2**(N2 - 1)
@@ -106,6 +113,14 @@ def bf_mesh(d, first, Nn):
     # wall-normal distribution
     rn = ratio_first(R, Nn, first)
     gN, g1, g2, g3 = rn**(Nn - 1), r1**(N1 - 1), r2**(N2 - 1), r3**(N3 - 1)
+    if iso:
+        # multi-section grading: the uniform layer, then geometric growth from its cell size
+        nl = int(round(layer / iso))
+        nr = n_for(R - layer, iso, 1.15)
+        rr = ratio_first(R - layer, nr, iso)
+        Nn = nl + nr
+        gN = "((%.10g %.10g 1) (%.10g %.10g %.10g))" % (layer / R, nl / Nn, 1 - layer / R, nr / Nn,
+                                                        rr**(nr - 1))
     # far-field edges: their own, near-uniform spacing (the LE block spans the
     # front arc from 180 to 135 degrees, the aft block the arc from 135 to 90
     # degrees and the top line to x = 1, the wake block the top line from x = 1)
@@ -131,7 +146,8 @@ def bf_mesh(d, first, Nn):
         v = [idx[(p, 0.0)] for p in (a, b, c, e)] + [idx[(p, DZ)] for p in (a, b, c, e)]
         g = [gxs[0], gxs[1], gxs[1], gxs[0], gys[0], gys[1], gys[1], gys[0], 1, 1, 1, 1]
         return "hex (%s) (%d %d 1) edgeGrading (%s)" % (" ".join(map(str, v)), nx, ny,
-                                                         " ".join("%.10g" % x for x in g))
+                                                         " ".join(x if isinstance(x, str) else "%.10g" % x
+                                                                  for x in g))
 
     # upper blocks: x along the surface (surface edge, far edge), y wall-normal;
     # lower blocks: x wall-normal, y along the surface
@@ -347,6 +363,9 @@ def main():
     ap.add_argument("--np", type=int, default=1, help="processors")
     ap.add_argument("--wallFunction", choices=("spalartAllmaras", "none"), default="spalartAllmaras")
     ap.add_argument("--wallSample", type=float, default=1.5)
+    ap.add_argument("--iso", type=float, default=0.0,
+                    help="bf (blockMesh C-mesh): isotropic wall cells of this size along the whole surface "
+                    "and up to 0.08 from the wall (the counterpart of the Cartesian immersed mesh)")
     ap.add_argument("--dz", type=float, default=None,
                     help="thickness of the one-cell slab (default 0.01). LES filter widths count it: "
                     "OpenFOAM's maxDeltaxyz takes the largest cell extent including the empty direction, "
@@ -365,7 +384,7 @@ def main():
         wall = "airfoil"
     elif a.kind == "bf":
         first = 2e-3 if a.mesh == "wf" else 2.5e-5
-        nc = bf_mesh(d, first, a.Nn or (60 if a.mesh == "wf" else 120))
+        nc = bf_mesh(d, a.iso or first, a.Nn or (60 if a.mesh == "wf" else 120), a.iso)
         wall = "airfoil"
     else:
         nc = ibm_mesh(d, a.h)
