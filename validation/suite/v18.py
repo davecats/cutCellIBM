@@ -17,9 +17,10 @@ slab of the NACA tutorial (0.01 = 5 h) would test a wall-parallel width 5 times 
 
 Checks (REPORT until the tolerances are set with the user after the first runs): C_l and C_d
 IDDES / SA - 1; their fluctuation over the window (steady attached flow); the upper- and
-lower-surface skin friction of the same wall cells; the eddy viscosity in the boundary layer
-(IDDES / SA, cell-volume weighted) and the share of boundary-layer cells in LES mode
-(dTilda < 0.99 y); SA transient against SA steady (the start). The context against the
+lower-surface wall shear of the same wall cells; the eddy viscosity in the boundary layer
+(IDDES / SA, cell-volume weighted); the shielding itself: one step from the SA state, the share of
+the SA boundary layer in LES mode (dTilda < 0.99 y, geometric wall distance) and the lowest LES
+height over the layer thickness at upper-surface stations; SA transient against SA steady. The context against the
 body-fitted reference (V8, TMR grid: C_l 1.0477, C_d 0.01585 wall-resolved) is REPORT."""
 import math
 import re
@@ -50,8 +51,9 @@ MESHES = {
 }
 MODELS = {"sa": "ibmSpalartAllmaras", "iddes": "ibmSpalartAllmarasIDDES", "ddes": "ibmSpalartAllmarasDDES"}
 LES_CUT = 0.99                          # LES mode: dTilda < LES_CUT y
-BL_NUT = 2.0                            # boundary layer: nut_SA > BL_NUT nu, 0 < x < 1, y < BL_Y
+BL_NUT = 10.0                           # boundary layer: nut_SA > BL_NUT nu, 0 < x < 1, y < BL_Y
 BL_Y = 0.1
+STATIONS = (0.3, 0.5, 0.7, 0.9)         # upper-surface stations of the LES onset (fraction of the layer)
 
 
 def meshes(ctx):
@@ -158,6 +160,41 @@ functions
     common.sh("ibmPimpleFoam", d, "log.ibmPimpleFoam", np_=np_)
 
 
+def wall_distance(P):
+    """distance of the points P (n x 2) to the airfoil (the analytic NACA 0012 of the generator,
+    40001 cosine-spaced points per side): the wall distance of full cells. 0/ibmWallDistance is no
+    substitute, it is set to 1e15 beyond a band of cells near the wall"""
+    sys.path.insert(0, str(GEN.parent))
+    from makeCase import yt
+    x = 0.5*(1 - np.cos(np.linspace(0, np.pi, 40001)))
+    S = np.r_[np.c_[x, yt(x)], np.c_[x, -yt(x)]]
+    try:
+        from scipy.spatial import cKDTree
+        return cKDTree(S).query(P)[0]
+    except ImportError:
+        out = np.empty(len(P))
+        for i in range(0, len(P), 200):
+            out[i:i + 200] = np.sqrt(((P[i:i + 200, None, :] - S[None, :, :])**2).sum(-1)).min(1)
+        return out
+
+
+def start(src, d, np_):
+    """one step of the hybrid run src from the SA state: its length scale dTilda on the converged
+    RANS boundary layer (the shielding before the flow can react to it)"""
+    if not (d / "system").exists():
+        d.mkdir(parents=True, exist_ok=True)
+        for name in ("constant", "system", "0"):
+            shutil.copytree(src / name, d / name)
+        cd = d / "system" / "controlDict"
+        t = cd.read_text()
+        cd.write_text(t[:t.index("functions")] if "functions" in t else t)
+        dt = float(re.search(r"deltaT\s+([^;]+);", t).group(1))
+        common.set_keys(cd, endTime=dt, writeControl="timeStep", writeInterval=1)
+    common.sh("decomposePar -force", d, "log.decomposePar")
+    common.sh("ibmPimpleFoam", d, "log.ibmPimpleFoam", np_=np_)
+    common.sh("reconstructPar -latestTime -fields '(dTilda nut)'", d, "log.reconstructPar")
+
+
 def coefficients(d, dz):
     """time (or iteration) and C_l, C_d (pressure + viscous) of postProcessing/ibmForces, restarts joined"""
     rows = []
@@ -209,24 +246,42 @@ def evaluate(ctx, res, keys):
             F[model] = fields(d)
         sa = F.get("sa")
         if sa is not None:
-            C, y = sa["C"], sa["y"]
-            bl = (sa["alpha"] > 0) & (C[:, 0] > 0) & (C[:, 0] < 1) & (y < BL_Y) & (sa["nutMean"] > BL_NUT*NU)
+            C = sa["C"]
+            y = wall_distance(C[:, :2])
+            full = sa["alpha"] >= 1
             wall = sa["ibmWallShearMean"] > 0
             chord = (C[:, 0] > 0.05) & (C[:, 0] < 0.95)
+            st = ctx.root / ("%s_steady" % mesh)
+            nut0 = np.asarray(read_field(times(st)[-1] / "nut")[0])         # the SA start
+            bl0 = full & (C[:, 0] > 0) & (C[:, 0] < 1) & (y < BL_Y) & (nut0 > BL_NUT*NU)
+            bl = full & (C[:, 0] > 0) & (C[:, 0] < 1) & (y < BL_Y) & (sa["nutMean"] > BL_NUT*NU)
+            o["bl_cells"] = int(bl0.sum())
+            xs = np.unique(np.round(C[(C[:, 0] > 0) & (C[:, 0] < 1), 0], 7))
             for model in ("iddes", "ddes"):
                 if model not in F:
                     continue
                 m = F[model]
+                ds = ctx.root / ("%s_%s_start" % (mesh, model))
+                dT0 = np.asarray(read_field(times(ds)[-1] / "dTilda")[0])
+                les0 = dT0 < LES_CUT*y
                 for side, s in (("upper", C[:, 1] > 0), ("lower", C[:, 1] < 0)):
-                    b = bl & s
+                    b0, b = bl0 & s, bl & s
+                    o[model]["les_start_" + side] = float(np.average(les0[b0], weights=nut0[b0]))
+                    o[model]["les_mean_" + side] = float(np.average(m["dTildaMean"][b] < LES_CUT*y[b],
+                                                                    weights=sa["nutMean"][b]))
                     o[model]["nut_ratio_" + side] = float((m["nutMean"][b]*sa["V"][b]).sum()
                                                           / (sa["nutMean"][b]*sa["V"][b]).sum())
-                    o[model]["les_share_" + side] = float(np.mean(m["dTildaMean"][b] < LES_CUT*y[b]))
                     c = wall & chord & s
-                    r = m["ibmWallShearMean"][c]/sa["ibmWallShearMean"][c] - 1
-                    o[model]["Cf_mean_" + side] = float(r.mean())
-                    o[model]["Cf_max_" + side] = float(np.abs(r).max())
-            o["bl_cells"] = int(bl.sum())
+                    o[model]["tau_ratio_" + side] = float(m["ibmWallShearMean"][c].sum()
+                                                          / sa["ibmWallShearMean"][c].sum())
+                onset = {}
+                for x0 in STATIONS:
+                    col = np.abs(C[:, 0] - xs[np.argmin(np.abs(xs - x0))]) < 1e-7
+                    col &= (C[:, 1] > 0) & full & (y < BL_Y)
+                    delta = y[col & (nut0 > BL_NUT*NU)].max()
+                    l = y[col & les0 & (y < delta)]
+                    onset["%g" % x0] = float(l.min()/delta) if len(l) else 1.0
+                o[model]["les_onset"] = onset
         out[mesh] = o
     res.data["cases"] = out
     for mesh, o in out.items():
@@ -245,15 +300,21 @@ def evaluate(ctx, res, keys):
                        note="mean over t %g-%g; peak-to-peak %.2g (SA %.2g)" % (T_AVG, T_END, m["Cl_ptp"], sa["Cl_ptp"]))
             res.report("%s %s vs SA: C_d - 1" % (mesh, model.upper()), m["Cd"]/sa["Cd"] - 1,
                        note="peak-to-peak %.2g (SA %.2g)" % (m["Cd_ptp"], sa["Cd_ptp"]))
-            if "nut_ratio_upper" in m:
+            if "les_start_upper" in m:
                 for side in ("upper", "lower"):
+                    res.report("%s %s: LES-mode share of the boundary layer at the start, %s" % (mesh, model.upper(), side),
+                               m["les_start_" + side],
+                               note="one step from the SA state, nut-weighted, cells with nut_SA > %g nu; time mean %.3g"
+                               % (BL_NUT, m["les_mean_" + side]))
                     res.report("%s %s: boundary-layer eddy viscosity / SA - 1, %s" % (mesh, model.upper(), side),
-                               m["nut_ratio_" + side] - 1,
-                               note="LES-mode share of the boundary-layer cells %.3g (dTilda < %g y)"
-                               % (m["les_share_" + side], LES_CUT))
-                    res.report("%s %s: skin friction / SA - 1, %s, max" % (mesh, model.upper(), side),
-                               m["Cf_max_" + side], note="mean %+.3g; wall cells 0.05 < x < 0.95"
-                               % m["Cf_mean_" + side])
+                               m["nut_ratio_" + side] - 1, note="time means, cell-volume weighted")
+                    res.report("%s %s: wall shear / SA - 1, %s" % (mesh, model.upper(), side),
+                               m["tau_ratio_" + side] - 1, note="time means summed over the wall cells, 0.05 < x < 0.95")
+                res.report("%s %s: LES onset in the upper layer at the start / its thickness" % (mesh, model.upper()),
+                           min(m["les_onset"].values()),
+                           note="lowest y in LES mode over the layer thickness (nut_SA > %g nu) at x = %s: %s"
+                           % (BL_NUT, ", ".join(m["les_onset"]),
+                              ", ".join("%.2f" % v for v in m["les_onset"].values())))
 
 
 def run(ctx, res):
@@ -264,5 +325,7 @@ def run(ctx, res):
         np_ = MESHES[mesh][4]
         common.pmap(lambda k: transient(ctx.root / ("%s_steady" % mesh), ctx.root / k, mesh, k.split("_")[1]),
                     ks, max(1, ctx.jobs // np_))
+        common.pmap(lambda k: start(ctx.root / k, ctx.root / (k + "_start"), np_),
+                    [k for k in ks if not k.endswith("_sa")], max(1, ctx.jobs // np_))
         keys += ks
     evaluate(ctx, res, keys)
