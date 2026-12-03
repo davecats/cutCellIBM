@@ -65,7 +65,7 @@ def steady(d, mesh):
         subprocess.run([sys.executable, str(GEN), str(d), "--kind", "ibm", "--alpha", str(ALPHA),
                         "--R", str(RFAR), "--dz", repr(dz), "--np", str(np_), "--endTime", "30000"] + args,
                        check=True, capture_output=True)
-    common.sh("bash Allrun", d, "log.Allrun")
+    common.sh("./Allrun", d, "log.Allrun")   # Allrun changes to ${0%/*}: not "bash Allrun"
     if not any(t.name != "0" for t in times(d)):
         raise common.RunError("no converged time in %s" % d)
 
