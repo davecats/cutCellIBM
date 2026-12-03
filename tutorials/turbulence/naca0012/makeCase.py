@@ -4,7 +4,7 @@
     makeCase.py <caseDir> --kind bf|ibm [--alpha deg] [--mesh wf|wr] [--h h]
                 [--mergeAlpha a] [--firstOrder] [--Nn n] [--grid g.p2dfmt] [--R r]
                 [--endTime n] [--levels n --nFine n --nBand n] [--np n]
-                [--wallFunction spalartAllmaras|none] [--wallSample s]
+                [--wallFunction spalartAllmaras|none] [--wallSample s] [--dz dz]
 
 Chord 1, U = 1, nu = 1e-6; the angle of attack is set by the inflow direction,
 so both meshes keep the airfoil at zero incidence. NACA 0012 with the closed
@@ -347,14 +347,19 @@ def main():
     ap.add_argument("--np", type=int, default=1, help="processors")
     ap.add_argument("--wallFunction", choices=("spalartAllmaras", "none"), default="spalartAllmaras")
     ap.add_argument("--wallSample", type=float, default=1.5)
+    ap.add_argument("--dz", type=float, default=None,
+                    help="thickness of the one-cell slab (default 0.01). LES filter widths count it: "
+                    "OpenFOAM's maxDeltaxyz takes the largest cell extent including the empty direction, "
+                    "so hybrid RANS/LES runs set it to the finest in-plane cell (isotropic filter width)")
     a = ap.parse_args()
     a.secondOrder = not a.firstOrder
     d = a.case
     ca, sa = math.cos(math.radians(a.alpha)), math.sin(math.radians(a.alpha))
     Uinf = "(%.12g %.12g 0)" % (ca, sa)
 
-    global R
+    global R, DZ
     R = a.R
+    DZ = a.dz or DZ
     if a.kind == "bf" and a.grid:
         nc = tmr_mesh(d, a.grid, 2e-3 if a.mesh == "wf" else 0.0) or 0
         wall = "airfoil"
