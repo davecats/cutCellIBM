@@ -19,7 +19,7 @@ Checks (REPORT until the tolerances are set with the user after the first runs):
 IDDES / SA - 1; their fluctuation over the window (steady attached flow); the upper- and
 lower-surface wall shear of the same wall cells; the eddy viscosity in the boundary layer
 (IDDES / SA, cell-volume weighted); the shielding itself: one step from the SA state, the share of
-the SA boundary layer in LES mode (dTilda < 0.99 y, geometric wall distance) and the lowest LES
+the SA boundary layer in LES mode (dTilda < 0.99 y, the model's own wall distance) and the lowest LES
 height over the layer thickness at upper-surface stations; SA transient against SA steady. The context against the
 body-fitted reference (V8, TMR grid: C_l 1.0477, C_d 0.01585 wall-resolved) is REPORT."""
 import math
@@ -160,31 +160,21 @@ functions
     common.sh("ibmPimpleFoam", d, "log.ibmPimpleFoam", np_=np_)
 
 
-def wall_distance(P):
-    """distance of the points P (n x 2) to the airfoil (the analytic NACA 0012 of the generator,
-    40001 cosine-spaced points per side): the wall distance of full cells. 0/ibmWallDistance is no
-    substitute, it is set to 1e15 beyond a band of cells near the wall"""
-    sys.path.insert(0, str(GEN.parent))
-    from makeCase import yt
-    x = 0.5*(1 - np.cos(np.linspace(0, np.pi, 40001)))
-    S = np.r_[np.c_[x, yt(x)], np.c_[x, -yt(x)]]
-    try:
-        from scipy.spatial import cKDTree
-        return cKDTree(S).query(P)[0]
-    except ImportError:
-        out = np.empty(len(P))
-        for i in range(0, len(P), 200):
-            out[i:i + 200] = np.sqrt(((P[i:i + 200, None, :] - S[None, :, :])**2).sum(-1)).min(1)
-        return out
-
-
-def start(src, d, np_):
+def start(src, d, np_, ywall=False):
     """one step of the hybrid run src from the SA state: its length scale dTilda on the converged
-    RANS boundary layer (the shielding before the flow can react to it)"""
+    RANS boundary layer (the shielding before the flow can react to it). ywall: DDES with
+    CDES 1e10, whose dTilda is the model's own wall distance y (wallDist registers no field): the
+    reference of the LES-mode test (the geometric distance differs by up to 25 % in the first layer,
+    where a linked group shares one distance)"""
     if not (d / "system").exists():
         d.mkdir(parents=True, exist_ok=True)
         for name in ("constant", "system", "0"):
             shutil.copytree(src / name, d / name)
+        if ywall:
+            f = d / "constant" / "turbulenceProperties"
+            t = f.read_text()
+            assert "writeLengthScale true;" in t and "DDES" in t, f
+            f.write_text(t.replace("writeLengthScale true;", "writeLengthScale true; CDES 1e10;"))
         cd = d / "system" / "controlDict"
         t = cd.read_text()
         cd.write_text(t[:t.index("functions")] if "functions" in t else t)
@@ -247,7 +237,7 @@ def evaluate(ctx, res, keys):
         sa = F.get("sa")
         if sa is not None:
             C = sa["C"]
-            y = wall_distance(C[:, :2])
+            y = np.asarray(read_field(times(ctx.root / ("%s_ywall" % mesh))[-1] / "dTilda")[0])
             full = sa["alpha"] >= 1
             wall = sa["ibmWallShearMean"] > 0
             chord = (C[:, 0] > 0.05) & (C[:, 0] < 0.95)
@@ -325,7 +315,9 @@ def run(ctx, res):
         np_ = MESHES[mesh][4]
         common.pmap(lambda k: transient(ctx.root / ("%s_steady" % mesh), ctx.root / k, mesh, k.split("_")[1]),
                     ks, max(1, ctx.jobs // np_))
-        common.pmap(lambda k: start(ctx.root / k, ctx.root / (k + "_start"), np_),
-                    [k for k in ks if not k.endswith("_sa")], max(1, ctx.jobs // np_))
+        probes = [(k, k + "_start", False) for k in ks if not k.endswith("_sa")] + \
+                 [("%s_ddes" % mesh, "%s_ywall" % mesh, True)]
+        common.pmap(lambda p: start(ctx.root / p[0], ctx.root / p[1], np_, p[2]), probes,
+                    max(1, ctx.jobs // np_))
         keys += ks
     evaluate(ctx, res, keys)
