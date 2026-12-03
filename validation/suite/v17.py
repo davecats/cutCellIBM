@@ -12,9 +12,14 @@ wall-modelled LES branch: RANS near the wall, resolved turbulence above it.
       Spalding wall function and immersed planes cut at 0.3 with the IBM wall law (the setting
       of the vehicle cases).
 
-Statistics: the driving gradient G = u_tau^2 (time mean over the averaging window) and the
-plane-averaged mean velocity (fieldAverage) against the DNS profile; resolved Reynolds shear
-stress. Tolerances are set with the user after the first runs (all REPORT until then)."""
+Statistics over t 60-260 (fieldAverage of U, nut and the modelled stress R):
+  u_tau = sqrt(mean G) of the driving gradient, standard error from 8 batch means;
+  plane-averaged profiles of full fluid cells per half of the channel (cut cells left out);
+  against the DNS: u_tau, U_c / U_b (independent of u_tau) and U+ at y+ 300 (log layer);
+  immersed vs body-fitted: u_tau ratio and the largest mean-velocity difference;
+  noise and convergence: the difference of the two halves (independent samples of one mean)
+  and the outer-layer shear-stress balance resolved + modelled + viscous = u_tau^2 (1 - eta).
+Tolerances are set with the user after the first runs (all REPORT until then)."""
 import re
 import shutil
 import subprocess
@@ -101,17 +106,27 @@ def control(d, app, dt, ibm):
     t = (d / "system" / "controlDict").read_text()
     if not ibm:
         t = re.sub(r"libs\s*\([^)]*\);", "", t)
+    # the modelled stress R of the turbulence model is averaged itself: nutMean dUMean/dy misses the
+    # correlation of eddy-viscosity and strain fluctuations, 7-12 % of u_tau^2 where the wall law
+    # hands over to the resolved stress (first runs, 51de2e5); with RMean the balance closes up to
+    # the statistics
     t += """
 functions
 {
+    modelStress
+    {
+        type turbulenceFields; libs (fieldFunctionObjects);
+        fields (R); executeControl timeStep; writeControl none;
+    }
     average
     {
         type fieldAverage; libs (fieldFunctionObjects);
         timeStart %g; writeControl writeTime;
-        fields ( U { mean on; prime2Mean on; base time; } nut { mean on; prime2Mean off; base time; } );
+        fields ( U { mean on; prime2Mean on; base time; } nut { mean on; prime2Mean off; base time; }
+                 %s { mean on; prime2Mean off; base time; } );
     }
 }
-""" % T_START
+""" % (T_START, R_MODEL)
     (d / "system" / "controlDict").write_text(t)
 
 
@@ -199,52 +214,155 @@ def setup(d, key):
     common.sh("decomposePar -force", d, "log.decomposePar")
 
 
-def plane_average(d, t, field, ibm):
-    """mean over x and z of a cell field at the distinct y of the fluid cells; y measured from
-    the lower wall (eta = 1 - |y| folded onto one half)"""
+R_MODEL = "turbulenceProperties:R"     # turbulenceFields name of the modelled stress
+NB = 8                                  # batches of the averaging window for the standard error
+# profile comparisons: the halves and the immersed/body-fitted pairs, at the body-fitted cell centres
+PAIRS = (("wr_ibm0", "wr_bf"), ("wr_ibm3", "wr_bf"), ("wf_ibm3", "wf_bf"))
+Y_PLUS_LOG = 300.0                      # log-layer probe of U+ against the DNS
+ETA_BALANCE = (0.2, 0.9)                # outer layer of the shear-stress balance
+
+
+def friction(log):
+    """time series of the driving gradient G (the last of each step) and its mean over the averaging
+    window; u_tau = sqrt(G) and its standard error from NB batch means of equal duration"""
+    tt, gg = [], []
+    for it in re.split(r"\nTime = ", log)[1:]:
+        g = re.findall(r"pressure gradient = ([-+0-9.eE]+)", it)
+        if g:
+            tt.append(float(it.split()[0]))
+            gg.append(float(g[-1]))
+    tt, gg = np.array(tt), np.array(gg)
+    w = tt >= T_START
+    G = float(gg[w].mean()) if w.any() else float("nan")
+    edges = np.linspace(T_START, T_END, NB + 1)
+    bm = np.array([gg[(tt >= a) & (tt < b)].mean() for a, b in zip(edges[:-1], edges[1:])
+                   if ((tt >= a) & (tt < b)).any()])
+    se = float(np.sqrt(bm).std(ddof=1)/np.sqrt(len(bm))) if len(bm) > 1 else float("nan")
+    return {"G": G, "u_tau": float(np.sqrt(abs(G))), "u_tau_se": se, "t_end": float(tt[-1]) if len(tt) else 0.0}
+
+
+def layers(y, tol=1e-7):
+    """cell-centre heights merged into layers: blocks of the graded mesh give the same layer centres
+    that differ in the last digits (rounding is not enough: 135 distinct heights for 128 layers),
+    and a gradient over such a pair divides by ~1e-10. Each height is replaced by its layer's mean"""
+    o = np.argsort(y)
+    ys = y[o]
+    lab = np.concatenate([[0], np.cumsum(np.diff(ys) > tol)])
+    mean = np.bincount(lab, ys)/np.bincount(lab)
+    out = np.empty_like(y)
+    out[o] = mean[lab]
+    return out
+
+
+def halves(d, t):
+    """plane averages (mean over x and z at each distinct cell-centre y) of the mean velocity, the
+    resolved shear stress and the mean eddy viscosity, for each half of the channel as functions of
+    the wall distance eta = 1 - |y| (walls at y = -1, 1). Only full fluid cells: centres inside the
+    channel and, with immersed walls, fluid fraction 1 (0/ibmAlpha; the walls are static). The cut
+    cells are left out because their geometric centre is not where their value sits: the generator
+    shifts the lattice up by the offset, so offset 0.3 cuts the lower wall cell to fluid fraction 0.3
+    (centre in the body) and the upper one to 0.7 (centre in the fluid, 0.0001 from the wall against
+    its fluid centroid at 0.000175). Resolved shear stress folded to the lower wall's sign
+    (-u'v' > 0); the modelled and viscous stress nu dU/deta - R_xy (lower wall's sign) from the averaged modelled stress
+    (runs since its averaging) or (nu + nutMean) dU/deta (the first runs)"""
     C = np.asarray(read_field(d / "0" / "C")[0])
-    v = np.asarray(read_field(d / t / field)[0])
+    U = np.asarray(read_field(d / t / "UMean")[0])[:, 0]
+    R = np.asarray(read_field(d / t / "UPrime2Mean")[0])
+    nut = np.asarray(read_field(d / t / "nutMean")[0])
+    fR = d / t / (R_MODEL + "Mean")
+    Rm = np.asarray(read_field(fR)[0]) if fR.exists() else None
     keep = np.abs(C[:, 1]) < 1
-    if ibm:
-        a = np.asarray(read_field(d / t / "ibmAlpha")[0]) if (d / t / "ibmAlpha").exists() else None
-        if a is not None:
-            keep &= a > 0.999
-    yv = np.round(C[keep, 1], 9)
-    ys = np.unique(yv)
-    prof = np.array([v[keep][yv == q].mean(axis=0) for q in ys])
-    eta = 1 - np.abs(ys)
-    return eta, prof, ys
+    if (d / "0" / "ibmAlpha").exists():
+        keep &= np.asarray(read_field(d / "0" / "ibmAlpha")[0]) > 1 - 1e-9
+    yv = layers(C[keep, 1])
+    out = {}
+    for name, side in (("lower", -1), ("upper", 1)):
+        ys = np.unique(yv[np.sign(yv) == side])
+        sel = [yv == q for q in ys]
+        eta = 1 - np.abs(ys)
+        o = np.argsort(eta)
+        u = np.array([U[keep][m].mean() for m in sel])[o]
+        uv = np.array([R[keep][m, 1].mean() for m in sel])[o]*side
+        nt = np.array([nut[keep][m].mean() for m in sel])[o]
+        eta = eta[o]
+        tau = (NU + nt)*np.gradient(u, eta)
+        if Rm is not None:
+            tau = NU*np.gradient(u, eta) + np.array([Rm[keep][m, 1].mean() for m in sel])[o]*side
+        out[name] = {"eta": eta, "U": u, "tau_res": uv, "tau_mod": tau, "nut": nt}
+    return out, Rm is not None
+
+
+def _at(h, eta, f="U"):
+    """the mean of both halves interpolated at eta (nan outside the sampled range of either)"""
+    v = [np.interp(eta, h[k]["eta"], h[k][f], left=np.nan, right=np.nan) for k in ("lower", "upper")]
+    return 0.5*(v[0] + v[1])
 
 
 def evaluate(ctx, res, keys):
     dns = np.loadtxt(DNS, comments="%")
-    out = {}
+    yp_d, Up_d = dns[:, 1], dns[:, 2]
+    t = "%g" % T_END
+    out, prof = {}, {}
     for key in keys:
         d = ctx.root / key
         ibm = CASES[key][0] == "ibm"
-        log = (d / ("log.%s" % ("ibmPimpleFoam" if ibm else "pimpleFoam"))).read_text()
-        # per time step its time and the last driving gradient (after the pressure correction)
-        tt, gg = [], []
-        for it in re.split(r"\nTime = ", log)[1:]:
-            g = re.findall(r"pressure gradient = ([-+0-9.eE]+)", it)
-            if g:
-                tt.append(float(it.split()[0]))
-                gg.append(float(g[-1]))
-        tt, gg = np.array(tt), np.array(gg)
-        n = len(tt)
-        w = tt >= T_START
-        G = float(gg[w].mean()) if w.any() else float("nan")
-        ut = np.sqrt(abs(G))
-        out[key] = {"G": G, "u_tau": ut, "Re_tau": ut/NU, "t_end": float(tt[-1]) if n else 0.0}
+        o = friction((d / ("log.%s" % ("ibmPimpleFoam" if ibm else "pimpleFoam"))).read_text())
+        o["Re_tau"] = o["u_tau"]/NU
+        common.sh("reconstructPar -latestTime -fields '(UMean UPrime2Mean nutMean %sMean)'" % R_MODEL, d,
+                  "log.reconstructPar")
+        h, o["R_averaged"] = halves(d, t)
+        prof[key] = h
+        ut, G = o["u_tau"], o["G"]
+        # centreline velocity over the bulk velocity (1): independent of the u_tau estimate
+        o["Uc"] = float(np.mean([h[k]["U"][-1] for k in h]))
+        # log-layer U+ at y+ 300 with the run's own u_tau
+        o["Up_log"] = float(_at(h, Y_PLUS_LOG*NU/ut)/ut)
+        # outer-layer balance: resolved + modelled + viscous = u_tau^2 (1 - eta) in a converged mean
+        dev = []
+        for k in h:
+            e = h[k]["eta"]
+            m = (e >= ETA_BALANCE[0]) & (e <= ETA_BALANCE[1])
+            dev.append(np.abs((h[k]["tau_res"][m] + h[k]["tau_mod"][m])/G - (1 - e[m])))
+        o["balance"] = float(np.concatenate(dev).max())
+        # sampling noise of the profile: the two halves are independent samples of the same mean
+        e = h["lower"]["eta"]
+        o["dU_halves"] = float(np.nanmax(np.abs(np.interp(e, h["upper"]["eta"], h["upper"]["U"],
+                                                          left=np.nan, right=np.nan) - h["lower"]["U"])))
+        o["tau_res_peak"] = float(max(h[k]["tau_res"].max() for k in h)/G)
+        out[key] = o
     res.data["cases"] = out
+    res.data["profiles"] = {k: {s: {f: v for f, v in h[s].items()} for s in h} for k, h in prof.items()}
+    res.data["dns"] = {"y_plus": yp_d, "U_plus": Up_d, "uv_plus": dns[:, 10]}
     ut_dns = 1/UB_PLUS
+    Uc_dns = float(np.interp(RE_TAU, yp_d, Up_d))/UB_PLUS
+    Up_log_dns = float(np.interp(Y_PLUS_LOG, yp_d, Up_d))
     for key in keys:
         o = out[key]
         res.report("%s: u_tau / u_tau,DNS - 1" % key, o["u_tau"]/ut_dns - 1,
-                   note="mean driving gradient over t %g-%g (reached %g)" % (T_START, T_END, o["t_end"]))
-    for a, b in (("wr_ibm0", "wr_bf"), ("wr_ibm3", "wr_bf"), ("wf_ibm3", "wf_bf")):
+                   note="mean driving gradient over t %g-%g (reached %g); standard error %.2g %% (%d batch means)"
+                   % (T_START, T_END, o["t_end"], 100*o["u_tau_se"]/o["u_tau"], NB))
+        res.report("%s: U_c / U_b vs DNS - 1" % key, o["Uc"]/Uc_dns - 1, note="DNS U_c/U_b %.4f" % Uc_dns)
+        res.report("%s: U+ at y+ %g - DNS" % (key, Y_PLUS_LOG), o["Up_log"] - Up_log_dns,
+                   note="own u_tau; DNS U+ %.2f" % Up_log_dns)
+        res.report("%s: shear-stress balance, max |tau/u_tau^2 - (1 - eta)|" % key, o["balance"],
+                   note="resolved + modelled + viscous, eta %g-%g; %s" % (ETA_BALANCE + (
+                       "averaged modelled stress: the deviation is the statistics" if o["R_averaged"] else
+                       "modelled stress from the mean eddy viscosity: the deficit includes the correlation "
+                       "of eddy-viscosity and strain fluctuations where the modelled part is large",)))
+        res.report("%s: mean-velocity difference of the halves / U_b" % key, o["dU_halves"],
+                   note="sampling noise of the profile")
+    for a, b in PAIRS:
         if a in out and b in out:
-            res.report("%s vs %s: u_tau ratio - 1" % (a, b), out[a]["u_tau"]/out[b]["u_tau"] - 1)
+            se = np.hypot(out[a]["u_tau_se"]/out[a]["u_tau"], out[b]["u_tau_se"]/out[b]["u_tau"])
+            res.report("%s vs %s: u_tau ratio - 1" % (a, b), out[a]["u_tau"]/out[b]["u_tau"] - 1,
+                       note="combined standard error %.2g %%" % (100*se))
+            hb = prof[b]
+            e = hb["lower"]["eta"]
+            dU = np.abs(_at(prof[a], e) - _at(hb, e))
+            i = int(np.nanargmax(dU))
+            res.report("%s vs %s: max mean-velocity difference / U_b" % (a, b), float(dU[i]),
+                       note="at eta %.3g (y+ %.0f), body-fitted cell centres in the range of both; "
+                       "rms %.2g" % (e[i], e[i]*RE_TAU, float(np.sqrt(np.nanmean(dU**2)))))
 
 
 def run(ctx, res):
