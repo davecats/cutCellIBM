@@ -171,7 +171,7 @@ functions
     common.sh("ibmPimpleFoam", d, "log.ibmPimpleFoam", np_=np_)
 
 
-def start(src, d, np_, ywall=False):
+def start(src, d, np_, ywall=False, regions=False):
     """one step of the hybrid run src from the SA state: its length scale dTilda on the converged
     RANS boundary layer (the shielding before the flow can react to it). ywall: DDES with
     CDES 1e10, whose dTilda is the model's own wall distance y (wallDist registers no field): the
@@ -188,8 +188,11 @@ def start(src, d, np_, ywall=False):
             f.write_text(t.replace("writeLengthScale true;", "writeLengthScale true; CDES 1e10;"))
         cd = d / "system" / "controlDict"
         t = cd.read_text()
-        # OpenFOAM's LES-region indicator (dTilda < y) of the stock and the immersed models alike
-        cd.write_text((t[:t.index("functions")] if "functions" in t else t) + REGIONS)
+        # regions: OpenFOAM's LES-region indicator (DESModelRegions, dTilda < y) for the stock
+        # models; not for the immersed ones: its stock length scale takes the square root of a
+        # negative number where SA-neg has nuTilda < 0 (FPE), and their own dTilda gives the same
+        # indicator exactly (dTilda = y to the bit in RANS mode)
+        cd.write_text((t[:t.index("functions")] if "functions" in t else t) + (REGIONS if regions else ""))
         dt = float(re.search(r"deltaT\s+([^;]+);", t).group(1))
         common.set_keys(cd, endTime=dt, writeControl="timeStep", writeInterval=1)
     app = re.search(r"application\s+(\w+);", (d / "system" / "controlDict").read_text()).group(1)
@@ -397,10 +400,7 @@ def evaluate(ctx, res, keys):
                 for side, s in (("upper", C[:, 1] > 0), ("lower", C[:, 1] < 0)):
                     b0, b = bl0 & s, bl & s
                     o[model]["les_start_" + side] = float(np.average(les0[b0], weights=nut0[b0]))
-                    reg = times(ds)[-1] / "DESModelRegions"
-                    if reg.exists():
-                        o[model]["region_start_" + side] = float(np.average(
-                            np.asarray(read_field(reg)[0])[b0] > 0.5, weights=nut0[b0]))
+                    o[model]["region_start_" + side] = float(np.average(dT0[b0] < y[b0], weights=nut0[b0]))
                     o[model]["les_mean_" + side] = float(np.average(m["dTildaMean"][b] < LES_CUT*y[b],
                                                                     weights=sa["nutMean"][b]))
                     o[model]["nut_ratio_" + side] = float((m["nutMean"][b]*sa["V"][b]).sum()
@@ -494,5 +494,5 @@ def run(ctx, res):
     bf_steady(ctx.root / "bf_steady")
     common.pmap(lambda m: bf_transient(ctx.root / "bf_steady", ctx.root / ("bf_" + m), m), list(BF_MODELS),
                 max(1, ctx.jobs // BF[3]))
-    start(ctx.root / "bf_iddes", ctx.root / "bf_iddes_start", BF[3])
+    start(ctx.root / "bf_iddes", ctx.root / "bf_iddes_start", BF[3], regions=True)
     evaluate(ctx, res, keys)
