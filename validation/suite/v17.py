@@ -19,7 +19,7 @@ Statistics over t 60-260 (fieldAverage of U, nut and the modelled stress R):
   immersed vs body-fitted: u_tau ratio and the largest mean-velocity difference;
   noise and convergence: the difference of the two halves (independent samples of one mean)
   and the outer-layer shear-stress balance resolved + modelled + viscous = u_tau^2 (1 - eta).
-Tolerances are set with the user after the first runs (all REPORT until then)."""
+Gates (user 2026-12-03): TOL_UTAU, TOL_PROFILE (wall-resolved pairs), TOL_BALANCE (runs with R averaged)."""
 import re
 import shutil
 import subprocess
@@ -214,6 +214,11 @@ def setup(d, key):
     common.sh("decomposePar -force", d, "log.decomposePar")
 
 
+# gates (user 2026-12-03): immersed vs body-fitted u_tau (~5 standard errors of the first runs),
+# wall-resolved mean-velocity difference (wall-law pairs REPORT: two wall models), outer-layer stress
+# balance once the modelled stress is averaged; the DNS comparisons REPORT (model and resolution
+# error, the same for both walls); no regression baseline (each machine gives another realisation)
+TOL_UTAU, TOL_PROFILE, TOL_BALANCE = 0.015, 0.015, 0.05
 R_MODEL = "turbulenceProperties:R"     # turbulenceFields name of the modelled stress
 NB = 8                                  # batches of the averaging window for the standard error
 # profile comparisons: the halves and the immersed/body-fitted pairs, at the body-fitted cell centres
@@ -344,7 +349,8 @@ def evaluate(ctx, res, keys):
         res.report("%s: U_c / U_b vs DNS - 1" % key, o["Uc"]/Uc_dns - 1, note="DNS U_c/U_b %.4f" % Uc_dns)
         res.report("%s: U+ at y+ %g - DNS" % (key, Y_PLUS_LOG), o["Up_log"] - Up_log_dns,
                    note="own u_tau; DNS U+ %.2f" % Up_log_dns)
-        res.report("%s: shear-stress balance, max |tau/u_tau^2 - (1 - eta)|" % key, o["balance"],
+        (res.le if o["R_averaged"] else lambda n, v, tol, note: res.report(n, v, note=note))(
+                   "%s: shear-stress balance, max |tau/u_tau^2 - (1 - eta)|" % key, o["balance"], TOL_BALANCE,
                    note="resolved + modelled + viscous, eta %g-%g; %s" % (ETA_BALANCE + (
                        "averaged modelled stress: the deviation is the statistics" if o["R_averaged"] else
                        "modelled stress from the mean eddy viscosity: the deficit includes the correlation "
@@ -354,14 +360,17 @@ def evaluate(ctx, res, keys):
     for a, b in PAIRS:
         if a in out and b in out:
             se = np.hypot(out[a]["u_tau_se"]/out[a]["u_tau"], out[b]["u_tau_se"]/out[b]["u_tau"])
-            res.report("%s vs %s: u_tau ratio - 1" % (a, b), out[a]["u_tau"]/out[b]["u_tau"] - 1,
-                       note="combined standard error %.2g %%" % (100*se))
+            res.rel("%s vs %s: u_tau" % (a, b), out[a]["u_tau"], out[b]["u_tau"], TOL_UTAU,
+                    note="combined standard error %.2g %%" % (100*se))
             hb = prof[b]
             e = hb["lower"]["eta"]
             dU = np.abs(_at(prof[a], e) - _at(hb, e))
             i = int(np.nanargmax(dU))
-            res.report("%s vs %s: max mean-velocity difference / U_b" % (a, b), float(dU[i]),
-                       note="at eta %.3g (y+ %.0f), body-fitted cell centres in the range of both; "
+            note = ("" if a.startswith("wr") else "two wall models (Spalding at the first cell, the IBM wall "
+                                                   "law): REPORT; ")
+            (res.le if a.startswith("wr") else lambda n, v, tol, note: res.report(n, v, note=note))(
+                "%s vs %s: max mean-velocity difference / U_b" % (a, b), float(dU[i]), TOL_PROFILE,
+                note=note + "at eta %.3g (y+ %.0f), body-fitted cell centres in the range of both; "
                        "rms %.2g" % (e[i], e[i]*RE_TAU, float(np.sqrt(np.nanmean(dU**2)))))
 
 
