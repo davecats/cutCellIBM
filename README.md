@@ -446,7 +446,10 @@ momentumSource
   { p 1; } }` for SIMPLE.
 * Linear solvers with linked cells (`mergeAlpha` > 0, the default). The pressure needs an
   incomplete-Cholesky preconditioner or smoother (`PCG` with `DIC`, or with `GAMG` and the
-  `DICGaussSeidel` smoother); GAMG with Gauss-Seidel stalls on the linked pairs. In parallel
+  `DICGaussSeidel` smoother); GAMG with Gauss-Seidel stalls on the linked pairs. The same
+  holds for `U`, `nuTilda` and scalars: `smoothSolver` with the point `GaussSeidel` smoother
+  can hit its sweep limit on every solve (NACA 0012, nuTilda: 1000 sweeps against 2 without
+  links); use `PBiCGStab` with `DILU` (or the `DILU` smoother). In parallel
   (and with links over cyclic faces) wrap the preconditioner in `linkedGroup`:
   `preconditioner { preconditioner linkedGroup; base DIC; }`, or
   `base { preconditioner GAMG; smoother DICGaussSeidel; ... }`, and `base DILU` for `PBiCGStab`.

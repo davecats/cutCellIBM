@@ -945,7 +945,14 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
 - **Linear solvers of the immersed cases** (2026-11-11, `doc/crossProcessorLinksHandout.md`):
   the pressure of linked cells needs the incomplete-Cholesky smoother (DICGaussSeidel), not pair
   agglomeration; GAMG with Gauss-Seidel stalls. Steady immersed cases use CG preconditioned by
-  GAMG(DICGaussSeidel) for p and smoothSolver for U and nuTilda, linked or not. A linked group
+  GAMG(DICGaussSeidel) for p and smoothSolver for U and nuTilda, linked or not. Correction
+  (2026-12-04): the point Gauss-Seidel smoother stalls on linked cells for nuTilda (and often U):
+  NACA 0012 h 8·10⁻³, every nuTilda solve at the 1000-sweep limit (2 sweeps with mergeAlpha 0,
+  2 with the DILU smoother, 1 with PBiCGStab-DILU); V15 at v2506 87d4ddb: every nuTilda
+  solve on the wall-resolved h30 and h90 meshes, 2 % on the 137 mesh; V16 0.3–2.6 %. The NACA
+  tutorial uses PBiCGStab with linkedGroup/DILU since then: converged SA at α 10°, h 8·10⁻³,
+  C_l 0.731116 and C_d 0.0429685 as with Gauss-Seidel (differences 2·10⁻⁶ and 2·10⁻⁷ relative),
+  2079 instead of 2286 iterations, 56 s instead of 296 s on 4 ranks. A linked group
   split over processors slows every solver (V5 D/h 80, 12 split groups: 46 instead of 6.5
   iterations per solve), so decomposed static cases (V5, V12, NACA) keep each group on one
   processor: `ibmSetGeometry -linkZone` and `preserveFaceZones` in decomposeParDict. All

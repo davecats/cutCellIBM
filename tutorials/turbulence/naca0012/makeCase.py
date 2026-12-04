@@ -447,17 +447,23 @@ relaxationFactors
 """
     # Immersed: CG preconditioned by GAMG with the incomplete-Cholesky smoother for the pressure,
     # which resolves the stiff two-cell systems of linked cells (a point Gauss-Seidel smoother
-    # cannot, plain GAMG stalls) and is as fast without links; U and nuTilda need no special
-    # solver (linkCells redistributes their group residuals). linkedGroup: the same for linked
-    # groups split over processors (README section 4); relTol 0.01 in the GAMG dictionary is
-    # the tolerance of its coarsest level (to round-off costs 40 % of the time, same iterations).
+    # cannot, plain GAMG stalls) and is as fast without links. U and nuTilda: PBiCGStab with
+    # DILU, one iteration per solve; the smoothSolver with the point Gauss-Seidel smoother stalls
+    # on the linked pairs as well (h 8e-3, alpha 10, 60 iterations: every nuTilda solve at the
+    # 1000-sweep limit, 2 sweeps with mergeAlpha 0; the DILU smoother takes 2). linkedGroup:
+    # the preconditioner for linked groups split over processors (README section 4); relTol 0.01
+    # in the GAMG dictionary is the tolerance of its coarsest level (to round-off costs 40 % of
+    # the time, same iterations).
     # Body-fitted: the standard solvers.
     p = ('    p { solver PCG; preconditioner { preconditioner linkedGroup; base { preconditioner GAMG;'
          ' smoother DICGaussSeidel; nCellsInCoarsestLevel 10; tolerance 0; relTol 0.01; } }'
          ' tolerance 1e-10; relTol 0.05; }\n'
          if a.kind == "ibm" else
          '    p { solver GAMG; smoother GaussSeidel; tolerance 1e-10; relTol 0.05; }\n')
-    u = '    "(U|nuTilda)" { solver smoothSolver; smoother GaussSeidel; nSweeps 2; tolerance 1e-12; relTol 0.1; }\n'
+    u = ('    "(U|nuTilda)" { solver PBiCGStab; preconditioner { preconditioner linkedGroup; base DILU; }'
+         ' tolerance 1e-12; relTol 0.1; }\n'
+         if a.kind == "ibm" else
+         '    "(U|nuTilda)" { solver smoothSolver; smoother GaussSeidel; nSweeps 2; tolerance 1e-12; relTol 0.1; }\n')
     write(os.path.join(d, "system/fvSolution"), fv % (p + u, 0.5 * DZ))
     cd = header("dictionary", "controlDict") + """
 application     %s;
