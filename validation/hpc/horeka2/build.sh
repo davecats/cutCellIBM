@@ -8,7 +8,7 @@ source $FOAM_BASH > /dev/null 2>&1
 cd /hfs2/data/project/hk-project-p0024333/ka_xt8786/cutCellIBM_sa || exit 1
 unset CUTCELL_IBM_DIR FOAM_USER_APPBIN FOAM_USER_LIBBIN
 source etc/bashrc
-echo "WM_OPTIONS $WM_OPTIONS  compiler $($WM_CXX --version | head -n 1)  mpi $(which mpirun)  host $(hostname)  head $(git log --oneline -1 | cut -c1-80)"
+echo "WM_OPTIONS $WM_OPTIONS  compiler $(g++ --version | head -n 1)  mpi $(which mpirun)  host $(hostname)  head $(git log --oneline -1 | cut -c1-80)"
 ./Allwmake -j 32 > log.Allwmake 2>&1; echo "Allwmake exit $?"
 grep -iE " error|Error " log.Allwmake | head -20
 ls -la platforms/*/bin platforms/*/lib
