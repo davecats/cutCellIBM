@@ -167,11 +167,14 @@ def transient(src, d, mesh, model):
     fs = d / "system" / "fvSolution"
     pref = re.search(r"pRefPoint\s+(\([^)]*\));", fs.read_text()).group(1)
     gamg = "{ preconditioner GAMG; smoother DICGaussSeidel; nCellsInCoarsestLevel 10; tolerance 0; relTol 0.01; }"
+    # final pressure tolerance 1e-7 (user, 2026-12-04): with the honest normalisation of finding 44,
+    # 1e-8 is round-off for this system (final solves at the 1000-iteration cap on HoreKa 2, 4.6 s
+    # per step instead of 0.15); forces at 1e-7 within 7e-7 of the 1e-8 run (wf, t 5-5.1)
     fs.write_text(common.header("dictionary", "fvSolution") + """
 solvers
 {
     p { solver PCG; preconditioner { preconditioner linkedGroup; base %s; } tolerance 1e-8; relTol 0.01; }
-    pFinal { $p; relTol 0; }
+    pFinal { $p; tolerance 1e-7; relTol 0; }
     "(U|nuTilda)" { solver PBiCGStab; preconditioner { preconditioner linkedGroup; base DILU; } tolerance 1e-10; relTol 0.01; }
     "(U|nuTilda)Final" { $U; relTol 0; }
 }
