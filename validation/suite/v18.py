@@ -94,7 +94,8 @@ BF_MODELS = {"sa": "SpalartAllmaras", "iddes": "SpalartAllmarasIDDES"}
 REGIONS = """
 functions
 {
-    DESModelRegions { type DESModelRegions; libs (fieldFunctionObjects); writeControl timeStep; writeInterval 1; }
+    regions { type DESModelRegions;   // writes the field "regions" whatever the object is named
+              libs (fieldFunctionObjects); writeControl timeStep; writeInterval 1; }
 }
 """
 LES_CUT = 0.99                          # LES mode: dTilda < LES_CUT y
@@ -235,7 +236,7 @@ def start(src, d, np_, ywall=False, regions=False):
     app = re.search(r"application\s+(\w+);", (d / "system" / "controlDict").read_text()).group(1)
     common.sh("decomposePar -force", d, "log.decomposePar")
     common.sh(app, d, "log." + app, np_=np_)
-    common.sh("reconstructPar -latestTime -fields '(dTilda nut DESModelRegions)'", d, "log.reconstructPar")
+    common.sh("reconstructPar -latestTime -fields '(dTilda nut regions)'", d, "log.reconstructPar")
 
 
 def bf_steady(d, bg):
@@ -401,7 +402,7 @@ def evaluate_bf(root):
         C = np.asarray(read_field(ds / "0" / "C")[0])[:, :2]
         y = wall_distance(C)
         nut0 = np.asarray(read_field(times(root / "bf_steady")[-1] / "nut")[0])
-        reg = np.asarray(read_field(times(ds)[-1] / "DESModelRegions")[0]) > 0.5
+        reg = np.asarray(read_field(times(ds)[-1] / "regions")[0]) > 0.5
         bl0 = (C[:, 0] > 0) & (C[:, 0] < 1) & (y < BL_Y) & (nut0 > BL_NUT*NU)
         for side, s in (("upper", C[:, 1] > 0), ("lower", C[:, 1] < 0)):
             b0 = bl0 & s
