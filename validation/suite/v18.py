@@ -309,8 +309,11 @@ solvers
 {
     // the immersed runs' p solver without the linked groups: GAMG with Gauss-Seidel as the
     // solver stalls near 3e-6 on this mesh and takes the 1000-iteration cap in most final solves
+    // (bf_sa, bf_iddes of f9ab9a2); PCG reaches 1e-8 in 300-950 iterations (5.6 s per step on 16
+    // ranks): the final solve starts from 3e-6 to 1e-5 here against 1e-7 in the immersed runs on
+    // the same background mesh (open). Final tolerance 1e-6, below what those runs reached
     p { solver PCG; preconditioner { preconditioner GAMG; smoother DICGaussSeidel; nCellsInCoarsestLevel 10; tolerance 0; relTol 0.01; } tolerance 1e-8; relTol 0.01; }
-    pFinal { $p; relTol 0; }
+    pFinal { $p; tolerance 1e-6; relTol 0; }
     "(U|nuTilda)" { solver PBiCGStab; preconditioner DILU; tolerance 1e-10; relTol 0.01; }
     "(U|nuTilda)Final" { $U; relTol 0; }
 }

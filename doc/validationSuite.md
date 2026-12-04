@@ -65,6 +65,7 @@ fill these gaps.
 | G8 | decomposition: cylinderRe1 and channelSA (linked, wall law) serial vs 4 and 6 ranks, cylinderRe1 on 5 slabs that split linked groups, converged | ≤ 10⁻⁸ relative in the forces |
 | G9 | stagnation flow onto a plane wall, exact NS solution (Hiemenz 2-D: tan α = 0 at cut fractions 0.1, 0.5, 0.9 and tan α = 1/3, 1; Homann 3-D: tan α = 0, 1/3), §11 | order ≥ 1.8 (L2 of u and p), ≥ 1.5 (tangential wall shear); errors within 1 % of the stored baseline |
 | G10 | turbulence model with a moving body: oscillating cylinder with ibmSpalartAllmaras (ν 0.01), continuous run against a restart at t 2.5, compared at 2.525 (the wall distance must follow the geometry; added 2026-12-01) | ν̃, ν_t ≤ 10⁻⁹ of their maximum; self-consistency, no baseline |
+| G11 | hybrid RANS-LES (`ibmSpalartAllmarasIDDES`, `ibmSpalartAllmarasDDES`, branch `feature_sa_iddes`, iddesPlan §14): a) RANS limit (IDDES fe false, DDES with Δ > y) = ibmSpalartAllmaras to the bit; b) immersed = body-fitted dTilda on a 3-D channel slab, IDDES filter width = stock OpenFOAM; c) serial vs 4 ranks with linked cut cells; d) G10 cylinder with IDDES, restart vs continuous; e) enhanced shielding `shielding ZDES2020` (Deck & Renard 2020): Cd3 0 = standard shielding, f_P = stock OpenFOAM v2412 away from the walls, immersed = body-fitted, serial vs 4 ranks (added 2026-12-02, e) 2026-12-04) | a) 0; b) 10⁻¹⁰, filter width 10⁻¹²; c), d) 10⁻⁹; e1) 10⁻¹⁴, e2) 10⁻¹⁰; no baseline |
 
 ## 4. Validation cases
 
@@ -86,6 +87,8 @@ fill these gaps.
 | V14 | **new:** DFG 3D-1Z (Re 20) and 3D-3Z (Re(t) ≤ 100), cylinder across a square channel (§11) | 3-D K1 K3 K8, immersed wall meeting a body-fitted wall | V5 | Braack & Richter 2006; FeatFlow level 4 | 2 |
 | V15 | **new:** TMR flat plate 2DZP, SA, Re 5·10⁶, wall-resolved (cut fraction sweep) and wall function (§11) | K12 K13 in a developing boundary layer | V7 | body-fitted OpenFOAM on the TMR grid; TMR CFL3D/FUN3D | 1 (wall-resolved, f = 0.5), 2 |
 | V16 | **new:** TMR bump-in-channel 2DBC, SA, Re 3·10⁶, wall function (§11) | K13 with curvature and pressure gradient | V15 | body-fitted OpenFOAM, same wall function; TMR CFL3D/FUN3D | 2 |
+| V17 | **new:** WMLES channel, IDDES in its wall-modelled LES branch, Re_τ 2003, wall-resolved (wr: body-fitted, immersed aligned and cut at 0.3) and wall-function (wf: body-fitted, immersed cut at 0.3) (iddesPlan §14) | K12 K13 with resolved turbulence | G11, V7 | body-fitted OpenFOAM (gate); DNS Hoyas & Jiménez 2006 (report) | 2 |
+| V18 | **new:** IDDES/DDES shielding, NACA 0012 at α 10°, isotropic immersed mesh (wall-function mesh h 2·10⁻³ locally, wall-resolved on HoreKa 2), from the SA state; standard shielding and `shielding ZDES2020`; body-fitted control with stock OpenFOAM on the snapped background mesh (iddesPlan §14) | shielding of attached boundary layers on ambiguous grids | G11, V8 | SA on the same mesh; stock OpenFOAM body-fitted | 2 (REPORT) |
 
 Tier 1: hours in total on hydra, the baseline before the AMR merge. Tier 2: days.
 

@@ -686,3 +686,46 @@ download scripts), selects `simulationType RAS` in `turbulenceProperties` althou
 `caseDefinition` names SpalartAllmarasDDES, and has no reference data; U 38.9 m/s, wheelbase
 2.786 m (Re ≈ 7·10⁶), so wall functions. Needs the STL, a static hexRef refinement around the
 body, and a budget decision.
+
+### 14.1 Results (2026-12-02 to 2026-12-04)
+
+**G11** (PASS, 40 s; §14 gates, `validation/suite/g11.py`). a) IDDES with `fe false` and DDES
+reproduce `ibmSpalartAllmaras` to the bit; b) immersed = body-fitted dTilda 1.1·10⁻¹¹, the IDDES
+filter width = stock OpenFOAM 4.5·10⁻¹⁵ (the ibmLevelSet normal grad y/|grad y| points away from
+the wall, meshWave's into it: irrelevant for IDDESDelta, which uses |n·d|); c) serial vs 4 ranks
+2·10⁻¹⁰ (with `relTol 0`: a partial pressure solve depends on the decomposition); d) moving
+cylinder, restart 3.5·10⁻¹² after 15bba2e (OpenFOAM recomputes the IDDES filter width only when
+the mesh changes; `correctFilterWidth` re-reads it when bodies move).
+
+**V17** WMLES channel, Re_τ 2003 (PASS on the first runs, ~150 core-h locally, chunked).
+u_τ/DNS − 1: wr body-fitted −4.8 %, immersed aligned −5.2 %, immersed cut at 0.3 −5.2 %; wf
+body-fitted −0.8 %, immersed −1.4 %. Immersed vs body-fitted −0.35/−0.34/−0.55 % against a
+batch-means standard error of 0.2–0.3 % each (not significant). The outer-layer stress balance
+closes; the wr mode is too coarse along the wall (Δx⁺ 200, Δz⁺ 100: U⁺ +10 % at y⁺ 300).
+Gates (user 2026-12-03): u_τ immersed/body-fitted 1.5 %, wr profile ≤ 0.015 U_b, wf profile
+REPORT (0.016 U_b: Spalding vs the IBM wall law), stress balance ≤ 0.05 once R is averaged
+(turbulenceFields; ν_t,mean dU/dy misses ⟨ν_t′S′⟩, 7–12 % in wf), DNS REPORT, no baseline.
+
+**V18** NACA 0012, α 10°, wall-function mesh with isotropic cells h = 2·10⁻³ (δ/h ≈ 5–25),
+2-D, from the converged SA state (ibmSimpleFoam), 6 convective times.
+- *Standard shielding fails, immersed and body-fitted alike.* One step from the SA state the LES
+  branch (dTilda < y) holds 76 % (upper) and 68 % (lower) of the boundary-layer eddy viscosity
+  (immersed IDDES; DDES 76/65 %), from 0.46–0.54 δ at x = 0.3–0.9; the upper-surface ν_t then
+  collapses (−92 % in the time mean), the flow separates and sheds: C_d ×4.1 (IDDES) and ×3.0
+  (DDES), C_l peak-to-peak 0.57/0.67. Stock OpenFOAM IDDES on the body-fitted control mesh (the
+  immersed case's background mesh snapped to the same STL with snappyHexMesh; an isotropic
+  C-mesh diverged at 65° non-orthogonality) gives the same picture: 75 % (upper) and 47 %
+  (lower) LES region at the start, onset 0.28–0.44 δ, C_d +231 %. The immersed length scale
+  reproduces the DDES formula to 0.08 % (median) and its wall distance the geometric one to
+  0.14 %: a property of the model on this grid (modelled-stress depletion, the feedback of r_d on
+  a decaying ν_t), not of the immersed walls.
+- *Enhanced shielding* (user 2026-12-04: Deck & Renard 2020, the shielding only): option
+  `shielding ZDES2020` of both models, `ibmZDESShielding.H`; for IDDES on its delay function
+  f_dt (an extension of the paper). Stock OpenFOAM v2412 has the same option for DDES only, with
+  the wallDist normal (into the wall for meshWave, away from it for ibmLevelSet: our own normal
+  grad y/|grad y|). G11 e) PASS: Cd3 0 = standard (≤ 2.3·10⁻¹⁶), f_P = stock OpenFOAM 3·10⁻¹⁴ away
+  from the walls, immersed = body-fitted 1·10⁻¹¹, serial vs 4 ranks 2·10⁻¹⁰.
+- *Body-fitted cost*: the stock pressure solver (GAMG/GaussSeidel) stalled at ~3·10⁻⁶ and took
+  the 1000-iteration cap in 7632 of 12000 final solves (bf SA 11 h, bf IDDES 4.5 h on 8 ranks);
+  PCG with a GAMG preconditioner reaches 10⁻⁸ but needs 400–950 iterations: its final solve starts
+  from 8·10⁻⁵ against 10⁻⁷ for the immersed solver on the same background mesh (open).
