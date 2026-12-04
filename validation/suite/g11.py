@@ -42,7 +42,7 @@ e) Enhanced shielding (shielding ZDES2020, Deck & Renard 2020, ibmZDESShielding.
    e1) wiring: with Cd3 0 the second shielding is 1 and f_P = f_d, so DDES and IDDES (fe false
        and true) must give the length scale of the standard shielding (one step from the fields
        of b); a NaN in a sensor would show (0 x NaN).
-   e2) against stock OpenFOAM v2412 (SpalartAllmarasDDES, shielding ZDES2020, wallDist meshWave,
+   e2) against stock OpenFOAM (v2412 and later: SpalartAllmarasDDES, shielding ZDES2020, wallDist meshWave,
        whose normal points into the wall; ours is grad y/|grad y|, away from it) on the
        body-fitted slab: the shielding function f_P (turbulenceFields fd) away from the walls;
        the wall cells differ by construction (|omega| on the wall: the cell value here, the
@@ -475,9 +475,9 @@ def run_e(ctx, res):
     m["e2_fd_range"] = [float(fp.min()), float(fp.max())]
     note = "%d cells, %d wall cells; f_P < f_d - 1e-6 in %.0f %% of the cells (second shielding active)" % (
         len(C), wall.sum(), 100*m["e2_active"])
-    res.le("e2) DDES ZDES2020 vs stock OpenFOAM v2412: max |f_P - f_P,stock|, away from the walls",
+    res.le("e2) DDES ZDES2020 vs stock OpenFOAM: max |f_P - f_P,stock|, away from the walls",
            m["e2_stock_interior"], TOL_E2, note)
-    res.report("e2) DDES ZDES2020 vs stock OpenFOAM v2412: max |f_P - f_P,stock|, wall cells",
+    res.report("e2) DDES ZDES2020 vs stock OpenFOAM: max |f_P - f_P,stock|, wall cells",
                m["e2_stock_wall"], note="|omega| on the wall: cell value here, fvc::curl extrapolation in OpenFOAM")
     res.le("e2) DDES ZDES2020, immersed = body-fitted: max |f_P,IBM - f_P,bf|", m["e2_ibm_bf"], TOL_B,
            "walls on grid faces (b)")
