@@ -1412,6 +1412,19 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
    in time) holds again by default. A stable full correction is investigated separately.
    Affected in the rerun (backward with `ddtCorr`): G4, G6 (ddtCorr cases), G7 (moving tutorials),
    G10, G11, V5, V10, V12, V14, V17, V18. Runs in `~/runs/v12_f44`.
+   Mechanism (investigation on branch `ddtcorr_stab`, `~/runs/ddtcorr_stab`): with coefficient 1 the
+   Rhie–Chow deviation d = φ − flux(U) is carried from step to step with the face gain
+   G = b0·interpolate(rAU)/Δt, stable only for G ≤ 1. Linear convection at 2:1 faces where the flow
+   enters the finer box (weights 2/3, 1/3) makes the convective diagonal negative (−Uh/6 on both
+   sides), so G > 1 above a cell Péclet number of ~22–26: 757 faces on the upstream box sides, the
+   largest at the corners (G 1.00228 → predicted growth 0.41 per time unit, measured 0.39–0.46, stock
+   0.43). Not BDF2-specific: Euler with coefficient 1 blows up alike. −1 saturates the mode at
+   |d|/|φ| ≈ 1 − 1/G. General fixes found: a gain cap, coefficient min(1, 1/G) (IBM PIMPLE switch
+   `ddtCorrGainLimit` on that branch, default off; inactive where G ≤ 1, so uniform meshes and the
+   oscillating cylinder are bit-identical; V12 stable to t 150 but with a slow linear corner drift),
+   and K from 1/(A − min(convective diagonal, 0)) (stable everywhere, stock solver only). On a 2:1
+   Taylor–Green test coefficient 1 and both caps have time order 1.96 → 1.54 (already in stock),
+   −1 0.3–0.7. Neither is the default; −1 stays (user, 2026-12-04).
 
 ### Decisions (2026-11-07)
 
