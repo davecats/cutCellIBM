@@ -3931,7 +3931,8 @@ Foam::tmp<Foam::surfaceScalarField> Foam::cutCellGeometry::ddtCorr
     const volScalarField& rAU,
     const volVectorField& U,
     const surfaceScalarField& phi,
-    const scalar ddtPhiCoeff
+    const scalar ddtPhiCoeff,
+    const bool limitGain
 ) const
 {
     // fvc::ddtCorr with the theta-weighted flux of the old velocities:
@@ -4037,11 +4038,49 @@ Foam::tmp<Foam::surfaceScalarField> Foam::cutCellGeometry::ddtCorr
     volScalarField alpha0("alpha0", alpha_.oldTime());
     groupMean(alpha0);
 
+    // Face gain limit: the old deviation d = phi - flux(U) is carried as
+    // d^{n+1} = K/dt (c0 d^n - c00 d^{n-1}), K = interpolate(rAU alpha0):
+    // stable for G = b0 K/dt <= 1, b0 = c0 - c00 (1 with Euler)
+    auto gainLimit = [&](const surfaceScalarField& K, const scalar b0)
+    {
+        tmp<surfaceScalarField> tl
+        (
+            new surfaceScalarField
+            (
+                IOobject("ddtCorrGainLimit", mesh_.time().timeName(), mesh_),
+                mesh_,
+                dimensionedScalar(dimless, 1)
+            )
+        );
+        if (limitGain)
+        {
+            const scalar dtv = mesh_.time().deltaTValue();
+            surfaceScalarField& l = tl.ref();
+            forAll(l, facei)
+            {
+                const scalar G = b0*K[facei]/dtv;
+                l[facei] = G > 1 ? 1/G : 1;
+            }
+            forAll(l.boundaryField(), patchi)
+            {
+                fvsPatchScalarField& lb = l.boundaryFieldRef()[patchi];
+                const fvsPatchScalarField& Kb = K.boundaryField()[patchi];
+                forAll(lb, i)
+                {
+                    const scalar G = b0*Kb[i]/dtv;
+                    lb[i] = G > 1 ? 1/G : 1;
+                }
+            }
+        }
+        return tl;
+    };
+
     if (!backward)
     {
+        const surfaceScalarField K(fvc::interpolate(rAU*alpha0));
         tmp<surfaceScalarField> tcorr
         (
-            fvc::interpolate(rAU*alpha0)*coeff*rDeltaT*(phi0 - phiU0)
+            gainLimit(K, 1)*K*coeff*rDeltaT*(phi0 - phiU0)
         );
         tcorr.ref().rename("ddtCorr(" + U.name() + ',' + phi.name() + ')');
         return tcorr;
@@ -4081,11 +4120,12 @@ Foam::tmp<Foam::surfaceScalarField> Foam::cutCellGeometry::ddtCorr
         coeff00 = dimensionedScalar(dimless, ddtPhiCoeff);
     }
 
+    const surfaceScalarField K0(fvc::interpolate(rAU*alpha0));
     tmp<surfaceScalarField> tcorr
     (
-        rDeltaT
+        gainLimit(K0, c0 - c00)*rDeltaT
        *(
-            c0*coeff*fvc::interpolate(rAU*alpha0)*(phi0 - phiU0)
+            c0*coeff*K0*(phi0 - phiU0)
           - c00*coeff00*fvc::interpolate(rAU*alpha00)*(phi00 - phiU00)
         )
     );

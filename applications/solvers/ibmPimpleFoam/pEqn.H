@@ -24,7 +24,8 @@ if (pimple.ddtCorr())
         pimple.dict().getOrDefault<scalar>
         (
             "ddtPhiCoeff", backwardU ? 1 : -1
-        )
+        ),
+        pimple.dict().getOrDefault<bool>("ddtCorrGainLimit", false)
     );
 }
 

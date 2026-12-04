@@ -1186,13 +1186,21 @@ public:
             //  the given constant. Below 1 the Rhie-Chow part of the face
             //  flux, phi - flux(U), relaxes towards rAU times the pressure
             //  term, proportional to dt (a first-order error at any time
-            //  scheme); with 1 it is integrated in time by the scheme
+            //  scheme); with 1 it is integrated in time by the scheme.
+            //  limitGain: the face gain of the old deviation,
+            //  G = b0 interpolate(rAU alpha0)/dt (b0 the coefficient of the
+            //  new level), is limited to 1 by the factor min(1, 1/G). G > 1
+            //  where the momentum diagonal is below the time-derivative
+            //  diagonal (linear convection with unequal weights at the
+            //  inflow side of 2:1 faces): the deviation grows there at the
+            //  rate -a/V of that (negative) diagonal part (ddtcorr_stab)
             tmp<surfaceScalarField> ddtCorr
             (
                 const volScalarField& rAU,
                 const volVectorField& U,
                 const surfaceScalarField& phi,
-                const scalar ddtPhiCoeff = -1
+                const scalar ddtPhiCoeff = -1,
+                const bool limitGain = false
             ) const;
 
             //- One value of the flux on each coupled face: the two copies
