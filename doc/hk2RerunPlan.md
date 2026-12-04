@@ -50,17 +50,16 @@ earlier HoreKa 2 jobs); billing counts two CPU-h per core-hour.
 
 ## Open points before submitting
 
-- **V10 at D/h 64 "full"** wants 256 ranks (`v10.NP` x 2); a node has 192 cores and the suite has no
-  multi-node launch (plain `mpirun -np`). Options: oversubscribe on one node, or 192 ranks for that run.
-- **V10 and V14** are three quarters of the cost. Their transient runs do not use the steady solver, so
-  finding 43 does not move them; their steady parts (V14 3D-1Z, the V10 steady points) do.
+- **V10 and V14: full rerun** (user, 2026-12-04), so that every baseline comes from one commit,
+  although their transient runs (no relaxation) are not moved by finding 43. V10 at D/h 64 "full"
+  wants 256 ranks (`v10.NP` x 2) on a 192-core node; the suite has no multi-node launch (plain
+  `mpirun -np`), so that run is oversubscribed (about a third slower).
 - **Body-fitted references of stock OpenFOAM v2506** (V7, V15, V16 bf runs) do not depend on our
   code. They can be copied from the last runs into the new case roots and continued or re-evaluated
   with `--reuse` (V16 bf 705: 212 core-h; V15 bf 545: 8 h). Check first that their set-up is
   unchanged since those runs.
-- **Old jobs:** `v16` (141265, 72 cores) and `v15cap` (141394, 8 cores) were queued before the
-  downtime and started on 2026-12-04 at 17:23 with the old clones (535f80a). Their results will be
-  superseded.
+- **Old jobs cancelled** (user, 2026-12-04): `v16` (141265) and `v15cap` (141394), queued before
+  the downtime on the old clones (535f80a), started at 17:23 and were cancelled after 2 h 19 min.
 - **V18 body-fitted control:** the pressure solver on the snapped mesh needs 400-950 iterations at an
   initial residual of 8e-5, against 1e-7 for the immersed solver (open; wf only, 0.5 s per step after
   nNonOrthogonalCorrectors 0).
