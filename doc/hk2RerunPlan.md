@@ -54,10 +54,9 @@ earlier HoreKa 2 jobs); billing counts two CPU-h per core-hour.
   although their transient runs (no relaxation) are not moved by finding 43. V10 at D/h 64 "full"
   wants 256 ranks (`v10.NP` x 2) on a 192-core node; the suite has no multi-node launch (plain
   `mpirun -np`), so that run is oversubscribed (about a third slower).
-- **Body-fitted references of stock OpenFOAM v2506** (V7, V15, V16 bf runs) do not depend on our
-  code. They can be copied from the last runs into the new case roots and continued or re-evaluated
-  with `--reuse` (V16 bf 705: 212 core-h; V15 bf 545: 8 h). Check first that their set-up is
-  unchanged since those runs.
+- **Body-fitted references recomputed** (user, 2026-12-04): the stock OpenFOAM runs of V7, V15 and
+  V16 run again in the rerun (V16 bf 705: 212 core-h; V15 bf 545: about 8 h), so every number comes
+  from one run and one set-up; no copies of earlier runs.
 - **Old jobs cancelled** (user, 2026-12-04): `v16` (141265) and `v15cap` (141394), queued before
   the downtime on the old clones (535f80a), started at 17:23 and were cancelled after 2 h 19 min.
 - **V18 body-fitted control:** the pressure solver on the snapped mesh needs 400-950 iterations at an
