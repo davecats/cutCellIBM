@@ -124,7 +124,8 @@ def steady(d, mesh):
         assert gs in t, f
         f.write_text(t.replace(gs, '"(U|nuTilda)" { solver PBiCGStab; preconditioner { preconditioner '
                                    'linkedGroup; base DILU; } tolerance 1e-12; relTol 0.1; }'))
-    common.sh("./Allrun", d, "log.Allrun")   # Allrun changes to ${0%/*}: not "bash Allrun"
+    if not common.done(d, "log.reconstructPar"):   # Allrun writes its own logs: log.Allrun stays empty
+        common.sh("./Allrun", d, "log.Allrun")    # Allrun changes to ${0%/*}: not "bash Allrun"
     if not any(t.name != "0" for t in times(d)):
         raise common.RunError("no converged time in %s" % d)
 
@@ -262,7 +263,8 @@ decomposePar -force > log.decomposePar 2>&1 &&
 mpirun --oversubscribe -np %d simpleFoam -parallel > log.simpleFoam 2>&1 &&
 reconstructPar -latestTime > log.reconstructPar 2>&1
 """ % (np_, np_))
-    common.sh("./Allrun", d, "log.Allrun")
+    if not common.done(d, "log.reconstructPar"):
+        common.sh("./Allrun", d, "log.Allrun")
     if not any(t.name != "0" for t in times(d)):
         raise common.RunError("no converged time in %s" % d)
 
@@ -285,7 +287,9 @@ def bf_transient(src, d, model):
         fs.write_text(common.header("dictionary", "fvSolution") + """
 solvers
 {
-    p { solver GAMG; smoother GaussSeidel; tolerance 1e-8; relTol 0.01; }
+    // the immersed runs' p solver without the linked groups: GAMG with Gauss-Seidel as the
+    // solver stalls near 3e-6 on this mesh and takes the 1000-iteration cap in most final solves
+    p { solver PCG; preconditioner { preconditioner GAMG; smoother DICGaussSeidel; nCellsInCoarsestLevel 10; tolerance 0; relTol 0.01; } tolerance 1e-8; relTol 0.01; }
     pFinal { $p; relTol 0; }
     "(U|nuTilda)" { solver PBiCGStab; preconditioner DILU; tolerance 1e-10; relTol 0.01; }
     "(U|nuTilda)Final" { $U; relTol 0; }
