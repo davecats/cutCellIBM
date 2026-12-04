@@ -10,7 +10,16 @@ if (pimple.ddtCorr())
     // time-derivative diagonal (negative convective diagonal of linear
     // interpolation with unequal weights at 2:1 faces).
     #include "ddtCorrStab.H"
-    phiHbyA += MRF.zeroFilter(Kf*fvc::ddtCorr(U, phi, Uf));
+    if (pimple.dict().getOrDefault<bool>("ddtCorrEuler1", false))
+    {
+        // Euler form with the full old-flux correction (coefficient 1;
+        // OpenFOAM's Euler scheme does not read a ddtPhiCoeff)
+        phiHbyA += Kf*(phi.oldTime() - fvc::flux(U.oldTime()))/runTime.deltaT();
+    }
+    else
+    {
+        phiHbyA += MRF.zeroFilter(Kf*fvc::ddtCorr(U, phi, Uf));
+    }
 }
 
 
