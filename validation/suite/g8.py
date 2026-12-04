@@ -26,6 +26,16 @@ def decompose(d, n, method, split="1 %d 1"):
 
 def cylinder(ctx, n, method="scotch"):
     d = common.copy_case(common.TUTORIALS / "cylinderRe1", ctx.root / ("cylinderRe1_np%d" % n))
+    # U converged to 1e-11, not the tutorial's 1e-9: the runs have a slow SIMPLE mode (Uy decaying
+    # 0.7x per 100 iterations below ~1e-8) that some decompositions do not excite; stopped at 1e-9
+    # its remainder moves the drag by ~1e-8, the tolerance of this check (HoreKa 2, 33fd1a6 and
+    # 8c6cc10: 4 ranks stop after 837 / 1000 iterations, the others after 1565-1814; drag 1.6e-8).
+    # p to 1e-10: with links split over processor faces (5 slabs) its residual levels off at 2e-11
+    f = d / "system" / "fvSolution"
+    s, k = re.subn(r"(residualControl\s*\{\s*p\s+)1e-9;(\s*U\s+)1e-9;", r"\g<1>1e-10;\g<2>1e-11;", f.read_text())
+    assert k == 1, f
+    f.write_text(s)
+    common.set_keys(d / "system" / "controlDict", endTime=8000)
     common.sh("blockMesh", d, "log.blockMesh")
     # the solver builds the geometry itself; ibmSetGeometry only writes fields (its 0/Cf with
     # sliced patches cannot be decomposed)
