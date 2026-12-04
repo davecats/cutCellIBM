@@ -725,6 +725,29 @@ REPORT (0.016 U_b: Spalding vs the IBM wall law), stress balance ≤ 0.05 once R
   the wallDist normal (into the wall for meshWave, away from it for ibmLevelSet: our own normal
   grad y/|grad y|). G11 e) PASS: Cd3 0 = standard (≤ 2.3·10⁻¹⁶), f_P = stock OpenFOAM 3·10⁻¹⁴ away
   from the walls, immersed = body-fitted 1·10⁻¹¹, serial vs 4 ranks 2·10⁻¹⁰.
+- *V18 with ZDES2020* (a2c39f4–5e89b32, 2026-12-04; time means t 3–6 against SA on the same mesh).
+  Immersed: IDDES-ZDES2020 C_l −0.7 %, C_d −2.8 %; DDES-ZDES2020 the same; boundary-layer ν_t
+  +0.15 % (upper), −0.25 % (lower), wall shear −0.45 %/+0.1 %; LES mode at the start in 7 % of the
+  upper boundary layer (57 % with the standard shielding), 0 % of the lower one. The protection
+  holds: the boundary layer stays RANS and the forces stay those of SA.
+  Body-fitted control, stock OpenFOAM v2412 DDES with shielding ZDES2020 on the snapped mesh: SA
+  forces until t ≈ 1.5 (standard IDDES leaves them at t ≈ 0.3), then separation, C_d +252 % in the
+  mean (0.141 at t 6, still rising). Diagnosis (rerun to t 2 writing f_P every 0.25,
+  ~/runs/iddes/v18/diag_bfz): inside the boundary layer f_P = 0 everywhere; the failure starts at
+  the leading edge, where the snapped near-wall cells have their centres at y = 1.6·10⁻³ > C_DES Δ
+  = 1.3·10⁻³ in a thin (2–5 cells), weakly turbulent (ν̃/ν 20–60) SA boundary layer: f_P 0.5–0.6
+  in the first two cells at x 0.02–0.05 (r_d small; ν̃ not yet decreasing, so no second
+  shielding). The ν̃ lost there convects downstream (near-wall ν̃ at x 0.1: 0.98 → 0.39 of SA by
+  t 2 with f_P = 0 there), the boundary layer relaminarises from the leading edge and separates.
+  The freestream ν̃ stays 3ν. The immersed run keeps dTilda = y in all leading-edge cells at the
+  start (cut-cell centroids at 5·10⁻⁴–1.1·10⁻³; standard DDES: 0.22–0.6 y there) and ν̃ at
+  0.94–1.17 of SA at t 6. The two implementations agree to 3·10⁻¹⁴ away from the walls (G11 e2):
+  the body-fitted failure is the leading-edge region on the snapped wall-function mesh, the regime
+  Deck & Renard exclude (fully turbulent boundary layers only; transition regions in RANS, ZDES
+  mode 0).
+  Body-fitted settings: the three body-fitted transients (SA, IDDES, DDES-ZDES2020) rerun without
+  the non-orthogonal corrector and with a final pressure tolerance of 10⁻⁶ (0.5 s per step; the
+  first runs kept as *.nonorth1). Body-fitted IDDES: C_d +214 %, C_l −5.6 %.
 - *Body-fitted cost*: the stock pressure solver (GAMG/GaussSeidel) stalled at ~3·10⁻⁶ and took
   the 1000-iteration cap in 7632 of 12000 final solves (bf SA 11 h, bf IDDES 4.5 h on 8 ranks);
   PCG with a GAMG preconditioner reaches 10⁻⁸ but needs 400–950 iterations: its final solve starts
