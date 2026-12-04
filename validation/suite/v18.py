@@ -94,7 +94,7 @@ BF_MODELS = {"sa": "SpalartAllmaras", "iddes": "SpalartAllmarasIDDES"}
 REGIONS = """
 functions
 {
-    regions { type DESModelRegions; libs (fieldFunctionObjects); writeControl timeStep; writeInterval 1; }
+    DESModelRegions { type DESModelRegions; libs (fieldFunctionObjects); writeControl timeStep; writeInterval 1; }
 }
 """
 LES_CUT = 0.99                          # LES mode: dTilda < LES_CUT y
