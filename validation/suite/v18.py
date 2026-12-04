@@ -49,7 +49,20 @@ MESHES = {
     "wf": ([],                        2e-3,     1e-3,   1,     8),
     "wr": (["--levels", "5"],         6.25e-5,  2.5e-4, 3,     32),
 }
-MODELS = {"sa": "ibmSpalartAllmaras", "iddes": "ibmSpalartAllmarasIDDES", "ddes": "ibmSpalartAllmarasDDES"}
+MODELS = {"sa": "ibmSpalartAllmaras", "iddes": "ibmSpalartAllmarasIDDES", "ddes": "ibmSpalartAllmarasDDES",
+          "iddesz": "ibmSpalartAllmarasIDDES", "ddesz": "ibmSpalartAllmarasDDES"}
+# the enhanced shielding of Deck & Renard (shielding ZDES2020, ibmZDESShielding.H; user 2026-12-04)
+ZDES = ("iddesz", "ddesz")
+LABEL = {"sa": "SA", "iddes": "IDDES", "ddes": "DDES", "iddesz": "IDDES-ZDES2020", "ddesz": "DDES-ZDES2020"}
+
+
+def kind(model):
+    """the model without its shielding option: sa, iddes or ddes"""
+    return model[:-1] if model in ZDES else model
+
+
+def coeffs(model):
+    return " shielding ZDES2020;" if model in ZDES else ""
 # body-fitted control (user 2026-12-03): stock SA and IDDES on the immersed run's own Cartesian
 # background mesh (h = 2e-3) snapped to the same STL with snappyHexMesh (no layers): the same isotropic
 # cells with a body-fitted wall. If the shielding fails there too, the failure is the model's on such
@@ -90,7 +103,10 @@ meshQualityControls
 }
 mergeTolerance 1e-6;
 """
-BF_MODELS = {"sa": "SpalartAllmaras", "iddes": "SpalartAllmarasIDDES"}
+BF_MODELS = {"sa": "SpalartAllmaras", "iddes": "SpalartAllmarasIDDES", "ddesz": "SpalartAllmarasDDES"}
+# stock OpenFOAM v2412 has the enhanced shielding for DDES only (shielding ZDES2020); 16 ranks for
+# it: the pressure solve on the snapped mesh costs 2.6 s per step on 8 (bf_sa 11 h, bf_iddes 4.5 h)
+BF_NP = {"ddesz": 16}
 REGIONS = """
 functions
 {
@@ -181,11 +197,12 @@ relaxationFactors { equations { ".*" 1; } }
     else:
         # IDDES with its filter width (hmax maxDeltaxyz); DDES with Spalart's max(dx, dy, dz)
         delta = ("delta IDDESDelta;\n    IDDESDeltaCoeffs { hmax maxDeltaxyz; maxDeltaxyzCoeffs { } }"
-                 if model == "iddes" else "delta maxDeltaxyz;\n    maxDeltaxyzCoeffs { }")
+                 if kind(model) == "iddes" else "delta maxDeltaxyz;\n    maxDeltaxyzCoeffs { }")
         (d / "constant" / "turbulenceProperties").write_text(
             common.header("dictionary", "turbulenceProperties")
             + "simulationType LES;\nLES\n{\n    LESModel %s;\n    turbulence on;\n    printCoeffs on;\n    %s\n"
-              "    %sCoeffs { writeLengthScale true; }\n}\n" % (MODELS[model], delta, MODELS[model]))
+              "    %sCoeffs { writeLengthScale true;%s }\n}\n" % (MODELS[model], delta, MODELS[model],
+                                                                coeffs(model)))
     cd = d / "system" / "controlDict"
     common.set_keys(cd, application="ibmPimpleFoam", startTime=0, deltaT=dt, endTime=T_END,
                     writeControl="runTime", writeInterval=1.0, purgeWrite=2, writePrecision=12,
@@ -273,10 +290,12 @@ reconstructPar -latestTime > log.reconstructPar 2>&1
 def bf_transient(src, d, model):
     """the converged body-fitted SA state as the start of a stock pimpleFoam run (SA or IDDES)"""
     _, dz, dt, np_ = BF
+    np_ = BF_NP.get(model, np_)
     if not (d / "system").exists():
         d.mkdir(parents=True, exist_ok=True)
         for name in ("constant", "system", "0"):
             shutil.copytree(src / name, d / name)
+        common.set_keys(d / "system" / "decomposeParDict", numberOfSubdomains=np_)
         last = times(src)[-1]
         for f in ("U", "p", "nuTilda", "nut"):
             shutil.copy2(last / f, d / "0" / f)
@@ -308,9 +327,10 @@ relaxationFactors { equations { ".*" 1; } }
         if model == "sa":
             body = "simulationType RAS;\nRAS { RASModel SpalartAllmaras; turbulence on; printCoeffs on; }\n"
         else:
+            delta = ("delta IDDESDelta;\n    IDDESDeltaCoeffs { hmax maxDeltaxyz; maxDeltaxyzCoeffs { } }"
+                     if kind(model) == "iddes" else "delta maxDeltaxyz;\n    maxDeltaxyzCoeffs { }")
             body = ("simulationType LES;\nLES\n{\n    LESModel %s;\n    turbulence on;\n    printCoeffs on;\n"
-                    "    delta IDDESDelta;\n    IDDESDeltaCoeffs { hmax maxDeltaxyz; maxDeltaxyzCoeffs { } }\n}\n"
-                    % BF_MODELS[model])
+                    "    %s\n    %sCoeffs {%s }\n}\n" % (BF_MODELS[model], delta, BF_MODELS[model], coeffs(model)))
         (d / "constant" / "turbulenceProperties").write_text(common.header("dictionary", "turbulenceProperties") + body)
         cd = d / "system" / "controlDict"
         common.set_keys(cd, application="pimpleFoam", startTime=0, deltaT=dt, endTime=T_END,
@@ -396,8 +416,10 @@ def evaluate_bf(root):
         w = t >= T_AVG
         o[model] = {"Cl": float(cl[w].mean()), "Cd": float(cd[w].mean()),
                     "Cl_ptp": float(np.ptp(cl[w])), "Cd_ptp": float(np.ptp(cd[w])), "t_end": float(t[-1])}
-    ds = root / "bf_iddes_start"
-    if "iddes" in o and ds.exists():
+    for model in [m for m in BF_MODELS if m != "sa"]:
+        ds = root / ("bf_%s_start" % model)
+        if model not in o or not ds.exists():
+            continue
         common.sh("postProcess -func 'writeCellCentres' -time 0", ds, "log.C")
         C = np.asarray(read_field(ds / "0" / "C")[0])[:, :2]
         y = wall_distance(C)
@@ -406,7 +428,7 @@ def evaluate_bf(root):
         bl0 = (C[:, 0] > 0) & (C[:, 0] < 1) & (y < BL_Y) & (nut0 > BL_NUT*NU)
         for side, s in (("upper", C[:, 1] > 0), ("lower", C[:, 1] < 0)):
             b0 = bl0 & s
-            o["iddes"]["region_start_" + side] = float(np.average(reg[b0], weights=nut0[b0]))
+            o[model]["region_start_" + side] = float(np.average(reg[b0], weights=nut0[b0]))
         onset = {}
         up = (C[:, 1] > 0) & (y < BL_Y)
         for x0 in STATIONS:
@@ -415,7 +437,7 @@ def evaluate_bf(root):
             delta = y[col & (nut0 > BL_NUT*NU)].max()
             l = y[col & reg & (y < delta)]
             onset["%g" % x0] = float(l.min()/delta) if len(l) else 1.0
-        o["iddes"]["les_onset"] = onset
+        o[model]["les_onset"] = onset
     return o
 
 
@@ -449,7 +471,7 @@ def evaluate(ctx, res, keys):
             bl = full & (C[:, 0] > 0) & (C[:, 0] < 1) & (y < BL_Y) & (sa["nutMean"] > BL_NUT*NU)
             o["bl_cells"] = int(bl0.sum())
             xs = np.unique(np.round(C[(C[:, 0] > 0) & (C[:, 0] < 1), 0], 7))
-            for model in ("iddes", "ddes"):
+            for model in [m for m in MODELS if m != "sa"]:
                 if model not in F:
                     continue
                 m = F[model]
@@ -487,20 +509,22 @@ def evaluate(ctx, res, keys):
         if "sa" in o:
             res.report("bf SA transient vs steady: C_l - 1", o["sa"]["Cl"]/st["Cl"] - 1,
                        note="C_d %+.3g %%; peak-to-peak C_l %.2g" % (100*(o["sa"]["Cd"]/st["Cd"] - 1), o["sa"]["Cl_ptp"]))
-        if "iddes" in o and "sa" in o:
-            m = o["iddes"]
-            res.report("bf IDDES vs SA: C_l - 1", m["Cl"]/o["sa"]["Cl"] - 1,
+        for model in [k for k in BF_MODELS if k != "sa" and k in o and "sa" in o]:
+            m = o[model]
+            res.report("bf %s vs SA: C_l - 1" % LABEL[model], m["Cl"]/o["sa"]["Cl"] - 1,
                        note="stock models, snapped Cartesian mesh; peak-to-peak %.2g (SA %.2g)"
                        % (m["Cl_ptp"], o["sa"]["Cl_ptp"]))
-            res.report("bf IDDES vs SA: C_d - 1", m["Cd"]/o["sa"]["Cd"] - 1,
+            res.report("bf %s vs SA: C_d - 1" % LABEL[model], m["Cd"]/o["sa"]["Cd"] - 1,
                        note="peak-to-peak %.2g (SA %.2g)" % (m["Cd_ptp"], o["sa"]["Cd_ptp"]))
+            if "region_start_upper" not in m:
+                continue
             for side in ("upper", "lower"):
-                res.report("bf IDDES: LES-region share of the boundary layer at the start, %s" % side,
+                res.report("bf %s: LES-region share of the boundary layer at the start, %s" % (LABEL[model], side),
                            m["region_start_" + side], note="DESModelRegions (dTilda < y), nut-weighted, "
                            "cells with nut_SA > %g nu; immersed (wf): %s" % (BL_NUT, ", ".join(
-                               "%s %.3g" % (k.upper(), out.get("wf", {}).get(k, {}).get("region_start_" + side, float("nan")))
-                               for k in ("iddes", "ddes"))))
-            res.report("bf IDDES: LES onset in the upper layer at the start / its thickness",
+                               "%s %.3g" % (LABEL[k], out.get("wf", {}).get(k, {}).get("region_start_" + side, float("nan")))
+                               for k in dict.fromkeys((model, kind(model))))))
+            res.report("bf %s: LES onset in the upper layer at the start / its thickness" % LABEL[model],
                        min(m["les_onset"].values()), note="DESModelRegions at x = %s: %s" % (
                            ", ".join(m["les_onset"]), ", ".join("%.2f" % v for v in m["les_onset"].values())))
         res.data["cases"]["bf"] = o
@@ -514,25 +538,25 @@ def evaluate(ctx, res, keys):
         if "sa" in o:
             res.report("%s SA transient vs steady: C_l - 1" % mesh, o["sa"]["Cl"]/st["Cl"] - 1,
                        note="C_d %+.3g %%" % (100*(o["sa"]["Cd"]/st["Cd"] - 1)))
-        for model in ("iddes", "ddes"):
+        for model in [m for m in MODELS if m != "sa"]:
             if model not in o or "sa" not in o:
                 continue
             m, sa = o[model], o["sa"]
-            res.report("%s %s vs SA: C_l - 1" % (mesh, model.upper()), m["Cl"]/sa["Cl"] - 1,
+            res.report("%s %s vs SA: C_l - 1" % (mesh, LABEL[model]), m["Cl"]/sa["Cl"] - 1,
                        note="mean over t %g-%g; peak-to-peak %.2g (SA %.2g)" % (T_AVG, T_END, m["Cl_ptp"], sa["Cl_ptp"]))
-            res.report("%s %s vs SA: C_d - 1" % (mesh, model.upper()), m["Cd"]/sa["Cd"] - 1,
+            res.report("%s %s vs SA: C_d - 1" % (mesh, LABEL[model]), m["Cd"]/sa["Cd"] - 1,
                        note="peak-to-peak %.2g (SA %.2g)" % (m["Cd_ptp"], sa["Cd_ptp"]))
             if "les_start_upper" in m:
                 for side in ("upper", "lower"):
-                    res.report("%s %s: LES-mode share of the boundary layer at the start, %s" % (mesh, model.upper(), side),
+                    res.report("%s %s: LES-mode share of the boundary layer at the start, %s" % (mesh, LABEL[model], side),
                                m["les_start_" + side],
                                note="one step from the SA state, nut-weighted, cells with nut_SA > %g nu; time mean %.3g"
                                % (BL_NUT, m["les_mean_" + side]))
-                    res.report("%s %s: boundary-layer eddy viscosity / SA - 1, %s" % (mesh, model.upper(), side),
+                    res.report("%s %s: boundary-layer eddy viscosity / SA - 1, %s" % (mesh, LABEL[model], side),
                                m["nut_ratio_" + side] - 1, note="time means, cell-volume weighted")
-                    res.report("%s %s: wall shear / SA - 1, %s" % (mesh, model.upper(), side),
+                    res.report("%s %s: wall shear / SA - 1, %s" % (mesh, LABEL[model], side),
                                m["tau_ratio_" + side] - 1, note="time means summed over the wall cells, 0.05 < x < 0.95")
-                res.report("%s %s: LES onset in the upper layer at the start / its thickness" % (mesh, model.upper()),
+                res.report("%s %s: LES onset in the upper layer at the start / its thickness" % (mesh, LABEL[model]),
                            min(m["les_onset"].values()),
                            note="lowest y in LES mode over the layer thickness (nut_SA > %g nu) at x = %s: %s"
                            % (BL_NUT, ", ".join(m["les_onset"]),
@@ -555,5 +579,7 @@ def run(ctx, res):
     bf_steady(ctx.root / "bf_steady", ctx.root / "wf_steady")
     common.pmap(lambda m: bf_transient(ctx.root / "bf_steady", ctx.root / ("bf_" + m), m), list(BF_MODELS),
                 max(1, ctx.jobs // BF[3]))
-    start(ctx.root / "bf_iddes", ctx.root / "bf_iddes_start", BF[3], regions=True)
+    for m in BF_MODELS:
+        if m != "sa":
+            start(ctx.root / ("bf_" + m), ctx.root / ("bf_%s_start" % m), BF_NP.get(m, BF[3]), regions=True)
     evaluate(ctx, res, keys)
