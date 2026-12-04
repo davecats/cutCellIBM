@@ -475,6 +475,17 @@ momentumSource
   `hPlusResolved` (1), 1 above `hPlusModelled` (10), sampled `wallSampleDistance` (1.5) cells from
   the wall (`ibmProperties`). With moving bodies the wall distance follows the geometry (gate G10).
   Set-ups: `tutorials/turbulence/{channelSA,naca0012}/makeCase.py`.
+* Hybrid RANS-LES (OpenFOAM v2112 and later; branch `feature_sa_iddes`): `LESModel
+  ibmSpalartAllmarasIDDES` (`delta IDDESDelta; IDDESDeltaCoeffs { hmax maxDeltaxyz; }`) or
+  `ibmSpalartAllmarasDDES` (`delta maxDeltaxyz`), OpenFOAM's models with the nuTilda equation of
+  `ibmSpalartAllmaras` (gate G11). The standard shielding (`shielding standard`, the default,
+  identical to OpenFOAM) lets the LES branch into attached boundary layers on fine, isotropic
+  cells (V18: NACA 0012 at α 10° separates, body-fitted stock OpenFOAM alike). Recommended for
+  hybrid runs: `<model>Coeffs { shielding ZDES2020; }`, the enhanced protection of Deck & Renard
+  (2020) (V18: the boundary layer stays RANS, forces those of SA). Their shielding assumes fully
+  turbulent boundary layers: watch thin, weakly turbulent regions near leading edges and
+  stagnation points (`writeLengthScale true` writes dTilda; dTilda < y is LES; the
+  `turbulenceFields` function object writes the shielding function as `fd`).
 * Δt for moving bodies is a physical time step, not a relaxation parameter: keep
   `Δt |u_b|` below the smallest wet cell thickness `2 d_wall` (the log reports violations).
 
@@ -742,8 +753,9 @@ bodies are unaffected (the moving-body tutorials reproduce their results to the 
 
 ## 9. Limitations and possible improvements
 
-* Turbulence: SA only (`ibmSpalartAllmaras`); IDDES is planned (`doc/iddesPlan.md`). Other
-  OpenFOAM models ignore the immersed walls.
+* Turbulence: SA (`ibmSpalartAllmaras`) and its hybrid models (`ibmSpalartAllmarasDDES`,
+  `ibmSpalartAllmarasIDDES`, branch `feature_sa_iddes`, `doc/iddesPlan.md` §14). Other OpenFOAM
+  models ignore the immersed walls.
 * Implicit Euler is first order in time; backward (BDF2, with `ddtCorr`) is second order for
   moving bodies (oscillating cylinder 2.05 → 1.53 at the linking floor; V6G Re 128 observed 2.9,
   pre-asymptotic).
