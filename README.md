@@ -443,7 +443,11 @@ momentumSource
   state with Δt ≈ 1 (the `cylinderRe1_pimple` and scalar tutorials) do not need it.
   `ddtCorr yes` (the OpenFOAM default) keeps the Rhie-Chow coupling independent of Δt; switch it off only to compare with the notebooks.
   No under-relaxation of `U` in PIMPLE; `relaxationFactors { equations { U 0.9; } fields
-  { p 1; } }` for SIMPLE.
+  { p 1; } }` for SIMPLE. The converged `ibmSimpleFoam` solution does not depend on the
+  relaxation factor of `U` (relaxation-independent Rhie–Chow flux, Majumdar 1988, with the
+  merged equations of linked cells relaxed as a whole). OpenFOAM's `simpleFoam` does not have
+  this: its steady solution depends on α_U through rAU = α_U/A in the Rhie–Chow flux (NACA 0012
+  at 10°, SA, snapped body-fitted mesh: pressure drag ±6 %, C_l ±1.2 % for α_U 0.5–0.9).
 * Linear solvers with linked cells (`mergeAlpha` > 0, the default). The pressure needs an
   incomplete-Cholesky preconditioner or smoother (`PCG` with `DIC`, or with `GAMG` and the
   `DICGaussSeidel` smoother); GAMG with Gauss-Seidel stalls on the linked pairs. The same

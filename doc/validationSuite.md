@@ -1357,6 +1357,25 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
    oscillating, 1.144e-6 → 1.162e-6 translating) left their 1e-5 relative regression tolerance;
    bisected (`~/runs/v3bisect`) to 13e83a8, not 500624f/1deeb0d. The notebook checks pass;
    re-accepted (user, 95e0c0b).
+43. **Steady solutions depended on the momentum relaxation** (2026-12-04; finding 19 left it
+   documented on 2026-11-17): at a converged SIMPLE(C) state the Rhie–Chow coefficient is
+   rAU = α_U/A, in OpenFOAM's simpleFoam as in ibmSimpleFoam. V18 wall-function mesh (NACA 0012,
+   10°, SA): pressure drag 0.01095 / 0.01219 / 0.01349 / 0.01415 at α_U 0.5 / 0.7 / 0.9 / 1,
+   C_l 1.0285 / 1.0200 / 1.0113 / 1.0069; stock simpleFoam on the snapped body-fitted mesh
+   ±6 % / ±1.2 % (0.5–0.9): OpenFOAM's interpolation, not the IBM. Plain SIMPLE has the same
+   converged state as SIMPLEC; α_U = 1 converges slowly here (U residual 8e-6 after 6000
+   iterations) and ends in limit cycles on the wall-resolved NACA. This was the gap between the
+   transient and the steady SA in V18 (the transient is Δt-independent and drifts to the α_U = 1
+   state). Fix in ibmSimpleFoam: (1 − α_U)(φ − flux(U)) of the start of the iteration added to
+   the predicted flux (Majumdar 1988), and the link-face coefficients of merged groups relaxed
+   with the rest of their merged diagonal (otherwise rAU of a group is not α_U times an
+   α_U-independent coefficient: G9 residue 3.6e-3). G9 Hiemenz N 20 f 0.1, max |ΔU|/max |U| for
+   α_U 0.9 against 0.5: 2.6e-2 before, 2.6e-8 after (no links: 8e-9; Homann 3.4e-8); V18 pressure
+   drag 0.014134 / 0.014142 / 0.014150 at 0.5 / 0.7 / 0.9 (C_l 1.00701 / 1.00695 / 1.00690),
+   equal to α_U 1. Unchanged at α_U = 1 and in the transient solvers (no relaxation of U).
+   New G9 check (α_U 0.5 against 0.9, ≤ 1e-6). Every steady result with α_U < 1 changes: the
+   baselines are re-accepted with the HoreKa 2 rerun. Body-fitted references with stock
+   simpleFoam (V4, V15, V16, NACA, channelSA, V18) keep the dependence (open).
 
 ### Decisions (2026-11-07)
 

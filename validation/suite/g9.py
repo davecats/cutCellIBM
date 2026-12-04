@@ -24,6 +24,7 @@ ID, KIND, TIER = "G9", "gate", 0
 TITLE = "stagnation flow onto a plane wall (Hiemenz 2-D, Homann 3-D), exact"
 STRESSES, RELIES = ["K7", "K3", "K5", "K6"], ["G1", "G2"]
 REGRESSION = (0.01,)
+TOL_RELAX = 1e-6      # residualControl 1e-10; before the fix 2.6e-2
 
 A, NU = 1.0, 0.01
 CYL = common.TUTORIALS / "cylinderRe1"
@@ -56,7 +57,7 @@ def config(kind, tan, f, N, bf=False):
     return lo, hi, n, origin, nrm, ax
 
 
-def write_case(d, kind, tan, f, N, bf, ma, conv):
+def write_case(d, kind, tan, f, N, bf, ma, conv, relax=0.9):
     lo, hi, n, origin, nrm, ax = config(kind, tan, f, N, bf)
     sides = ["xmin", "xmax", "ymin", "ymax"] + ([] if kind == "hiemenz" else ["zmin", "zmax"])
     bottom = ["ymin", "zmin"][ax - 1]
@@ -85,8 +86,8 @@ SIMPLE
     pRefPoint %s; pRefValue %r;
     residualControl { p 1e-10; U 1e-10; }
 }
-relaxationFactors { equations { U 0.9; } fields { p 1.0; } }
-""" % (common.foam_value(ref), float(pref[0])))
+relaxationFactors { equations { U %r; } fields { p 1.0; } }
+""" % (common.foam_value(ref), float(pref[0]), relax))
     geometry.control_dict(d, "ibmSimpleFoam", endTime=20000, deltaT=1, writeInterval=20000)
     return origin, nrm
 
@@ -221,10 +222,11 @@ def wall_force_exact(kind, lo, hi, origin, nrm):
     return Fp, Fv
 
 
-def one(ctx, kind, tan, f, N, bf=False, ma=0.5, conv=True):
+def one(ctx, kind, tan, f, N, bf=False, ma=0.5, conv=True, relax=0.9):
     name = "%s_t%s_f%g_N%d%s_ma%g_c%d" % (kind, {0: "0", 1/3: "1-3", 1: "1"}[tan], f, N, "_bf" if bf else "", ma, conv)
+    name += "" if relax == 0.9 else "_aU%g" % relax
     d = ctx.root / name
-    origin, nrm = write_case(d, kind, tan, f, N, bf, ma, conv)
+    origin, nrm = write_case(d, kind, tan, f, N, bf, ma, conv, relax)
     common.sh("blockMesh", d, "log.blockMesh")
     (d / "0").mkdir(exist_ok=True)
     common.sh("postProcess -func writeCellCentres -time 0", d, "log.postProcess")
@@ -262,7 +264,7 @@ def one(ctx, kind, tan, f, N, bf=False, ma=0.5, conv=True):
         w = a[m]/a[m].sum()
         return (float(np.sqrt(np.sum(w*eu[m]**2))), float(eu[m].max()),
                 float(np.sqrt(np.sum(w*ep[m]**2))), float(np.abs(ep[m]).max()))
-    row = {"name": name, "kind": kind, "tan": tan, "f": f, "N": N, "bf": bf, "ma": ma, "conv": conv,
+    row = {"name": name, "kind": kind, "tan": tan, "f": f, "N": N, "bf": bf, "ma": ma, "conv": conv, "relax": relax,
            "converged": "SIMPLE solution converged" in log}
     row.update(zip(("uL2", "uLinf", "pL2", "pLinf"), norms(fl)))
     row.update(zip(("uL2i", "uLinfi", "pL2i", "pLinfi"), norms(inner)))
@@ -293,10 +295,24 @@ def run(ctx, res):
     jobs += [("hiemenz", 0, 0.5, N, True) for N in N2]
     jobs += [("hiemenz", 0, 0.1, N, False, ma, c) for N in N2 for ma, c in ((0, True), (0.5, False), (0, False))]
     jobs += [("homann", t, 0.5, N) for t in (0, 1/3) for N in N3]
+    # the same case at alpha_U 0.5 (relaxation-independent Rhie-Chow, ibmSimpleFoam UEqn.H)
+    jobs += [("hiemenz", 0, 0.1, N2[0], False, 0.5, True, 0.5)]
     rows = common.pmap(lambda j: one(ctx, *j), jobs, ctx.jobs)
+    relaxed = [r for r in rows if r["relax"] != 0.9]
+    rows = [r for r in rows if r["relax"] == 0.9]
     res.data["rows"] = rows
     res.data["metrics"] = {r["name"] + "_" + k: r[k] for r in rows for k in ("uL2", "pL2i", "eFv") if k in r}
     res.le("all runs converged (SIMPLE residualControl)", sum(not r["converged"] for r in rows), 0)
+    for r in relaxed:
+        ref = ctx.root / r["name"].rsplit("_aU", 1)[0]
+        U9, _ = read_field(os.path.join(ref, latest_time(str(ref)), "U"))
+        d = ctx.root / r["name"]
+        U5, _ = read_field(os.path.join(d, latest_time(str(d)), "U"))
+        dU = float(np.abs(U5 - U9).max()/np.abs(U9).max())
+        res.data["relax_dU"] = dU          # not a regression metric: solver noise
+        res.le("steady solution independent of the momentum relaxation: max |U(alpha_U 0.5) - U(0.9)| / max |U|, "
+               "hiemenz f %g N %d" % (r["f"], r["N"]), dU, TOL_RELAX,
+               "converged: %s; 2.6e-2 before the relaxation-independent Rhie-Chow (2026-11-17)" % r["converged"])
     groups = sorted({(r["kind"], r["tan"], r["f"], r["bf"], r["ma"], r["conv"]) for r in rows},
                     key=lambda g: (g[0], g[3], g[1], g[2], -g[4], -g[5]))
     for g in groups:

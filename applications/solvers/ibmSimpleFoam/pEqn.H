@@ -6,9 +6,30 @@
     fv::ibmMeanVelocityForce::addCorrectorSources(fvOptions, tH.ref());
     ibm.mergeA(UEqn, tA.ref());
     ibm.mergeH(UEqn, tH.ref());
+    if (tU0.valid())
+    {
+        // The merged diagonal sums the relaxed diagonals of the group cells
+        // and the unrelaxed coefficients of the link faces between them, so
+        // rAU of a group is not alpha_U times an alpha_U-independent
+        // coefficient and the relaxation-independent flux (UEqn.H) would
+        // leave the groups alpha_U-dependent. Relaxing the link-face
+        // coefficients as well (with U of the start of the iteration in H,
+        // which keeps A and H an exact split and vanishes at convergence)
+        // relaxes the merged equation as a whole.
+        volScalarField dA(0*tA());
+        ibm.mergeA(UEqn, dA);
+        dA *= 1/alphaU - 1;
+        tA.ref() += dA;
+        tH.ref() += dA*tU0();
+    }
     volScalarField rAU(1.0/tA);
     volVectorField HbyA(constrainHbyA(rAU*tH, U, p));
     surfaceScalarField phiHbyA("phiHbyA", ibm.flux(HbyA));
+    if (alphaU < 1)
+    {
+        // Relaxation-independent Rhie-Chow (UEqn.H)
+        phiHbyA += tphiRelax;
+    }
     adjustPhi(phiHbyA, U, p);
 
     tmp<volScalarField> rAtU(rAU);
