@@ -952,7 +952,11 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
   solve on the wall-resolved h30 and h90 meshes, 2 % on the 137 mesh; V16 0.3–2.6 %. The NACA
   tutorial uses PBiCGStab with linkedGroup/DILU since then: converged SA at α 10°, h 8·10⁻³,
   C_l 0.731116 and C_d 0.0429685 as with Gauss-Seidel (differences 2·10⁻⁶ and 2·10⁻⁷ relative),
-  2079 instead of 2286 iterations, 56 s instead of 296 s on 4 ranks. A linked group
+  2079 instead of 2286 iterations, 56 s instead of 296 s on 4 ranks. V15 and V16 (immersed)
+  likewise since 2026-12-04 (user): V15 h90 viscous drag equal to 8·10⁻⁹, fields to 4·10⁻⁸, 38 s
+  instead of 386 s; the IBM times of the cost chapter before that include the stalled sweeps.
+  Stock simpleFoam body-fitted references on the smooth V15/V16 grids depend little on α_U
+  (finding 43: wall shear integral ≤ 1.4·10⁻⁵, locally ≤ 3·10⁻⁴ for α_U 0.5–0.9). A linked group
   split over processors slows every solver (V5 D/h 80, 12 split groups: 46 instead of 6.5
   iterations per solve), so decomposed static cases (V5, V12, NACA) keep each group on one
   processor: `ibmSetGeometry -linkZone` and `preserveFaceZones` in decomposeParDict. All
@@ -1375,7 +1379,9 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
    equal to α_U 1. Unchanged at α_U = 1 and in the transient solvers (no relaxation of U).
    New G9 check (α_U 0.5 against 0.9, ≤ 1e-6). Every steady result with α_U < 1 changes: the
    baselines are re-accepted with the HoreKa 2 rerun. Body-fitted references with stock
-   simpleFoam (V4, V15, V16, NACA, channelSA, V18) keep the dependence (open).
+   simpleFoam keep the dependence, small on smooth grids (V15 plate 137 and h30, V16 bump h67:
+   wall shear integral ≤ 1.4·10⁻⁵, locally ≤ 3·10⁻⁴ for α_U 0.5–0.9), large on the snapped
+   V18 control mesh (whose steady run is only the start of its transients).
 
 ### Decisions (2026-11-07)
 

@@ -200,16 +200,20 @@ functions { wss { type wallShearStress; libs (fieldFunctionObjects); patches (pl
 def fv_solution(d, ibm):
     """immersed: CG preconditioned by GAMG with the incomplete-Cholesky smoother for the pressure,
     which resolves the stiff two-cell systems of linked cells (a point Gauss-Seidel smoother
-    cannot: plain GAMG stalls) and is as fast without links; U and nuTilda need no special solver
-    (linkCells redistributes their group residuals). linkedGroup: the same for linked groups
-    split over processors (README section 4); relTol 0.01 in the GAMG dictionary is the
-    tolerance of its coarsest level (to round-off costs 40 % of the run time, same iterations).
-    Body-fitted: the standard solvers."""
+    cannot: plain GAMG stalls) and is as fast without links. U and nuTilda: PBiCGStab with DILU;
+    the smoothSolver with the point Gauss-Seidel smoother stalls on the linked pairs as well
+    (2026-12-04: every nuTilda solve of the wall-resolved h30 and h90 runs at the 1000-sweep limit,
+    0.3-2.6 % in V16). linkedGroup: the preconditioner for linked groups split over processors
+    (README section 4); relTol 0.01 in the GAMG dictionary is the tolerance of its coarsest level
+    (to round-off costs 40 % of the run time, same iterations). Body-fitted: the standard solvers."""
     solvers = ('    p { solver PCG; preconditioner { preconditioner linkedGroup; base { preconditioner GAMG; '
                'smoother DICGaussSeidel; nCellsInCoarsestLevel 10; tolerance 0; relTol 0.01; } } '
                'tolerance 1e-10; relTol 0.05; }\n'
                if ibm else
                '    p { solver GAMG; smoother GaussSeidel; tolerance 1e-10; relTol 0.05; }\n') + (
+               '    "(U|nuTilda)" { solver PBiCGStab; preconditioner { preconditioner linkedGroup; base DILU; } '
+               'tolerance 1e-12; relTol 0.1; }\n'
+               if ibm else
                '    "(U|nuTilda)" { solver smoothSolver; smoother GaussSeidel; nSweeps 2; tolerance 1e-12; relTol 0.1; }\n')
     write_dict(d / "system" / "fvSolution", "dictionary", "fvSolution", """
 solvers
