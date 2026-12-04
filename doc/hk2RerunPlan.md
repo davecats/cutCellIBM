@@ -78,3 +78,22 @@ cylinder runs, fixed in 4b60fef (rerun: job 142114). Jobs: t1 142115, V5 142116,
 V13 142118, V7 142119, V15 142120, V16 142121, V11 142125, V17 142127, V6 142130, V6G 142131,
 V10 142132, V14 142133, V18 142134. Results: `suite_hk2/4b60fef/<ID>` (G1-G7, G9-G11 in
 `suite_hk2/33fd1a6`; the code of the cases is the same, 4b60fef only changes g8.py and docs).
+
+## Second round (2026-12-04 night): finding 45, clone at 8c37f28
+
+First results of the round above: G8 PASS (142114); V13 PASS; V11 FAIL only its regression
+(finding 43: C_D -0.1 to -1.5 %, towards the references; new baseline with the user); V17 wall-function
+shear-stress balance 0.12 (stock bf) and 0.078 (immersed) against 0.05, the two channel halves differ
+by up to 0.10 u_tau^2 (statistics; gate to be settled with the user); V12 all seven runs and V10
+Re 300 blew up at t 17-24: finding 45 (`ddtPhiCoeff` 1 with backward unstable at refinement-box
+corners, stock pimpleFoam as well). Fix 8c37f28: `ddtPhiCoeff` -1 by default (user). V18 final
+pressure tolerance 1e-7 (0b21393, user): the 1e-8 run (142134) was cancelled, its transients moved
+to `V18/stopped_pFinal1e-8`.
+
+Resubmitted from the new clone `$PROJECT/cutCellIBM_sa2` (job dir `$PROJECT/ibmjobs_sa2`; the old
+clone still serves V6, V6G, V7, V15, V16, V10): build 142439; gates 142440 (all G1-G11); V5 142441,
+V12 142442, V14 142443, V17 142444 in full; V18 142445 (`--reuse 33fd1a6/V18`, steady start kept);
+V10 142446 after 142132 (`--reuse 33fd1a6/V10`: the finished steady runs, ibmSimpleFoam code
+unchanged; the crashed Re 300 runs moved to `V10/crashed_ddtPhiCoeff1`). V5 (142116) and V14 (142133)
+of the first round were cancelled. Cases without backward + ddtCorr (V1-V4, V6, V6G, V7, V11, V13,
+V15, V16) keep their 33fd1a6 results, which 8c37f28 cannot change (user: affected cases only).
