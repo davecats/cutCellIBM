@@ -483,14 +483,14 @@ def evaluate(ctx, res, keys):
         o = out.pop("bf")
         st = o["steady"]
         res.report("bf SA steady: C_l vs TMR body-fitted - 1", st["Cl"]/BF_REF["Cl"] - 1,
-                   note="isotropic C-mesh 2e-3, Spalding: C_l %.4f, C_d %.5f" % (st["Cl"], st["Cd"]))
+                   note="snapped Cartesian mesh h = 2e-3 (the immersed background), Spalding: C_l %.4f, C_d %.5f" % (st["Cl"], st["Cd"]))
         if "sa" in o:
             res.report("bf SA transient vs steady: C_l - 1", o["sa"]["Cl"]/st["Cl"] - 1,
                        note="C_d %+.3g %%; peak-to-peak C_l %.2g" % (100*(o["sa"]["Cd"]/st["Cd"] - 1), o["sa"]["Cl_ptp"]))
         if "iddes" in o and "sa" in o:
             m = o["iddes"]
             res.report("bf IDDES vs SA: C_l - 1", m["Cl"]/o["sa"]["Cl"] - 1,
-                       note="stock models, isotropic body-fitted C-mesh; peak-to-peak %.2g (SA %.2g)"
+                       note="stock models, snapped Cartesian mesh; peak-to-peak %.2g (SA %.2g)"
                        % (m["Cl_ptp"], o["sa"]["Cl_ptp"]))
             res.report("bf IDDES vs SA: C_d - 1", m["Cd"]/o["sa"]["Cd"] - 1,
                        note="peak-to-peak %.2g (SA %.2g)" % (m["Cd_ptp"], o["sa"]["Cd_ptp"]))
@@ -505,6 +505,8 @@ def evaluate(ctx, res, keys):
                            ", ".join(m["les_onset"]), ", ".join("%.2f" % v for v in m["les_onset"].values())))
         res.data["cases"]["bf"] = o
     for mesh, o in out.items():
+        if mesh == "bf":   # reported above (res.data["cases"] is out)
+            continue
         st = o["steady"]
         res.report("%s SA steady: C_l vs body-fitted - 1" % mesh, st["Cl"]/BF_REF["Cl"] - 1,
                    note="C_l %.4f, C_d %.5f (body-fitted %.4f, %.5f); context, V8" % (
