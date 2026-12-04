@@ -131,7 +131,7 @@ def table(out, r, name=None, keep=lambda c: True, notes=True):
 def current(commit, other, status):
     """the newest run of every gate and case (tiers 1 and 2) among the report commit, its ID=commit
     overrides and the status commit: what the overview shows"""
-    ids = ["G%d" % i for i in range(1, 11)] + ["V%d" % i for i in range(1, 17)] + ["V6G"]
+    ids = ["G%d" % i for i in range(1, 12)] + ["V%d" % i for i in range(1, 19)] + ["V6G"]
     res = []
     for k in ids:
         cand = [common.SUITE / "results" / c / ("%s.json" % k)
@@ -906,6 +906,109 @@ def v16(out, r):
     out.save(fig, "V16_bump")
 
 
+def v17(out, r):
+    """V17: mean velocity in wall units against the DNS (Hoyas & Jimenez, Re_tau 2003), lower half of
+    each run with its own u_tau; the shear-stress balance of the wall-resolved pair; the cut lower wall
+    of the immersed runs (fluid fraction of the cells, the wall plane)"""
+    import v17 as mod
+    D = r["data"]
+    fig, ax = plt.subplots(1, 3, figsize=(7.2, 2.5), layout="constrained")
+    ax[0].plot(D["dns"]["y_plus"], D["dns"]["U_plus"], color=REF, lw=1.0, label="DNS Re$_\\tau$ 2003")
+    lab = {"wr_bf": "wall-resolved, body-fitted", "wr_ibm0": "wall-resolved, immersed f 1",
+           "wr_ibm3": "wall-resolved, immersed f 0.3", "wf_bf": "wall function, body-fitted",
+           "wf_ibm3": "wall function, immersed f 0.3"}
+    for i, k in enumerate(lab):
+        if k not in D["profiles"]:
+            continue
+        h, ut = D["profiles"][k]["lower"], D["cases"][k]["u_tau"]
+        e, u = np.asarray(h["eta"]), np.asarray(h["U"])
+        ls = "-" if k.startswith("wr") else "--"
+        ax[0].plot(e*ut/mod.NU, u/ut, ls, color=C[i], marker=M[i], ms=2.5, markevery=4, lw=0.9, label=lab[k])
+    ax[0].set_xscale("log")
+    ax[0].set_xlabel("$y^+$")
+    ax[0].set_ylabel("$U^+$")
+    ax[0].set_title("mean velocity, lower wall")
+    ax[0].legend(fontsize=5.2)
+    for i, k in enumerate(("wr_bf", "wr_ibm3")):
+        h, G = D["profiles"][k]["lower"], D["cases"][k]["G"]
+        e = np.asarray(h["eta"])
+        ax[1].plot(e, np.asarray(h["tau_res"])/G, color=C[2*i], lw=1.0, label="resolved, " + lab[k].split(", ")[1])
+        ax[1].plot(e, np.asarray(h["tau_mod"])/G, color=C[2*i], ls="--", lw=1.0, label="modelled + viscous")
+    ax[1].plot([0, 1], [1, 0], color=REF, ls=":", lw=0.8, label="total $1 - y$")
+    ax[1].set_xlabel("$y/h$")
+    ax[1].set_ylabel("$\\tau/u_\\tau^2$")
+    ax[1].set_title("shear stress, wall-resolved")
+    ax[1].legend(fontsize=5.2)
+    root = Path(r["cases"])
+    for i, (k, t_) in enumerate((("wr_ibm3", "wall-resolved"), ("wf_ibm3", "wall function"))):
+        d = root / k
+        if not (d / "0" / "ibmAlpha").exists():
+            continue
+        Cc = np.asarray(read_field(str(d / "0" / "C"))[0])
+        a = np.asarray(read_field(str(d / "0" / "ibmAlpha"))[0])
+        ys = np.unique(np.round(Cc[:, 1], 9))
+        ys = ys[ys < -0.9 if k.startswith("wf") else ys < -0.985]
+        fr = [a[np.abs(Cc[:, 1] - y) < 1e-9].mean() for y in ys]
+        ax[2].step(fr, ys, where="mid", color=C[2 + 2*i], lw=1.0, label=t_)
+        ax[2].plot(fr, ys, "o", color=C[2 + 2*i], ms=2.5)
+    ax[2].axhline(-1.0, color=REF, lw=0.8, label="immersed wall $y = -1$")
+    ax[2].set_xlabel("fluid fraction of the cell row")
+    ax[2].set_ylabel("cell centre $y$")
+    ax[2].set_title("cut lower wall (offset 0.3)")
+    ax[2].legend(fontsize=5.2)
+    out.save(fig, "V17_profiles")
+
+
+def v18(out, r):
+    """V18: C_l and C_d histories of the transient runs on the immersed wall-function mesh; the mean eddy
+    viscosity around the immersed airfoil for SA, IDDES and IDDES-ZDES2020; the LES region (dTilda below
+    the wall distance) one step after the SA start, standard shielding against ZDES2020"""
+    import v18 as mod
+    root = Path(r["cases"])
+    dz = mod.MESHES["wf"][1]
+    fig, ax = plt.subplots(1, 2, figsize=(7.2, 2.3), layout="constrained")
+    for i, m in enumerate(mod.MODELS):
+        d = root / ("wf_" + m)
+        if not (d / "postProcessing").exists():
+            continue
+        t_, cl, cd = mod.coefficients(d, dz)
+        ax[0].plot(t_, cl, color=C[i], lw=0.8, label=mod.LABEL[m])
+        ax[1].plot(t_, cd, color=C[i], lw=0.8, label=mod.LABEL[m])
+    st = r["data"]["cases"]["wf"]["steady"]
+    for a_, q, lab in ((ax[0], "Cl", "$C_l$"), (ax[1], "Cd", "$C_d$")):
+        a_.axhline(st[q], color=REF, ls=":", lw=0.8, label="SA steady")
+        a_.axvspan(mod.T_AVG, mod.T_END, color="#f2f2f2", lw=0, zorder=0)
+        a_.set_xlabel("$t\\,U/c$")
+        a_.set_ylabel(lab)
+    ax[1].set_yscale("log")
+    ax[0].set_title("lift (statistics over the shaded window)")
+    ax[1].set_title("drag")
+    ax[0].legend(fontsize=5.2, ncol=2)
+    out.save(fig, "V18_forces")
+    nu = mod.NU
+    win = (-0.08, 1.12, -0.2, 0.22)
+    fig, ax = plt.subplots(3, 1, figsize=(6.6, 5.6), layout="constrained")
+    norm = matplotlib.colors.LogNorm(1, 3e3)
+    for a_, m in zip(ax, ("sa", "iddes", "iddesz")):
+        cs = flowfield.Case2D(root / ("wf_" + m))
+        pc = cs.draw(a_, np.maximum(cs.field("nutMean")/nu, 1e-3), win, cmap=flowfield.SEQ, norm=norm)
+        flowfield.tidy(a_, "%s: mean $\\nu_t/\\nu$, $t$ %g-%g" % (mod.LABEL[m], mod.T_AVG, mod.T_END),
+                       xlabel=a_ is ax[-1])
+    flowfield.colorbar(fig, pc, ax, "$\\nu_t/\\nu$", extend="both")
+    out.save(fig, "V18_flow")
+    win = (-0.03, 0.45, -0.04, 0.12)
+    fig, ax = plt.subplots(2, 1, figsize=(6.6, 3.6), layout="constrained")
+    cmap = matplotlib.colors.ListedColormap(["#dcebf7", "#e34948"])
+    for a_, m in zip(ax, ("iddes", "iddesz")):
+        cs = flowfield.Case2D(root / ("wf_%s_start" % m))
+        y = cs.field("yWall")
+        les = (cs.field("dTilda") < 0.999*y).astype(float)
+        cs.draw(a_, les, win, cmap=cmap, norm=matplotlib.colors.Normalize(0, 1))
+        flowfield.tidy(a_, "%s, one step after the SA start: LES mode ($\\tilde d < y$) red" % mod.LABEL[m],
+                       xlabel=a_ is ax[-1])
+    out.save(fig, "V18_les")
+
+
 V6G_VEC = r"\(([^)]*)\)"
 
 
@@ -1048,8 +1151,8 @@ def main():
     cost(out, R, commit, other)
     T2 = {}
     for k, fn in (("V6", None), ("V10", v10), ("V11", v11), ("V14", None), ("V15", v15t2), ("V16", v16),
-                  ("V6G", v6g)):   # tier-2 cases from the commit given as ID=commit
-        if k in ("V15", "V16", "V6G") and k not in other:
+                  ("V17", v17), ("V18", v18), ("V6G", v6g)):   # tier-2 cases from the commit given as ID=commit
+        if k in ("V15", "V16", "V17", "V18", "V6G") and k not in other:
             continue
         f = common.SUITE / "results" / other.get(k, commit) / ("%s.json" % k)
         if f.exists():

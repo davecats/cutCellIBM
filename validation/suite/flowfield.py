@@ -712,9 +712,86 @@ def v15(out, r):
     out.save(fig, "V15_flow")
 
 
+def g11(out, r):
+    """G11: the slab channel of b) and e) (walls at y = -1, 1). Left: the DDES/IDDES length scale against
+    the wall distance, immersed walls on grid faces against wall patches (b); middle: the shielding
+    functions of e2), f_d (standard) and f_P (ZDES2020), immersed, body-fitted and stock OpenFOAM;
+    right: the immersed lower wall of e3) (cut at fluid fraction 0.3, linked), nu_t in an x-y section"""
+    root = Path(r["cases"])
+
+    def prof(case, name, t="1e-09", Cfrom=None):
+        C = np.asarray(read_field(str(Path(Cfrom or case) / "0" / "C"))[0])
+        v = np.asarray(read_field(str(Path(case) / t / name))[0])
+        fa = Path(Cfrom or case) / "0" / "ibmAlpha"
+        keep = (np.asarray(read_field(str(fa))[0]) > 0) if fa.exists() else np.ones(len(C), bool)
+        keep &= np.abs(C[:, 1]) < 1
+        eta = np.round(1 - np.abs(C[keep, 1]), 9)
+        e = np.unique(eta)
+        return e, np.array([v[keep][eta == q].mean() for q in e])
+
+    fig, ax = plt.subplots(1, 3, figsize=(7.2, 2.5), layout="constrained")
+    e, d = prof(root / "b" / "bf", "dTilda")
+    ax[0].plot(e, d, color=WALL, lw=1.0, label="body-fitted (wall patches)")
+    e, d = prof(root / "b" / "ibm", "dTilda")
+    ax[0].plot(e, d, "o", color=C1, mfc="none", ms=3, label="immersed (walls on grid faces)")
+    ax[0].plot(e, e, ":", color=WALL, lw=0.8, label="$\\tilde d = y$ (RANS)")
+    ax[0].set_xscale("log")
+    ax[0].set_yscale("log")
+    tidy(ax[0], "b) IDDES length scale", xlabel=False)
+    ax[0].set_xlabel("wall distance $y$")
+    ax[0].set_ylabel("$\\tilde d$")
+    ax[0].legend(fontsize=5.5)
+    e2 = root / "e" / "e2"
+    fd = "turbulenceProperties:fd"
+    for case, lab, sty in (("bf_std", "$f_d$, standard (body-fitted)", dict(color=WALL, ls="--", lw=0.9)),
+                           ("bf", "$f_P$, ZDES2020, body-fitted", dict(color=WALL, lw=1.0)),
+                           ("stock", "$f_P$, stock OpenFOAM", dict(color=CAT[2], ls=":", lw=1.4)),
+                           ("ibm", "$f_P$, ZDES2020, immersed", dict(color=C1, marker="o", mfc="none", ms=3, lw=0))):
+        e, f = prof(e2 / case, fd, Cfrom=e2 / ("bf" if case == "stock" else case))
+        ax[1].plot(e, f, label=lab, **sty)
+    ax[1].set_xscale("log")
+    tidy(ax[1], "e2) DDES shielding, one step", xlabel=False)
+    ax[1].set_xlabel("wall distance $y$")
+    ax[1].set_ylabel("$f_d$, $f_P$")
+    ax[1].legend(fontsize=5.5)
+    d3 = root / "e" / "e3" / "np1"
+    t3 = latest_time(str(d3))
+    C = np.asarray(read_field(str(d3 / "0" / "C"))[0])
+    a = np.asarray(read_field(str(d3 / "0" / "ibmAlpha"))[0])
+    nut = np.asarray(read_field(str(d3 / t3 / "nut"))[0])
+    z0 = C[:, 2].min()
+    k = np.abs(C[:, 2] - z0) < 1e-9
+    xs, ys = np.unique(np.round(C[k, 0], 9)), np.unique(np.round(C[k, 1], 9))
+    Z = np.full((len(ys), len(xs)), np.nan)
+    A = np.zeros_like(Z)
+    ix = np.searchsorted(xs, np.round(C[k, 0], 9))
+    iy = np.searchsorted(ys, np.round(C[k, 1], 9))
+    Z[iy, ix] = nut[k]
+    A[iy, ix] = a[k]
+    lo = ys < -0.9
+    dx = np.diff(xs).mean()
+    ye = np.concatenate([[ys[0] - 0.5*(ys[1] - ys[0])], 0.5*(ys[1:] + ys[:-1]), [ys[-1] + 0.5*(ys[-1] - ys[-2])]])
+    xe = np.concatenate([xs - 0.5*dx, [xs[-1] + 0.5*dx]])
+    ylo = np.flatnonzero(lo)
+    ye_lo = ye[ylo[0]:ylo[-1] + 2]
+    pc = ax[2].pcolormesh(xe, ye_lo, np.ma.masked_where(A[lo] <= 0, Z[lo]), cmap=SEQ, rasterized=True)
+    # the body below the plane y = -1, over the solid cells and the solid part of the cut cells
+    ax[2].axhspan(ye_lo[0], -1.0, color=SOLID, lw=0, zorder=2)
+    ax[2].axhline(-1.0, color=WALL, lw=0.8, zorder=4)
+    for y_ in ye_lo:
+        ax[2].axhline(y_, color="#ffffff", lw=0.3, zorder=3)
+    ax[2].set_ylim(ye_lo[0], -0.9)
+    ax[2].set_xlim(xe[0], xe[-1])
+    tidy(ax[2], "e3) cut lower wall, f 0.3: $\\nu_t$, t = %s" % t3, xlabel=False)
+    ax[2].set_xlabel("x")
+    colorbar(fig, pc, ax[2], "$\\nu_t$")
+    out.save(fig, "G11_flow")
+
+
 C1 = "#eb6834"
 CAT = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
 FIGURES = {"G1": g1, "G2": g2, "G3": g3, "G4": g4, "G5": g5, "G6": g6, "G7": g7, "G8": g8, "G9": g9, "G10": g10,
+           "G11": g11,
            "V1": v1, "V2": v2, "V3": v3, "V4": v4, "V5": v5, "V7": v7, "V12": v12, "V13": v13, "V15": v15}
 
 

@@ -10,7 +10,7 @@ COMPONENTS = ["K%d" % i for i in range(1, 16)]
 COLOURS = {"PASS": "#2e7d32", "FAIL": "#c62828", "REPORT": "#9e9e9e"}
 
 
-ORDER = {c: i for i, c in enumerate(["G%d" % i for i in range(1, 11)] + ["V%d" % i for i in range(1, 17)])}
+ORDER = {c: i for i, c in enumerate(["G%d" % i for i in range(1, 12)] + ["V%d" % i for i in range(1, 19)])}
 
 
 def order(cid):
