@@ -748,6 +748,11 @@ REPORT (0.016 U_b: Spalding vs the IBM wall law), stress balance ≤ 0.05 once R
   Body-fitted settings: the three body-fitted transients (SA, IDDES, DDES-ZDES2020) rerun without
   the non-orthogonal corrector and with a final pressure tolerance of 10⁻⁶ (0.5 s per step; the
   first runs kept as *.nonorth1). Body-fitted IDDES: C_d +214 %, C_l −5.6 %.
+  Gates (user 2026-12-04) on the ZDES2020 models against SA on the same mesh: |C_l| ≤ 2 %, |C_d|
+  ≤ 5 %, boundary-layer ν_t ≤ 5 % and wall shear ≤ 2 % on each side, LES share at the start ≤ 0.15;
+  the standard shielding and the body-fitted control REPORT; no baseline before the HoreKa 2
+  rerun. ZDES2020 is the recommended setting for hybrid runs (vehicles), the default stays
+  OpenFOAM's (user 2026-12-04). V18 PASS (wf).
 - *Body-fitted cost*: the stock pressure solver (GAMG/GaussSeidel) stalled at ~3·10⁻⁶ and took
   the 1000-iteration cap in 7632 of 12000 final solves (bf SA 11 h, bf IDDES 4.5 h on 8 ranks);
   PCG with a GAMG preconditioner reaches 10⁻⁸ but needs 400–950 iterations: its final solve starts

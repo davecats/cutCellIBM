@@ -114,6 +114,10 @@ functions
 }
 """
 LES_CUT = 0.99                          # LES mode: dTilda < LES_CUT y
+# gates of the enhanced shielding against SA on the same mesh (user 2026-12-04; wf at 5e89b32:
+# C_l -0.7 %, C_d -2.8 %, eddy viscosity 0.25 %, wall shear 0.45 %, LES share 0.07); the standard
+# shielding and the body-fitted control are REPORT (documented limitation, iddesPlan 14.1)
+TOL_CL, TOL_CD, TOL_NUT, TOL_TAU, TOL_LES = 0.02, 0.05, 0.05, 0.02, 0.15
 BL_NUT = 10.0                           # boundary layer: nut_SA > BL_NUT nu, 0 < x < 1, y < BL_Y
 BL_Y = 0.1
 STATIONS = (0.3, 0.5, 0.7, 0.9)         # upper-surface stations of the LES onset (fraction of the layer)
@@ -545,20 +549,26 @@ def evaluate(ctx, res, keys):
             if model not in o or "sa" not in o:
                 continue
             m, sa = o[model], o["sa"]
-            res.report("%s %s vs SA: C_l - 1" % (mesh, LABEL[model]), m["Cl"]/sa["Cl"] - 1,
-                       note="mean over t %g-%g; peak-to-peak %.2g (SA %.2g)" % (T_AVG, T_END, m["Cl_ptp"], sa["Cl_ptp"]))
-            res.report("%s %s vs SA: C_d - 1" % (mesh, LABEL[model]), m["Cd"]/sa["Cd"] - 1,
-                       note="peak-to-peak %.2g (SA %.2g)" % (m["Cd_ptp"], sa["Cd_ptp"]))
+            def check(name, value, tol, note):
+                """gate |value| for the enhanced shielding, REPORT the signed value otherwise"""
+                if model in ZDES:
+                    res.le("|%s|" % name, abs(value), tol, note + "; signed %+.3g" % value)
+                else:
+                    res.report(name, value, note=note)
+            check("%s %s vs SA: C_l - 1" % (mesh, LABEL[model]), m["Cl"]/sa["Cl"] - 1, TOL_CL,
+                  "mean over t %g-%g; peak-to-peak %.2g (SA %.2g)" % (T_AVG, T_END, m["Cl_ptp"], sa["Cl_ptp"]))
+            check("%s %s vs SA: C_d - 1" % (mesh, LABEL[model]), m["Cd"]/sa["Cd"] - 1, TOL_CD,
+                  "peak-to-peak %.2g (SA %.2g)" % (m["Cd_ptp"], sa["Cd_ptp"]))
             if "les_start_upper" in m:
                 for side in ("upper", "lower"):
-                    res.report("%s %s: LES-mode share of the boundary layer at the start, %s" % (mesh, LABEL[model], side),
-                               m["les_start_" + side],
-                               note="one step from the SA state, nut-weighted, cells with nut_SA > %g nu; time mean %.3g"
-                               % (BL_NUT, m["les_mean_" + side]))
-                    res.report("%s %s: boundary-layer eddy viscosity / SA - 1, %s" % (mesh, LABEL[model], side),
-                               m["nut_ratio_" + side] - 1, note="time means, cell-volume weighted")
-                    res.report("%s %s: wall shear / SA - 1, %s" % (mesh, LABEL[model], side),
-                               m["tau_ratio_" + side] - 1, note="time means summed over the wall cells, 0.05 < x < 0.95")
+                    check("%s %s: LES-mode share of the boundary layer at the start, %s" % (mesh, LABEL[model], side),
+                          m["les_start_" + side], TOL_LES,
+                          "one step from the SA state, nut-weighted, cells with nut_SA > %g nu; time mean %.3g"
+                          % (BL_NUT, m["les_mean_" + side]))
+                    check("%s %s: boundary-layer eddy viscosity / SA - 1, %s" % (mesh, LABEL[model], side),
+                          m["nut_ratio_" + side] - 1, TOL_NUT, "time means, cell-volume weighted")
+                    check("%s %s: wall shear / SA - 1, %s" % (mesh, LABEL[model], side),
+                          m["tau_ratio_" + side] - 1, TOL_TAU, "time means summed over the wall cells, 0.05 < x < 0.95")
                 res.report("%s %s: LES onset in the upper layer at the start / its thickness" % (mesh, LABEL[model]),
                            min(m["les_onset"].values()),
                            note="lowest y in LES mode over the layer thickness (nut_SA > %g nu) at x = %s: %s"
