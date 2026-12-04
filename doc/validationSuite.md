@@ -1397,6 +1397,21 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
    (C_l 8e-7, C_d 1e-5), peak-to-peak C_l 6.3e-4 against 7.3e-3 and C_d 7.3e-5 against 1.4e-3 (the
    V18 ptp values were mostly solver noise), 0.56 s per step against 0.15 (3.9x). Case tolerances kept (user, 2026-12-04); costs
    measured on HoreKa 2 before the full rerun.
+45. **Backward with the full old-flux correction unstable at refinement-box corners** (2026-12-04,
+   HoreKa 2 rerun): all seven V12 runs (every D/h and rotation rate) and the two V10 Re 300 runs
+   blew up between t 16.7 and 24 (max Courant 0.53 → 1e25 within ~20 steps, FPE). Not finding 44:
+   with it reverted the run blows up at the same step (V12 α 0 D/h 40, t 18.52, 8 ranks, draco),
+   as does the pre-SA main tree (78d0856). The mode sits at the upstream corners of a 2:1 refinement
+   box, (x, y) = (−5.1, ±5.1), far from the body and the wake, and grows from the start (corner
+   U_y 0.009 at t 1, 0.03 at 14, 0.29 at 18). Cause: `ddtPhiCoeff` 1, the default with backward
+   since e8b845a (finding 40). From the t 18 state: `ddtPhiCoeff` −1 decays (max Co 0.528 → 0.525
+   over t 18–19); stock pimpleFoam on the same mesh with `backward 1` blows up at the same step,
+   with `backward` (−1) it runs on: OpenFOAM's full old-flux correction, not the IBM.
+   Decision (user, 2026-12-04): `ddtPhiCoeff` −1 by default with backward too (OpenFOAM's
+   default); 1 stays an option in the PIMPLE dictionary, and finding 40 (Rhie–Chow part first order
+   in time) holds again by default. A stable full correction is investigated separately.
+   Affected in the rerun (backward with `ddtCorr`): G4, G6 (ddtCorr cases), G7 (moving tutorials),
+   G10, G11, V5, V10, V12, V14, V17, V18. Runs in `~/runs/v12_f44`.
 
 ### Decisions (2026-11-07)
 

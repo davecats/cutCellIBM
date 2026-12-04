@@ -11,20 +11,17 @@ surfaceScalarField phiHbyA("phiHbyA", ibm.flux(HbyA));
 
 if (pimple.ddtCorr())
 {
-    // ddtPhiCoeff: by default the v1712 coefficient (-1) with Euler and the
-    // full old-flux correction (1) with backward, which needs it for second
-    // order in time (the Rhie-Chow part of the face flux is first order
-    // otherwise: oscillating and static cylinder, V6G Re 128, 2026-11-30)
-    const bool backwardU =
-        word(mesh.ddtScheme("ddt(" + ibm.alpha().name() + ",U)"))
-     == "backward";
+    // ddtPhiCoeff: by default the v1712 coefficient (-1), as OpenFOAM's,
+    // with Euler and backward. The full old-flux correction (1) makes the
+    // Rhie-Chow part of the face flux second order in time with backward
+    // (first order otherwise, finding 40), but with backward it is unstable
+    // at the corners of 2:1 refinement boxes, also in stock pimpleFoam
+    // (finding 45: V12, V10 blew up at t 17-24); an option in the PIMPLE
+    // dictionary
     phiHbyA += ibm.ddtCorr
     (
         rAU, U, phi,
-        pimple.dict().getOrDefault<scalar>
-        (
-            "ddtPhiCoeff", backwardU ? 1 : -1
-        )
+        pimple.dict().getOrDefault<scalar>("ddtPhiCoeff", -1)
     );
 }
 

@@ -63,7 +63,7 @@ main ── movingBody ── scalar ── scalar_secondOrder ── fouling
 | `fouling` | plan only (`doc/foulingPlan.md`): reacting scalars, conjugate temperature, deposit growth with conservative sliver handover | — |
 | `feature_iddes_from_scalar_secondOrder` | Spalart–Allmaras near immersed walls (`ibmSpalartAllmaras`: `ibmLevelSet` wall distance, SA-neg, wall law blended in h+; IDDES planned, `doc/iddesPlan.md`); cell linking by default (`mergeAlpha 0.5`) with the `linkedGroup` preconditioner and `ibmSetGeometry -linkZone`; `secondOrder` and `ibmConvection` on by default; zero-shear free slip; moments (C1); invariant motions (C2); the validation suite `validation/suite` | `doc/validationReport.pdf`: gates G1–G10, tier 1 (V1–V5, V7, V12, V13, V15) and tier 2 (V6, V6G, V7, V10, V11, V14, V15, V16) against exact, literature and body-fitted references |
 | `feature_free_motion` (merged) | free rigid bodies (`motion { type free; }`, up to six degrees of freedom, implicit coupling with a secant added mass, or explicit), `couplingTolerance`, hierarchical sub-sampling and static-body geometry cache, `ibmFreeMotionTest` | V6G: a free sphere in a still pipe reproduces the steady sphere-frame balance (V within 0.06 %, Ω 0.02 % at Re 2); terminal velocity of a sphere within 0.02 % for ρ_s/ρ 0.1–10 |
-| `feature_bdf2` (merged) | backward (BDF2) for moving bodies: second old fluid fraction from the wall flux, `ddtCorr` in backward form (`ddtPhiCoeff` 1 by default), free bodies with BDF2, exact restart | oscillating cylinder about second order down to the linking floor; V6G Re 128 Ω +3.8, +0.5, +0.07 % at Δt, Δt/2, Δt/4 (Euler −7.1, −3.4 %) |
+| `feature_bdf2` (merged) | backward (BDF2) for moving bodies: second old fluid fraction from the wall flux, `ddtCorr` in backward form (`ddtPhiCoeff` 1 by default until 2026-12-04, now −1: finding 45), free bodies with BDF2, exact restart | oscillating cylinder about second order down to the linking floor; V6G Re 128 Ω +3.8, +0.5, +0.07 % at Δt, Δt/2, Δt/4 (Euler −7.1, −3.4 %) |
 | `feature_amr` | adaptive mesh refinement (`dynamicFvMesh ibmRefineFvMesh`, 2-D and 3-D): cut cells and `nCutCellLayers` layers around them at `maxLevel`, optional distance and solution-field regions, steady and transient, static and moving bodies, serial and parallel, optional dynamic load balancing (`enableBalancing`) (`doc/amr.md`) | byte-identical without `dynamicMeshDict`; moving cylinder within 1 % of the uniform mesh; Re 100 cylinder with 7× fewer cells than a fixed refined mesh: St equal, C_d −0.5 % (`doc/amr.md`) |
 
 **`main`** — static bodies
@@ -334,8 +334,11 @@ and the continuity report becomes `div(phi) + S`. Forces use `u_P - u_b` in the 
 part. With `ddtCorr yes`, the old flux is rescaled to the new wet area
 (`θ_new/θ_old`, faces that just opened get the interpolated old velocity) before the
 correction is formed, in Euler or backward form (the flux two steps back on the faces of its own
-cut geometry). `ddtPhiCoeff` (PIMPLE dictionary) defaults to the v1712 coefficient with Euler and
-to 1, the full old-flux correction, with backward, which needs it for second order in time.
+cut geometry). `ddtPhiCoeff` (PIMPLE dictionary) defaults to the v1712 coefficient, as OpenFOAM's,
+with Euler and backward. With backward the full old-flux correction (`ddtPhiCoeff 1`) makes the
+Rhie–Chow part of the face flux second order in time, but it is unstable at the corners of 2:1
+refinement boxes, in stock pimpleFoam as well (validation finding 45); use it only on meshes without
+them.
 
 With moving bodies the initial velocity field is kept as given, also inside the solid:
 the blanking source drives the solid interior to u_b from the first step on, and the
@@ -429,9 +432,11 @@ momentumSource
 
 * `ddtSchemes default backward` with `ddtCorr yes` for moving bodies (second order in time,
   the moving tutorials since 2026-12-02), `Euler` (first order, always available) or
-  `steadyState` (ibmSimpleFoam). With backward the `ddtPhiCoeff` default 1 moves the Δt → 0
-  limit after an impulsive start by a spatial error (20, 5.4, 1.3 % of the force at R/h 8, 16,
-  24), and below some Δt the switching of linked cells holds the force error at ~6e-5;
+  `steadyState` (ibmSimpleFoam). With backward the default `ddtPhiCoeff` (−1) leaves the
+  Rhie–Chow part of the face flux first order in time; `ddtPhiCoeff 1` makes it second order but
+  moves the Δt → 0 limit after an impulsive start by a spatial error (20, 5.4, 1.3 % of the force
+  at R/h 8, 16, 24) and is unstable at 2:1 refinement-box corners (finding 45); below some Δt the
+  switching of linked cells holds the force error at ~6e-5;
   `div(phi,U) Gauss linear`; `laplacianSchemes default Gauss linear corrected`;
   interpolation `linear`.
 * `PIMPLE { consistent yes; nOuterCorrectors 3; nCorrectors 1; ddtCorr yes; }` for moving
