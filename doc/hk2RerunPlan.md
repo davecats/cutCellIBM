@@ -68,3 +68,13 @@ earlier HoreKa 2 jobs); billing counts two CPU-h per core-hour.
 - **V18 body-fitted control:** the pressure solver on the snapped mesh needs 400-950 iterations at an
   initial residual of 8e-5, against 1e-7 for the immersed solver (open; wf only, 0.5 s per step after
   nNonOrthogonalCorrectors 0).
+
+## Submitted (2026-12-04, clone at 4b60fef; build 141982 and gates 141983 at 33fd1a6)
+
+Build 141982 (3.5 min). Gates 141983 (58 min): G1-G6, G10, G11 PASS (G11 627 s instead of 40: its
+transient slab runs at the honest pressure tolerance); G7 and G9 FAIL only their regression against
+the old baselines (findings 43, 44); G8 FAIL 1.59e-8 > 1e-8 by the marginal convergence of its
+cylinder runs, fixed in 4b60fef (rerun: job 142114). Jobs: t1 142115, V5 142116, V12 142117,
+V13 142118, V7 142119, V15 142120, V16 142121, V11 142125, V17 142127, V6 142130, V6G 142131,
+V10 142132, V14 142133, V18 142134. Results: `suite_hk2/4b60fef/<ID>` (G1-G7, G9-G11 in
+`suite_hk2/33fd1a6`; the code of the cases is the same, 4b60fef only changes g8.py and docs).

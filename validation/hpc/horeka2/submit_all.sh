@@ -4,8 +4,11 @@
 # Time limits allow for the transient pressure solves of finding 44 (3.9x per step in V18 wf).
 cd "$(dirname "$0")" || exit 1
 sub() { # name ntasks time args...
-  local n=$1 nt=$2 t=$3; shift 3
-  echo "$n $(sbatch --parsable -J "$n" --ntasks="$nt" -t "$t" suite.sh "$@")"
+  # a task takes a whole core = 2 CPUs (SMT on, --threads-per-core=1): --mem-per-cpu counts twice per
+  # task, so 3gb is 6 GB per task; above 80 tasks 1900M (192 tasks: 730 of the node's 747 GB)
+  local n=$1 nt=$2 t=$3 mem=3gb; shift 3
+  [ "$nt" -gt 80 ] && mem=1900M
+  echo "$n $(sbatch --parsable -J "$n" --ntasks="$nt" --mem-per-cpu=$mem -t "$t" suite.sh "$@")"
 }
 sub t1   48  1-00:00:00 V1 V2 V3 V4
 sub V5   64  2-00:00:00 V5
