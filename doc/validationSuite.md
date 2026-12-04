@@ -1382,6 +1382,19 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
    simpleFoam keep the dependence, small on smooth grids (V15 plate 137 and h30, V16 bump h67:
    wall shear integral ≤ 1.4·10⁻⁵, locally ≤ 3·10⁻⁴ for α_U 0.5–0.9), large on the snapped
    V18 control mesh (whose steady run is only the start of its transients).
+44. **Pressure residual normalisation inflated by the solid rows** (2026-12-04, from the cost of
+   the V18 body-fitted control): `constrainPressure` gave every solid cell the row −scale·p = 0 with
+   scale the mean fluid diagonal. OpenFOAM's normalisation, Σ|A(p − p̄)| + |b − A p̄|, then takes
+   2·scale·|p̄| from every solid row: it grows with the pressure level and the solid volume
+   (V18 NACA wall-function mesh 4.9 against 7.7e-5 body-fitted on the same background mesh), so a
+   tolerance meant up to 1e4–1e5 less than body-fitted; a case with pRefValue 1e5 would hardly
+   converge. Transient V18 SA, t 5–5.1, against a tightly converged run: instantaneous C_d off by
+   up to 2.8 %, step-to-step jitter 5.4 % (time means largely unaffected). Fix: the solid-row
+   diagonal is 1e-12 of the fluid magnitude (p = 0 there as before). Then C_d smooth to 3e-4 per
+   step; tolerance 1e-6 within 1.6e-5 and 1e-7 within 7e-7 of the 1e-8 run; the pressure solves of
+   transient runs cost 5–8x more at the same tolerance (V18 wf), steady runs unchanged (V18 wf
+   restart: same 2200 iterations, same forces). Case tolerances kept (user, 2026-12-04); costs
+   measured on HoreKa 2 before the full rerun.
 
 ### Decisions (2026-11-07)
 

@@ -13,6 +13,12 @@ the user wants the open problems clarified before production starts there.
 - 0c8f9de, 35d08f8: NACA tutorial, V15 and V16 solve U and nuTilda with PBiCGStab +
   linkedGroup/DILU; Gauss-Seidel stalled on linked cells. Same results, 5-10x faster.
 
+- Finding 44: the pressure residual normalisation no longer depends on the solid rows. Tolerances
+  now mean what they say, as on body-fitted meshes. Transient pressure solves cost more (V18 wf:
+  5-8x per step at tolerance 1e-8), steady runs are unchanged. Case tolerances are kept (user,
+  2026-12-04). Order: build, gates, then every job with its pace checked in the first hour against
+  the old timings; a case whose cost explodes is stopped and its tolerance discussed with the user.
+
 ## Code transfer and build
 
 1. On io2: `git -C ~/Codes/openFoam.ibm.docs/iddes bundle create <scratch>/sa.bundle feature_sa_iddes`;

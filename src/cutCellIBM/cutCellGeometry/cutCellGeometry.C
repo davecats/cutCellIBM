@@ -4123,11 +4123,15 @@ void Foam::cutCellGeometry::syncCoupledFlux(surfaceScalarField& phi) const
 void Foam::cutCellGeometry::constrainPressure(fvScalarMatrix& pEqn) const
 {
     // Every face of a solid cell is closed, so its row is empty. Give it a
-    // diagonal of the typical magnitude of the fluid rows (any non-zero
-    // value gives p = 0 there; the magnitude only matters for the linear
-    // solver, and the normalisation of its residual: from the diagonal with
+    // non-zero diagonal (p = 0 there) and a zero source. The diagonal is
+    // 1e-12 of the typical magnitude of the fluid rows (from the diagonal with
     // the coefficients of the coupled faces, the same in every
-    // decomposition) and a zero source.
+    // decomposition): the residual normalisation of the linear solvers,
+    // sum |A (p - pMean)| + |b - A pMean|, takes |diag| |pMean| from every
+    // solid row, which with the fluid-row magnitude made it grow with the
+    // pressure level and the solid volume (V18 NACA: 4.9 against 7.7e-5
+    // body-fitted on the same background mesh), so that a tolerance meant
+    // far less than on a body-fitted mesh.
     const scalarField diag0(coupledDiag(pEqn));
     scalarField& diag = pEqn.diag();
     scalarField& source = pEqn.source();
@@ -4148,7 +4152,7 @@ void Foam::cutCellGeometry::constrainPressure(fvScalarMatrix& pEqn) const
 
     for (const label celli : solidCells_)
     {
-        diag[celli] = -scale;
+        diag[celli] = -1e-12*scale;
         source[celli] = 0;
     }
 }
