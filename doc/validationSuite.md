@@ -1393,7 +1393,9 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
    diagonal is 1e-12 of the fluid magnitude (p = 0 there as before). Then C_d smooth to 3e-4 per
    step; tolerance 1e-6 within 1.6e-5 and 1e-7 within 7e-7 of the 1e-8 run; the pressure solves of
    transient runs cost 5–8x more at the same tolerance (V18 wf), steady runs unchanged (V18 wf
-   restart: same 2200 iterations, same forces). Case tolerances kept (user, 2026-12-04); costs
+   restart: same 2200 iterations, same forces). Over t 5–6 (1000 steps): time means equal
+   (C_l 8e-7, C_d 1e-5), peak-to-peak C_l 6.3e-4 against 7.3e-3 and C_d 7.3e-5 against 1.4e-3 (the
+   V18 ptp values were mostly solver noise), 0.56 s per step against 0.15 (3.9x). Case tolerances kept (user, 2026-12-04); costs
    measured on HoreKa 2 before the full rerun.
 
 ### Decisions (2026-11-07)
