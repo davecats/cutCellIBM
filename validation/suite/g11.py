@@ -36,7 +36,20 @@ d) Moving body, restart: G10 (oscillating cylinder, cells change status every fe
    recomputed from the geometry). OpenFOAM recomputes the IDDES filter width only when the mesh
    changes: without the update for moving bodies (ibmSpalartAllmarasDES.H, correctFilterWidth)
    the continuous run kept the width of the first geometry, 9.7e-3 in nuTilda against the
-   restart (2026-12-02)."""
+   restart (2026-12-02).
+
+e) Enhanced shielding (shielding ZDES2020, Deck & Renard 2020, ibmZDESShielding.H), on the slab of b):
+   e1) wiring: with Cd3 0 the second shielding is 1 and f_P = f_d, so DDES and IDDES (fe false
+       and true) must give the length scale of the standard shielding (one step from the fields
+       of b); a NaN in a sensor would show (0 x NaN).
+   e2) against stock OpenFOAM v2412 (SpalartAllmarasDDES, shielding ZDES2020, wallDist meshWave,
+       whose normal points into the wall; ours is grad y/|grad y|, away from it) on the
+       body-fitted slab: the shielding function f_P (turbulenceFields fd) away from the walls;
+       the wall cells differ by construction (|omega| on the wall: the cell value here, the
+       wall-gradient extrapolation of fvc::curl in OpenFOAM), reported. The share of cells where
+       the second shielding acts (f_P < f_d) is reported to show that the test covers it.
+   e3) decomposition: c) with IDDES and ZDES2020 (gradients of |omega| and y over processor
+       faces and linked groups), serial vs 4 ranks."""
 import re
 import shutil
 import subprocess
@@ -49,7 +62,7 @@ from foamio import read_field
 import g10
 
 ID, KIND, TIER = "G11", "gate", 0
-TITLE = "hybrid RANS-LES (IDDES, DDES): RANS limit = SA to the bit, immersed = body-fitted length scale"
+TITLE = "hybrid RANS-LES (IDDES, DDES): RANS limit = SA to the bit, immersed = body-fitted length scale, enhanced shielding"
 STRESSES, RELIES = ["K9", "K12"], ["G10"]
 REGRESSION = None   # exact identities and a priori comparisons, no baseline
 
@@ -59,6 +72,11 @@ TOL_B = 1e-10       # b): relative to max dTilda (1.1e-11 at dt 1e-9; round-off 
 TOL_C = 1e-9        # c): relative to max |field|, every solve converged (U 6e-12, nuTilda 2e-10)
 TOL_D = 1e-9        # d): as G10
 TOL_DELTA = 1e-12   # b): filter width against stock OpenFOAM, relative (4.5e-15)
+TOL_E1 = 1e-14      # e1): ZDES2020 with Cd3 0 = standard shielding, relative to max dTilda
+TOL_E2 = 1e-10      # e2): f_P against stock OpenFOAM away from the walls
+FD = "turbulenceProperties:fd"
+TF = ("functions { tf { type turbulenceFields; libs (fieldFunctionObjects); fields (fd); "
+      "writeControl timeStep; writeInterval 1; } }\n")
 
 
 def make(d, *args):
@@ -363,8 +381,144 @@ def run_d(ctx, res):
     res.report("d) moving cylinder: max |U_cont - U_restart| / max |U|", m["d_U"], note=note)
 
 
+def slab_case(d, kind, name, coeffs, ib=None, functions=""):
+    """the slab of b) for one model, one step of 1e-9 from the fields of b): kind ibm (immersed
+    walls on grid faces) or bf (wall patches; the IBM solver gets an immersed plane far below the
+    domain and the schemes of the immersed case ib)"""
+    if (d / "1e-09").exists():
+        return
+    make(d, "--kind", kind, "--mesh", "wr", *([] if kind == "bf" else ["--offset", "0"]))
+    slab(d, 8, 0.8)
+    to_pimple(d, 1e-9, 1e-9, 1)
+    model(d, name, **coeffs)
+    if kind == "bf":
+        src = (ib / "constant" / "ibmProperties").read_text()
+        src = re.sub(r"bodies\s*\{.*\}\s*$",
+                     "bodies\n{\n    far { type plane; point (0 -50 0); normal (0 1 0); "
+                     "wallType noSlip; wallFunction none; }\n}\n", src, flags=re.S)
+        (d / "constant" / "ibmProperties").write_text(src)
+        (d / "system" / "fvSchemes").write_text((ib / "system" / "fvSchemes").read_text())
+        common.set_keys(d / "system" / "controlDict", libs='("libcutCellIBMTurbulence.so")')
+        f = d / "0" / "nut"
+        f.write_text(f.read_text().replace("nutUSpaldingWallFunction", "fixedValue"))
+    with open(d / "system" / "controlDict", "a") as fh:
+        fh.write(functions)
+    common.sh("blockMesh", d, "log.blockMesh")
+    write_initial(d)
+
+
+def run_e(ctx, res):
+    base = ctx.root / "e"
+    t = "1e-09"
+    zd = {"shielding": "ZDES2020"}
+    m = {}
+    # e1) Cd3 0: f_P = f_d
+    cases = {}
+    for lab, name, extra in (("ddes", "ibmSpalartAllmarasDDES", {}),
+                             ("iddes", "ibmSpalartAllmarasIDDES", {"fe": False}),
+                             ("iddes_fe", "ibmSpalartAllmarasIDDES", {"fe": True})):
+        cases[lab] = (name, dict(extra, writeLengthScale=True))
+        cases[lab + "_z0"] = (name, dict(extra, writeLengthScale=True, Cd3=0, **zd))
+
+    def one(key):
+        d = base / "e1" / key
+        slab_case(d, "ibm", *cases[key])
+        common.sh("ibmPimpleFoam", d, "log.ibmPimpleFoam")
+    common.pmap(one, list(cases), ctx.jobs)
+    for lab, txt in (("ddes", "DDES"), ("iddes", "IDDES fe false"), ("iddes_fe", "IDDES fe true")):
+        r = np.asarray(read_field(base / "e1" / lab / t / "dTilda")[0])
+        v = np.asarray(read_field(base / "e1" / (lab + "_z0") / t / "dTilda")[0])
+        m["e1_" + lab] = float(np.abs(v - r).max()/np.abs(r).max()) if np.isfinite(v).all() else float("inf")
+        res.le("e1) %s, ZDES2020 with Cd3 0 = standard: max |dTilda - dTilda_std| / max dTilda" % txt,
+               m["e1_" + lab], TOL_E1, "immersed slab of b), one step of 1e-9")
+    # e2) DDES ZDES2020 against stock OpenFOAM, body-fitted slab
+    ib = base / "e2" / "ibm"
+    slab_case(ib, "ibm", "ibmSpalartAllmarasDDES", dict(writeLengthScale=True, **zd), functions=TF)
+    common.sh("ibmPimpleFoam", ib, "log.ibmPimpleFoam")
+    for key, coeffs in (("bf", dict(writeLengthScale=True, **zd)), ("bf_std", dict(writeLengthScale=True))):
+        d = base / "e2" / key
+        slab_case(d, "bf", "ibmSpalartAllmarasDDES", coeffs, ib=ib, functions=TF)
+        common.sh("ibmPimpleFoam", d, "log.ibmPimpleFoam")
+    st = base / "e2" / "stock"
+    if not (st / t).exists():
+        for x in ("0", "constant", "system"):
+            shutil.copytree(base / "e2" / "bf" / x, st / x, dirs_exist_ok=True)
+        (st / "constant" / "ibmProperties").unlink()
+        f = st / "constant" / "turbulenceProperties"
+        f.write_text(f.read_text().replace("ibmSpalartAllmarasDDES", "SpalartAllmarasDDES")
+                     .replace("writeLengthScale true;", ""))
+        f = st / "system" / "fvSchemes"
+        f.write_text(f.read_text().replace("method ibmLevelSet", "method meshWave")
+                     .replace("cutCellCorrected", "corrected"))
+        (st / "constant" / "fvOptions").write_text(
+            common.header("dictionary", "fvOptions") + "momentumSource { type meanVelocityForce; "
+            "selectionMode all; fields (U); Ubar (1 0 0); relaxation 1.0; }\n")
+        f = st / "system" / "controlDict"
+        f.write_text(f.read_text().replace('libs ("libcutCellIBMTurbulence.so");', ""))
+        common.set_keys(f, application="pimpleFoam")
+    common.sh("pimpleFoam", st, "log.pimpleFoam")
+    C = np.asarray(read_field(base / "e2" / "bf" / "0" / "C")[0])
+    eta = 1 - np.abs(C[:, 1])
+    wall = eta <= np.unique(np.round(eta, 12))[0] + 1e-12
+    fp = np.asarray(read_field(base / "e2" / "bf" / t / FD)[0])
+    fs = np.asarray(read_field(st / t / FD)[0])
+    fd0 = np.asarray(read_field(base / "e2" / "bf_std" / t / FD)[0])
+    fi = np.asarray(read_field(ib / t / FD)[0])
+    a = np.asarray(read_field(ib / "0" / "ibmAlpha")[0]) > 0.5
+    Ci = np.asarray(read_field(ib / "0" / "C")[0])[a]
+    imm = {tuple(np.round(c, 9)): v for c, v in zip(Ci, fi[a])}
+    fib = np.array([imm[tuple(np.round(c, 9))] for c in C])
+    m["e2_stock_interior"] = float(np.abs(fp - fs)[~wall].max())
+    m["e2_stock_wall"] = float(np.abs(fp - fs)[wall].max())
+    m["e2_ibm_bf"] = float(np.abs(fib - fp).max())
+    m["e2_active"] = float(np.mean(fp < fd0 - 1e-6))
+    m["e2_fd_range"] = [float(fp.min()), float(fp.max())]
+    note = "%d cells, %d wall cells; f_P < f_d - 1e-6 in %.0f %% of the cells (second shielding active)" % (
+        len(C), wall.sum(), 100*m["e2_active"])
+    res.le("e2) DDES ZDES2020 vs stock OpenFOAM v2412: max |f_P - f_P,stock|, away from the walls",
+           m["e2_stock_interior"], TOL_E2, note)
+    res.report("e2) DDES ZDES2020 vs stock OpenFOAM v2412: max |f_P - f_P,stock|, wall cells",
+               m["e2_stock_wall"], note="|omega| on the wall: cell value here, fvc::curl extrapolation in OpenFOAM")
+    res.le("e2) DDES ZDES2020, immersed = body-fitted: max |f_P,IBM - f_P,bf|", m["e2_ibm_bf"], TOL_B,
+           "walls on grid faces (b)")
+    res.report("e2) share of cells where the second shielding acts (f_P < f_d - 1e-6)", m["e2_active"])
+    # e3) decomposition, IDDES with ZDES2020, linked cut cells
+    end, n = 0.1, 20
+    dec = {"np1": None, "np4_xz": "2 1 2"}
+
+    def one3(key):
+        d = base / "e3" / key
+        np_ = 1 if dec[key] is None else 4
+        if not (d / ("%g" % end)).exists() and not (d / "processor0" / ("%g" % end)).exists():
+            make(d, "--kind", "ibm", "--mesh", "wr", "--offset", "0.3")
+            slab(d, 8, 0.8)
+            to_pimple(d, end/n, end, n)
+            f = d / "system" / "fvSolution"
+            f.write_text(re.sub(r"relTol 0\.\d+;", "relTol 0;", f.read_text()))
+            model(d, "ibmSpalartAllmarasIDDES", writeLengthScale=True, **zd)
+            common.sh("blockMesh", d, "log.blockMesh")
+            write_initial(d)
+            if np_ > 1:
+                common.write_dict(d / "system" / "decomposeParDict", "dictionary", "decomposeParDict",
+                                  "numberOfSubdomains 4;\nmethod simple;\ncoeffs { n (%s); }\n" % dec[key])
+                common.sh("decomposePar -force", d, "log.decomposePar")
+        common.sh("ibmPimpleFoam", d, "log.ibmPimpleFoam", np_=np_)
+        if np_ > 1:
+            common.sh("reconstructPar -latestTime", d, "log.reconstructPar")
+    common.pmap(one3, list(dec), max(1, ctx.jobs // 4))
+    te = "%g" % end
+    for f in ("U", "nuTilda", "nut", "dTilda"):
+        r = np.asarray(read_field(base / "e3" / "np1" / te / f)[0])
+        v = np.asarray(read_field(base / "e3" / "np4_xz" / te / f)[0])
+        m["e3_" + f] = float(np.abs(v - r).max()/max(np.abs(r).max(), 1e-300))
+        res.le("e3) IDDES ZDES2020, 2 x 2 along the walls: max |%s_np4 - %s_serial| / max |%s|" % (f, f, f),
+               m["e3_" + f], TOL_C, "%d steps of %g, linked cut cells at fluid fraction 0.3" % (n, end/n))
+    res.data["metrics_e"] = m
+
+
 def run(ctx, res):
     run_a(ctx, res)
     run_b(ctx, res)
     run_c(ctx, res)
     run_d(ctx, res)
+    run_e(ctx, res)
