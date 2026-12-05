@@ -169,12 +169,16 @@ def transient(src, d, mesh, model):
     gamg = "{ preconditioner GAMG; smoother DICGaussSeidel; nCellsInCoarsestLevel 10; tolerance 0; relTol 0.01; }"
     # final pressure tolerance 1e-7 (user, 2026-12-04): with the honest normalisation of finding 44,
     # 1e-8 is round-off for this system (final solves at the 1000-iteration cap on HoreKa 2, 4.6 s
-    # per step instead of 0.15); forces at 1e-7 within 7e-7 of the 1e-8 run (wf, t 5-5.1)
+    # per step instead of 0.15); forces at 1e-7 within 7e-7 of the 1e-8 run (wf, t 5-5.1).
+    # wr 1e-6 (user, 2026-12-05): on the wall-resolved mesh 1e-7 is the round-off floor (wr_iddes
+    # final solves at the 1000-iteration cap with residuals 1-2e-7; wr_iddes 64 h, wr_ddes 39 h
+    # projected), as the body-fitted transients
+    ptol = "1e-6" if mesh == "wr" else "1e-7"
     fs.write_text(common.header("dictionary", "fvSolution") + """
 solvers
 {
     p { solver PCG; preconditioner { preconditioner linkedGroup; base %s; } tolerance 1e-8; relTol 0.01; }
-    pFinal { $p; tolerance 1e-7; relTol 0; }
+    pFinal { $p; tolerance %s; relTol 0; }
     "(U|nuTilda)" { solver PBiCGStab; preconditioner { preconditioner linkedGroup; base DILU; } tolerance 1e-10; relTol 0.01; }
     "(U|nuTilda)Final" { $U; relTol 0; }
 }
@@ -187,7 +191,7 @@ PIMPLE
     pRefValue 0;
 }
 relaxationFactors { equations { ".*" 1; } }
-""" % (gamg, outer, pref))
+""" % (gamg, ptol, outer, pref))
     if model == "sa":
         g11.model(d, MODELS[model])
     else:
