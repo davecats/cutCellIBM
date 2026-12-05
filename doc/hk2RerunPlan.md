@@ -97,3 +97,15 @@ V10 142446 after 142132 (`--reuse 33fd1a6/V10`: the finished steady runs, ibmSim
 unchanged; the crashed Re 300 runs moved to `V10/crashed_ddtPhiCoeff1`). V5 (142116) and V14 (142133)
 of the first round were cancelled. Cases without backward + ddtCorr (V1-V4, V6, V6G, V7, V11, V13,
 V15, V16) keep their 33fd1a6 results, which 8c37f28 cannot change (user: affected cases only).
+
+Results of the second round (2026-12-05 morning): gates G1-G6, G8, G10, G11 PASS; G7 (per tutorial,
+relative 1e-5 to 3.6e-4 against 1e-6) and G9 (5.8x the tolerance) FAIL only their regression
+against the old baselines; V5 FAIL only its regression
+(36x tolerance); V17 wall-function balance again 0.12 (bf) / 0.094 (wf_ibm3); V15 (first round) FAIL
+only its regression (9.7x); V7 (first round) one inclined case failed in makeCase
+(`inc_h90_t1-4_f0.4_ma0.5`; the same command passes on the login node, not resubmitted yet); V10 Re 300
+past t 240 with `ddtPhiCoeff` -1 (blew up at 17-24 before). V18 142445 cancelled after 6.8 h: on the
+wall-resolved mesh 1e-7 is the round-off floor of the final pressure solve (wr_iddes at the
+1000-iteration cap, residuals 1-2e-7, projected 64 h). wr pFinal 1e-6 (dac7d4f, user); the wr
+transients moved to `V18/stopped_pFinal1e-7` (forces kept for the 1e-6 vs 1e-7 comparison), V18
+resubmitted as 143084 (`--reuse 33fd1a6/V18`, wf transients and steady starts kept).
