@@ -114,5 +114,13 @@ resubmitted as 143084 (`--reuse 33fd1a6/V18`, wf transients and steady starts ke
 partial segment log moved to `V6G/cancelled_142131`, resubmitted with --reuse as 146516 (32 tasks, 2 d).
 V18 143084: all runs finished, the evaluation crashed on wr (LES-onset column, fixed 019f7ca);
 evaluation 146517: wf PASS; wr ZDES2020 FAIL on the lower layer (nut 0.008 of SA from t 1-2, wall shear
--54 %, C_d +9-10 %; standard DDES/IDDES the same). Body-fitted wall-resolved control bfwr (73fc24d,
+-54 %, C_d -9 to -10 %; standard DDES/IDDES the same). Body-fitted wall-resolved control bfwr (73fc24d,
 user): job 146532.
+
+2026-12-07 (later): bfwr 146532 finished in 5.1 h (slow start, ~18 s per step for the first 70 steps,
+then ~0.8 s). Stock body-fitted DDES-ZDES2020 on the wr grid collapses like the immersed run: lower
+eddy viscosity / SA 0.53 at t 1, 0.008 at t 2 (immersed 0.56, 0.008), time mean -0.992 (-0.992),
+lower wall shear -0.548 (-0.541); stock SA stays 1.00. The model's behaviour on this grid, not the
+immersed wall's. User: gate wr against the control (4d59588, SAME_GRID): C_l, C_d, lower eddy
+viscosity and wall shear PASS; the upper layer FAILs (eddy viscosity +0.094 immersed vs -0.014
+body-fitted, wall shear -0.035 vs -0.000); IDDES-ZDES2020 REPORT on wr (no stock control).
