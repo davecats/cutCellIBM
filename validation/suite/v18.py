@@ -474,7 +474,11 @@ def evaluate(ctx, res, keys):
             bl0 = full & (C[:, 0] > 0) & (C[:, 0] < 1) & (y < BL_Y) & (nut0 > BL_NUT*NU)
             bl = full & (C[:, 0] > 0) & (C[:, 0] < 1) & (y < BL_Y) & (sa["nutMean"] > BL_NUT*NU)
             o["bl_cells"] = int(bl0.sum())
-            xs = np.unique(np.round(C[(C[:, 0] > 0) & (C[:, 0] < 1), 0], 7))
+            # the wall-normal column at x0: every cell whose x-extent holds x0 (h from the cell volume
+            # of the one-cell slab). Not the grid line nearest x0: on the refined wr mesh that line
+            # holds only the finest near-wall band (no cell reached the layer edge: crash on HK2,
+            # 2026-12-06), on wf only the uniform band, not the graded cells above it
+            h = np.sqrt(sa["V"]/dz)
             for model in [m for m in MODELS if m != "sa"]:
                 if model not in F:
                     continue
@@ -495,8 +499,7 @@ def evaluate(ctx, res, keys):
                                                           / sa["ibmWallShearMean"][c].sum())
                 onset = {}
                 for x0 in STATIONS:
-                    col = np.abs(C[:, 0] - xs[np.argmin(np.abs(xs - x0))]) < 1e-7
-                    col &= (C[:, 1] > 0) & full & (y < BL_Y)
+                    col = (C[:, 0] - h/2 <= x0) & (x0 < C[:, 0] + h/2) & (C[:, 1] > 0) & full & (y < BL_Y)
                     delta = y[col & (nut0 > BL_NUT*NU)].max()
                     l = y[col & les0 & (y < delta)]
                     onset["%g" % x0] = float(l.min()/delta) if len(l) else 1.0
