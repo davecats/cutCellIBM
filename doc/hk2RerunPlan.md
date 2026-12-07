@@ -109,3 +109,10 @@ wall-resolved mesh 1e-7 is the round-off floor of the final pressure solve (wr_i
 1000-iteration cap, residuals 1-2e-7, projected 64 h). wr pFinal 1e-6 (dac7d4f, user); the wr
 transients moved to `V18/stopped_pFinal1e-7` (forces kept for the 1e-6 vs 1e-7 comparison), V18
 resubmitted as 143084 (`--reuse 33fd1a6/V18`, wf transients and steady starts kept).
+
+2026-12-07: V6G 142131 cancelled at 62.7 h (its Re 128 half-step run needs ~20 h beyond the job), the
+partial segment log moved to `V6G/cancelled_142131`, resubmitted with --reuse as 146516 (32 tasks, 2 d).
+V18 143084: all runs finished, the evaluation crashed on wr (LES-onset column, fixed 019f7ca);
+evaluation 146517: wf PASS; wr ZDES2020 FAIL on the lower layer (nut 0.008 of SA from t 1-2, wall shear
+-54 %, C_d +9-10 %; standard DDES/IDDES the same). Body-fitted wall-resolved control bfwr (73fc24d,
+user): job 146532.
