@@ -124,6 +124,15 @@ functions
               libs (fieldFunctionObjects); writeControl timeStep; writeInterval 1; }
 }
 """
+# at least one nuTilda iteration per solve in the transients: OpenFOAM normalises the residual by
+# sum(|A psi - A xRef| + |b - A xRef|) with xRef the cell-count mean; with the time diagonal 1.5 V/dt
+# the large far-field cells (nuTilda at the free stream, xRef ~3x that, biased by the refined cells)
+# make 99.86 % of the factor (r > 20; r < 0.6: 2e-6), so near the airfoil the normalised residual of
+# a step from a converged state is ~1e-12 on wr, below the tolerance: the wr SA reference did 0
+# iterations in all 24000 steps (frozen at its steady start; wf SA in 447 of 6000), while the
+# iterating runs moved the upper-layer eddy viscosity +6-9 % above theirs (HK2 146532, 2026-12-07).
+# The runs that iterate already are unchanged by it
+NUTILDA_MINITER = "nuTilda { $U; minIter 1; }\n    nuTildaFinal { $U; relTol 0; minIter 1; }"
 LES_CUT = 0.99                          # LES mode: dTilda < LES_CUT y
 # gates of the enhanced shielding against SA on the same mesh (user 2026-12-04; wf at 5e89b32:
 # C_l -0.7 %, C_d -2.8 %, eddy viscosity 0.25 %, wall shear 0.45 %, LES share 0.07); the standard
@@ -198,6 +207,7 @@ solvers
     pFinal { $p; tolerance %s; relTol 0; }
     "(U|nuTilda)" { solver PBiCGStab; preconditioner { preconditioner linkedGroup; base DILU; } tolerance 1e-10; relTol 0.01; }
     "(U|nuTilda)Final" { $U; relTol 0; }
+    %s
 }
 PIMPLE
 {
@@ -208,7 +218,7 @@ PIMPLE
     pRefValue 0;
 }
 relaxationFactors { equations { ".*" 1; } }
-""" % (gamg, ptol, outer, pref))
+""" % (gamg, ptol, NUTILDA_MINITER, outer, pref))
     if model == "sa":
         g11.model(d, MODELS[model])
     else:
@@ -339,6 +349,7 @@ solvers
     pFinal { $p; tolerance 1e-6; relTol 0; }
     "(U|nuTilda)" { solver PBiCGStab; preconditioner DILU; tolerance 1e-10; relTol 0.01; }
     "(U|nuTilda)Final" { $U; relTol 0; }
+    %s
 }
 PIMPLE
 {
@@ -349,7 +360,7 @@ PIMPLE
     pRefValue 0;
 }
 relaxationFactors { equations { ".*" 1; } }
-""" % (outer, pref))
+""" % (NUTILDA_MINITER, outer, pref))
         if model == "sa":
             body = "simulationType RAS;\nRAS { RASModel SpalartAllmaras; turbulence on; printCoeffs on; }\n"
         else:
