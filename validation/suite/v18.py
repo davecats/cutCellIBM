@@ -106,6 +106,14 @@ mergeTolerance 1e-6;
 BF_MODELS = {"sa": "SpalartAllmaras", "iddes": "SpalartAllmarasIDDES", "ddesz": "SpalartAllmarasDDES"}
 # stock OpenFOAM v2412 has the enhanced shielding for DDES only (shielding ZDES2020)
 BF_NP = {}                              # ranks per body-fitted model other than BF[3]
+# the body-fitted controls by prefix: makeCase args, dz, dt, np, outer correctors, the immersed mesh
+# whose background is snapped, the stock models. bfwr (user, 2026-12-07): on the wall-resolved mesh the
+# lower layer of every immersed hybrid run lost its eddy viscosity (ZDES2020 included; HK2 143084); the
+# refined immersed wr mesh itself is the snappyHexMesh background (no blockMesh: the same cells with a
+# body-fitted wall), with the time step and outer correctors of the immersed wr runs
+BFS = {"bf": BF + (1, "wf", tuple(BF_MODELS)),
+       "bfwr": (["--mesh", "wf"], MESHES["wr"][1], MESHES["wr"][2], MESHES["wr"][4], MESHES["wr"][3], "wr",
+                ("sa", "ddesz"))}
 REGIONS = """
 functions
 {
@@ -256,15 +264,20 @@ def start(src, d, np_, ywall=False, regions=False):
     common.sh("reconstructPar -latestTime -fields '(dTilda nut regions)'", d, "log.reconstructPar")
 
 
-def bf_steady(d, bg):
+def bf_steady(d, bg, prefix="bf"):
     """body-fitted control: stock SA with simpleFoam (Spalding wall function) on the background mesh
-    of the immersed case bg snapped to its STL"""
-    args, dz, _, np_ = BF
+    of the immersed case bg snapped to its STL (bfwr: bg's refined mesh itself)"""
+    args, dz, _, np_, _, bgmesh, _ = BFS[prefix]
     if not (d / "Allrun").exists():
         subprocess.run([sys.executable, str(GEN), str(d), "--kind", "bf", "--alpha", str(ALPHA),
                         "--R", str(RFAR), "--dz", repr(dz), "--np", str(np_), "--endTime", "30000"] + args,
                        check=True, capture_output=True)
         shutil.copy2(bg / "system" / "blockMeshDict", d / "system" / "blockMeshDict")
+        if bgmesh == "wr":
+            # the refined immersed mesh (refineMesh bands); its zones (link zone) not
+            (d / "constant" / "polyMesh").mkdir(parents=True, exist_ok=True)
+            for f in ("points", "faces", "owner", "neighbour", "boundary"):
+                shutil.copy2(bg / "constant" / "polyMesh" / f, d / "constant" / "polyMesh" / f)
         (d / "constant" / "triSurface").mkdir(exist_ok=True)
         shutil.copy2(bg / "constant" / "triSurface" / "naca0012.stl", d / "constant" / "triSurface")
         (d / "system" / "surfaceFeatureExtractDict").write_text(
@@ -273,24 +286,24 @@ def bf_steady(d, bg):
         (d / "system" / "snappyHexMeshDict").write_text(SNAPPY % (0.5*dz))
         (d / "Allrun").write_text("""#!/bin/bash
 cd "${0%%/*}" || exit 1
-blockMesh > log.blockMesh 2>&1 && surfaceFeatureExtract > log.surfaceFeatureExtract 2>&1 &&
+%ssurfaceFeatureExtract > log.surfaceFeatureExtract 2>&1 &&
 decomposePar -force > log.decomposeBackground 2>&1 &&
 mpirun --oversubscribe -np %d snappyHexMesh -overwrite -parallel > log.snappyHexMesh 2>&1 &&
 reconstructParMesh -constant > log.reconstructParMesh 2>&1 && checkMesh > log.checkMesh 2>&1;
 decomposePar -force > log.decomposePar 2>&1 &&
 mpirun --oversubscribe -np %d simpleFoam -parallel > log.simpleFoam 2>&1 &&
 reconstructPar -latestTime > log.reconstructPar 2>&1
-""" % (np_, np_))
+""" % ("" if bgmesh == "wr" else "blockMesh > log.blockMesh 2>&1 && ", np_, np_))
     if not common.done(d, "log.reconstructPar"):
         common.sh("./Allrun", d, "log.Allrun")
     if not any(t.name != "0" for t in times(d)):
         raise common.RunError("no converged time in %s" % d)
 
 
-def bf_transient(src, d, model):
+def bf_transient(src, d, model, prefix="bf"):
     """the converged body-fitted SA state as the start of a stock pimpleFoam run (SA or IDDES)"""
-    _, dz, dt, np_ = BF
-    np_ = BF_NP.get(model, np_)
+    _, dz, dt, np_, outer, _, _ = BFS[prefix]
+    np_ = BF_NP.get(model, np_) if prefix == "bf" else np_
     if not (d / "system").exists():
         d.mkdir(parents=True, exist_ok=True)
         for name in ("constant", "system", "0"):
@@ -320,14 +333,14 @@ solvers
 }
 PIMPLE
 {
-    nOuterCorrectors 1;
+    nOuterCorrectors %d;
     nCorrectors 2;
     nNonOrthogonalCorrectors 0;
     pRefPoint %s;
     pRefValue 0;
 }
 relaxationFactors { equations { ".*" 1; } }
-""" % pref)
+""" % (outer, pref))
         if model == "sa":
             body = "simulationType RAS;\nRAS { RASModel SpalartAllmaras; turbulence on; printCoeffs on; }\n"
         else:
@@ -406,33 +419,46 @@ def fields(d):
     return f
 
 
-def evaluate_bf(root):
-    """the body-fitted control: forces of SA and IDDES, the LES region at the start"""
-    dz = BF[1]
+def evaluate_bf(root, prefix="bf"):
+    """the body-fitted control: forces of SA and the hybrid models, the LES region at the start, the
+    boundary-layer eddy viscosity of the time means against SA's"""
+    dz, models = BFS[prefix][1], BFS[prefix][6]
     o = {}
-    _, cl, cd = coefficients(root / "bf_steady", dz)
+    _, cl, cd = coefficients(root / ("%s_steady" % prefix), dz)
     o["steady"] = {"Cl": float(cl[-1]), "Cd": float(cd[-1]), "iterations": len(cl)}
-    for model in BF_MODELS:
-        d = root / ("bf_%s" % model)
+    for model in models:
+        d = root / ("%s_%s" % (prefix, model))
         if not (d / "log.pimpleFoam").exists():
             continue
         t, cl, cd = coefficients(d, dz)
         w = t >= T_AVG
         o[model] = {"Cl": float(cl[w].mean()), "Cd": float(cd[w].mean()),
                     "Cl_ptp": float(np.ptp(cl[w])), "Cd_ptp": float(np.ptp(cd[w])), "t_end": float(t[-1])}
-    for model in [m for m in BF_MODELS if m != "sa"]:
-        ds = root / ("bf_%s_start" % model)
+    sa = root / ("%s_sa" % prefix)
+    for model in [m for m in models if m != "sa"]:
+        ds = root / ("%s_%s_start" % (prefix, model))
         if model not in o or not ds.exists():
             continue
         common.sh("postProcess -func 'writeCellCentres' -time 0", ds, "log.C")
+        common.sh("postProcess -func 'writeCellVolumes' -time 0", ds, "log.V")
         C = np.asarray(read_field(ds / "0" / "C")[0])[:, :2]
+        V = np.asarray(read_field(ds / "0" / "V")[0])
         y = wall_distance(C)
-        nut0 = np.asarray(read_field(times(root / "bf_steady")[-1] / "nut")[0])
+        nut0 = np.asarray(read_field(times(root / ("%s_steady" % prefix))[-1] / "nut")[0])
         reg = np.asarray(read_field(times(ds)[-1] / "regions")[0]) > 0.5
         bl0 = (C[:, 0] > 0) & (C[:, 0] < 1) & (y < BL_Y) & (nut0 > BL_NUT*NU)
+        mean = {}
+        if "sa" in o and o["sa"]["t_end"] >= T_END - 1e-9 and o[model]["t_end"] >= T_END - 1e-9:
+            for k, dk in (("sa", sa), (model, root / ("%s_%s" % (prefix, model)))):
+                common.sh("reconstructPar -latestTime -fields '(nutMean)'", dk, "log.reconstructPar")
+                mean[k] = np.asarray(read_field(times(dk)[-1] / "nutMean")[0])
         for side, s in (("upper", C[:, 1] > 0), ("lower", C[:, 1] < 0)):
             b0 = bl0 & s
             o[model]["region_start_" + side] = float(np.average(reg[b0], weights=nut0[b0]))
+            if mean:
+                # as the immersed runs' nut_ratio: the layer of the SA time mean, volume weighted
+                b = (C[:, 0] > 0) & (C[:, 0] < 1) & (y < BL_Y) & (mean["sa"] > BL_NUT*NU) & s
+                o[model]["nut_ratio_" + side] = float((mean[model][b]*V[b]).sum()/(mean["sa"][b]*V[b]).sum())
         onset = {}
         up = (C[:, 1] > 0) & (y < BL_Y)
         for x0 in STATIONS:
@@ -505,38 +531,45 @@ def evaluate(ctx, res, keys):
                     onset["%g" % x0] = float(l.min()/delta) if len(l) else 1.0
                 o[model]["les_onset"] = onset
         out[mesh] = o
-    if (ctx.root / "bf_steady").exists():
-        out["bf"] = evaluate_bf(ctx.root)
+    for prefix in BFS:
+        if (ctx.root / ("%s_steady" % prefix)).exists():
+            out[prefix] = evaluate_bf(ctx.root, prefix)
     res.data["cases"] = out
-    if "bf" in out:
-        o = out.pop("bf")
+    for prefix in [p for p in BFS if p in out]:
+        o = out.pop(prefix)
         st = o["steady"]
-        res.report("bf SA steady: C_l vs TMR body-fitted - 1", st["Cl"]/BF_REF["Cl"] - 1,
-                   note="snapped Cartesian mesh h = 2e-3 (the immersed background), Spalding: C_l %.4f, C_d %.5f" % (st["Cl"], st["Cd"]))
+        im = BFS[prefix][5]                     # the immersed mesh it is compared with
+        res.report("%s SA steady: C_l vs TMR body-fitted - 1" % prefix, st["Cl"]/BF_REF["Cl"] - 1,
+                   note="snapped Cartesian mesh (the immersed %s mesh), Spalding: C_l %.4f, C_d %.5f"
+                   % (im, st["Cl"], st["Cd"]))
         if "sa" in o:
-            res.report("bf SA transient vs steady: C_l - 1", o["sa"]["Cl"]/st["Cl"] - 1,
+            res.report("%s SA transient vs steady: C_l - 1" % prefix, o["sa"]["Cl"]/st["Cl"] - 1,
                        note="C_d %+.3g %%; peak-to-peak C_l %.2g" % (100*(o["sa"]["Cd"]/st["Cd"] - 1), o["sa"]["Cl_ptp"]))
-        for model in [k for k in BF_MODELS if k != "sa" and k in o and "sa" in o]:
+        for model in [k for k in BFS[prefix][6] if k != "sa" and k in o and "sa" in o]:
             m = o[model]
-            res.report("bf %s vs SA: C_l - 1" % LABEL[model], m["Cl"]/o["sa"]["Cl"] - 1,
+            res.report("%s %s vs SA: C_l - 1" % (prefix, LABEL[model]), m["Cl"]/o["sa"]["Cl"] - 1,
                        note="stock models, snapped Cartesian mesh; peak-to-peak %.2g (SA %.2g)"
                        % (m["Cl_ptp"], o["sa"]["Cl_ptp"]))
-            res.report("bf %s vs SA: C_d - 1" % LABEL[model], m["Cd"]/o["sa"]["Cd"] - 1,
+            res.report("%s %s vs SA: C_d - 1" % (prefix, LABEL[model]), m["Cd"]/o["sa"]["Cd"] - 1,
                        note="peak-to-peak %.2g (SA %.2g)" % (m["Cd_ptp"], o["sa"]["Cd_ptp"]))
             if "region_start_upper" not in m:
                 continue
             for side in ("upper", "lower"):
-                res.report("bf %s: LES-region share of the boundary layer at the start, %s" % (LABEL[model], side),
+                res.report("%s %s: LES-region share of the boundary layer at the start, %s" % (prefix, LABEL[model], side),
                            m["region_start_" + side], note="DESModelRegions (dTilda < y), nut-weighted, "
-                           "cells with nut_SA > %g nu; immersed (wf): %s" % (BL_NUT, ", ".join(
-                               "%s %.3g" % (LABEL[k], out.get("wf", {}).get(k, {}).get("region_start_" + side, float("nan")))
+                           "cells with nut_SA > %g nu; immersed (%s): %s" % (BL_NUT, im, ", ".join(
+                               "%s %.3g" % (LABEL[k], out.get(im, {}).get(k, {}).get("region_start_" + side, float("nan")))
                                for k in dict.fromkeys((model, kind(model))))))
-            res.report("bf %s: LES onset in the upper layer at the start / its thickness" % LABEL[model],
+                if "nut_ratio_" + side in m:
+                    res.report("%s %s: boundary-layer eddy viscosity / SA - 1, %s" % (prefix, LABEL[model], side),
+                               m["nut_ratio_" + side] - 1, note="time means, cell-volume weighted; immersed (%s) %.3g"
+                               % (im, out.get(im, {}).get(model, {}).get("nut_ratio_" + side, float("nan")) - 1))
+            res.report("%s %s: LES onset in the upper layer at the start / its thickness" % (prefix, LABEL[model]),
                        min(m["les_onset"].values()), note="DESModelRegions at x = %s: %s" % (
                            ", ".join(m["les_onset"]), ", ".join("%.2f" % v for v in m["les_onset"].values())))
-        res.data["cases"]["bf"] = o
+        res.data["cases"][prefix] = o
     for mesh, o in out.items():
-        if mesh == "bf":   # reported above (res.data["cases"] is out)
+        if mesh in BFS:   # reported above (res.data["cases"] is out)
             continue
         st = o["steady"]
         res.report("%s SA steady: C_l vs body-fitted - 1" % mesh, st["Cl"]/BF_REF["Cl"] - 1,
@@ -595,4 +628,12 @@ def run(ctx, res):
     for m in BF_MODELS:
         if m != "sa":
             start(ctx.root / ("bf_" + m), ctx.root / ("bf_%s_start" % m), BF_NP.get(m, BF[3]), regions=True)
+    if ctx.tier2:
+        np_ = BFS["bfwr"][3]
+        bf_steady(ctx.root / "bfwr_steady", ctx.root / "wr_steady", "bfwr")
+        common.pmap(lambda m: bf_transient(ctx.root / "bfwr_steady", ctx.root / ("bfwr_" + m), m, "bfwr"),
+                    list(BFS["bfwr"][6]), max(1, ctx.jobs // np_))
+        for m in BFS["bfwr"][6]:
+            if m != "sa":
+                start(ctx.root / ("bfwr_" + m), ctx.root / ("bfwr_%s_start" % m), np_, regions=True)
     evaluate(ctx, res, keys)
