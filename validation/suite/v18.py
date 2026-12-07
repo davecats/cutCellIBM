@@ -21,7 +21,10 @@ lower-surface wall shear of the same wall cells; the eddy viscosity in the bound
 (IDDES / SA, cell-volume weighted); the shielding itself: one step from the SA state, the share of
 the SA boundary layer in LES mode (dTilda < 0.99 y, the model's own wall distance) and the lowest LES
 height over the layer thickness at upper-surface stations; SA transient against SA steady. The context against the
-body-fitted reference (V8, TMR grid: C_l 1.0477, C_d 0.01585 wall-resolved) is REPORT."""
+body-fitted reference (V8, TMR grid: C_l 1.0477, C_d 0.01585 wall-resolved) is REPORT.
+
+On wr the enhanced shielding loses the lower boundary layer on the stock body-fitted control of the
+same grid as well (bfwr), so there the ratios to SA are gated against the control's (SAME_GRID)."""
 import math
 import re
 import shutil
@@ -126,6 +129,12 @@ LES_CUT = 0.99                          # LES mode: dTilda < LES_CUT y
 # C_l -0.7 %, C_d -2.8 %, eddy viscosity 0.25 %, wall shear 0.45 %, LES share 0.07); the standard
 # shielding and the body-fitted control are REPORT (documented limitation, iddesPlan 14.1)
 TOL_CL, TOL_CD, TOL_NUT, TOL_TAU, TOL_LES = 0.02, 0.05, 0.05, 0.02, 0.15
+# wr: the enhanced shielding loses the lower layer on the stock body-fitted control of the same grid as
+# well (bfwr, HK2 146532: lower-layer eddy viscosity 0.008 of SA from t 2 on, immersed 0.008; the
+# model on this grid, not the immersed wall), so there the immersed ratios to SA are gated against the
+# control's, |immersed - body-fitted| with the tolerances above (user 2026-12-07). The LES share at the
+# start stays absolute; a model without a control on the grid is REPORT
+SAME_GRID = {"wr": "bfwr"}
 BL_NUT = 10.0                           # boundary layer: nut_SA > BL_NUT nu, 0 < x < 1, y < BL_Y
 BL_Y = 0.1
 STATIONS = (0.3, 0.5, 0.7, 0.9)         # upper-surface stations of the LES onset (fraction of the layer)
@@ -419,6 +428,34 @@ def fields(d):
     return f
 
 
+def bf_wall_shear(st, dirs):
+    """the time-mean wall shear of wall-resolved body-fitted runs, summed over the airfoil faces at
+    0.05 < x < 0.95 per side: nu |U_t| / d of UMean in the wall cell (y+ ~ 1, the viscous sublayer),
+    n and d from the face centre to the cell centre. Only the ratio between runs on the same mesh is
+    used (the immersed tau_ratio: ibmWallShearMean of the same wall cells)"""
+    if not (st / "0" / "C").exists():
+        common.sh("postProcess -func 'writeCellCentres' -time 0", st, "log.C")
+    C, Cb = read_field(st / "0" / "C")
+    C, Cf = np.asarray(C)[:, :2], np.asarray(Cb["airfoil"])[:, :2]
+    pm = st / "constant" / "polyMesh"
+    m = re.search(r"airfoil\s*\{[^}]*nFaces\s+(\d+);\s*startFace\s+(\d+);", (pm / "boundary").read_text())
+    nf, s0 = int(m.group(1)), int(m.group(2))
+    t = (pm / "owner").read_text()
+    assert re.search(r"format\s+ascii;", t), "owner: ascii expected"
+    t = re.sub(r"//.*", "", t[t.index("}", t.index("FoamFile")) + 1:])
+    cells = np.array(t[t.index("(") + 1:t.rindex(")")].split(), dtype=int)[s0:s0 + nf]
+    r = C[cells] - Cf
+    d = np.linalg.norm(r, axis=1)
+    n = r/d[:, None]
+    chord = (Cf[:, 0] > 0.05) & (Cf[:, 0] < 0.95)
+    out = {}
+    for k, dk in dirs.items():
+        U = np.asarray(read_field(times(dk)[-1] / "UMean")[0])[cells, :2]
+        tw = np.linalg.norm(U - (U*n).sum(1)[:, None]*n, axis=1)/d
+        out[k] = {side: float(tw[chord & s].sum()) for side, s in (("upper", Cf[:, 1] > 0), ("lower", Cf[:, 1] < 0))}
+    return out
+
+
 def evaluate_bf(root, prefix="bf"):
     """the body-fitted control: forces of SA and the hybrid models, the LES region at the start, the
     boundary-layer eddy viscosity of the time means against SA's"""
@@ -447,11 +484,14 @@ def evaluate_bf(root, prefix="bf"):
         nut0 = np.asarray(read_field(times(root / ("%s_steady" % prefix))[-1] / "nut")[0])
         reg = np.asarray(read_field(times(ds)[-1] / "regions")[0]) > 0.5
         bl0 = (C[:, 0] > 0) & (C[:, 0] < 1) & (y < BL_Y) & (nut0 > BL_NUT*NU)
-        mean = {}
+        mean, tau = {}, {}
         if "sa" in o and o["sa"]["t_end"] >= T_END - 1e-9 and o[model]["t_end"] >= T_END - 1e-9:
-            for k, dk in (("sa", sa), (model, root / ("%s_%s" % (prefix, model)))):
-                common.sh("reconstructPar -latestTime -fields '(nutMean)'", dk, "log.reconstructPar")
+            dirs = {"sa": sa, model: root / ("%s_%s" % (prefix, model))}
+            for k, dk in dirs.items():
+                common.sh("reconstructPar -latestTime -fields '(nutMean UMean)'", dk, "log.reconstructPar")
                 mean[k] = np.asarray(read_field(times(dk)[-1] / "nutMean")[0])
+            if BFS[prefix][5] == "wr":
+                tau = bf_wall_shear(root / ("%s_steady" % prefix), dirs)
         for side, s in (("upper", C[:, 1] > 0), ("lower", C[:, 1] < 0)):
             b0 = bl0 & s
             o[model]["region_start_" + side] = float(np.average(reg[b0], weights=nut0[b0]))
@@ -459,6 +499,8 @@ def evaluate_bf(root, prefix="bf"):
                 # as the immersed runs' nut_ratio: the layer of the SA time mean, volume weighted
                 b = (C[:, 0] > 0) & (C[:, 0] < 1) & (y < BL_Y) & (mean["sa"] > BL_NUT*NU) & s
                 o[model]["nut_ratio_" + side] = float((mean[model][b]*V[b]).sum()/(mean["sa"][b]*V[b]).sum())
+            if tau:
+                o[model]["tau_ratio_" + side] = float(tau[model][side]/tau["sa"][side])
         onset = {}
         up = (C[:, 1] > 0) & (y < BL_Y)
         for x0 in STATIONS:
@@ -535,8 +577,19 @@ def evaluate(ctx, res, keys):
         if (ctx.root / ("%s_steady" % prefix)).exists():
             out[prefix] = evaluate_bf(ctx.root, prefix)
     res.data["cases"] = out
+    ctl = {}                                    # the controls' ratios to their SA, for SAME_GRID
     for prefix in [p for p in BFS if p in out]:
         o = out.pop(prefix)
+        for model in [k for k in o if k in BF_MODELS and k != "sa" and "sa" in o]:
+            m = o[model]
+            if min(m["t_end"], o["sa"]["t_end"]) < T_END - 1e-9:
+                continue
+            r = {"Cl": m["Cl"]/o["sa"]["Cl"] - 1, "Cd": m["Cd"]/o["sa"]["Cd"] - 1}
+            for side in ("upper", "lower"):
+                for q in ("nut", "tau"):
+                    if "%s_ratio_%s" % (q, side) in m:
+                        r["%s_%s" % (q, side)] = m["%s_ratio_%s" % (q, side)] - 1
+            ctl[(prefix, model)] = r
         st = o["steady"]
         im = BFS[prefix][5]                     # the immersed mesh it is compared with
         res.report("%s SA steady: C_l vs TMR body-fitted - 1" % prefix, st["Cl"]/BF_REF["Cl"] - 1,
@@ -564,6 +617,11 @@ def evaluate(ctx, res, keys):
                     res.report("%s %s: boundary-layer eddy viscosity / SA - 1, %s" % (prefix, LABEL[model], side),
                                m["nut_ratio_" + side] - 1, note="time means, cell-volume weighted; immersed (%s) %.3g"
                                % (im, out.get(im, {}).get(model, {}).get("nut_ratio_" + side, float("nan")) - 1))
+                if "tau_ratio_" + side in m:
+                    res.report("%s %s: wall shear / SA - 1, %s" % (prefix, LABEL[model], side),
+                               m["tau_ratio_" + side] - 1, note="time means, nu |U_t| / d of the wall cells, "
+                               "0.05 < x < 0.95; immersed (%s) %.3g"
+                               % (im, out.get(im, {}).get(model, {}).get("tau_ratio_" + side, float("nan")) - 1))
             res.report("%s %s: LES onset in the upper layer at the start / its thickness" % (prefix, LABEL[model]),
                        min(m["les_onset"].values()), note="DESModelRegions at x = %s: %s" % (
                            ", ".join(m["les_onset"]), ", ".join("%.2f" % v for v in m["les_onset"].values())))
@@ -582,16 +640,26 @@ def evaluate(ctx, res, keys):
             if model not in o or "sa" not in o:
                 continue
             m, sa = o[model], o["sa"]
-            def check(name, value, tol, note):
-                """gate |value| for the enhanced shielding, REPORT the signed value otherwise"""
-                if model in ZDES:
+            ref = ctl.get((SAME_GRID.get(mesh), model))
+            def check(name, value, tol, note, key=None):
+                """gate |value| for the enhanced shielding, REPORT the signed value otherwise; on a
+                SAME_GRID mesh the quantities with a key are gated against the body-fitted control"""
+                if model in ZDES and key is not None and mesh in SAME_GRID:
+                    if ref is not None and key in ref:
+                        res.le("|%s, immersed - body-fitted|" % name, abs(value - ref[key]), tol,
+                               note + "; immersed %+.3g, body-fitted (%s, stock) %+.3g"
+                               % (value, SAME_GRID[mesh], ref[key]))
+                    else:
+                        res.report(name, value, note=note + "; no body-fitted control of this model on the grid")
+                elif model in ZDES:
                     res.le("|%s|" % name, abs(value), tol, note + "; signed %+.3g" % value)
                 else:
                     res.report(name, value, note=note)
             check("%s %s vs SA: C_l - 1" % (mesh, LABEL[model]), m["Cl"]/sa["Cl"] - 1, TOL_CL,
-                  "mean over t %g-%g; peak-to-peak %.2g (SA %.2g)" % (T_AVG, T_END, m["Cl_ptp"], sa["Cl_ptp"]))
+                  "mean over t %g-%g; peak-to-peak %.2g (SA %.2g)" % (T_AVG, T_END, m["Cl_ptp"], sa["Cl_ptp"]),
+                  "Cl")
             check("%s %s vs SA: C_d - 1" % (mesh, LABEL[model]), m["Cd"]/sa["Cd"] - 1, TOL_CD,
-                  "peak-to-peak %.2g (SA %.2g)" % (m["Cd_ptp"], sa["Cd_ptp"]))
+                  "peak-to-peak %.2g (SA %.2g)" % (m["Cd_ptp"], sa["Cd_ptp"]), "Cd")
             if "les_start_upper" in m:
                 for side in ("upper", "lower"):
                     check("%s %s: LES-mode share of the boundary layer at the start, %s" % (mesh, LABEL[model], side),
@@ -599,9 +667,10 @@ def evaluate(ctx, res, keys):
                           "one step from the SA state, nut-weighted, cells with nut_SA > %g nu; time mean %.3g"
                           % (BL_NUT, m["les_mean_" + side]))
                     check("%s %s: boundary-layer eddy viscosity / SA - 1, %s" % (mesh, LABEL[model], side),
-                          m["nut_ratio_" + side] - 1, TOL_NUT, "time means, cell-volume weighted")
+                          m["nut_ratio_" + side] - 1, TOL_NUT, "time means, cell-volume weighted", "nut_" + side)
                     check("%s %s: wall shear / SA - 1, %s" % (mesh, LABEL[model], side),
-                          m["tau_ratio_" + side] - 1, TOL_TAU, "time means summed over the wall cells, 0.05 < x < 0.95")
+                          m["tau_ratio_" + side] - 1, TOL_TAU, "time means summed over the wall cells, 0.05 < x < 0.95",
+                          "tau_" + side)
                 res.report("%s %s: LES onset in the upper layer at the start / its thickness" % (mesh, LABEL[model]),
                            min(m["les_onset"].values()),
                            note="lowest y in LES mode over the layer thickness (nut_SA > %g nu) at x = %s: %s"
