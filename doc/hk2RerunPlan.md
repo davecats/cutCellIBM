@@ -124,3 +124,22 @@ lower wall shear -0.548 (-0.541); stock SA stays 1.00. The model's behaviour on 
 immersed wall's. User: gate wr against the control (4d59588, SAME_GRID): C_l, C_d, lower eddy
 viscosity and wall shear PASS; the upper layer FAILs (eddy viscosity +0.094 immersed vs -0.014
 body-fitted, wall shear -0.035 vs -0.000); IDDES-ZDES2020 REPORT on wr (no stock control).
+
+2026-12-08: the immersed wr SA reference was frozen at its steady start (ν̃ normalised residual below
+tolerance in every step, finding 46); `minIter 1` for ν̃ (4ceab6a), wf_sa and wr_sa rerun in 147818.
+Evaluation (harness on the HK2 results): wf all PASS; wr DDES-ZDES2020 C_l 0.0045, C_d 0.032, lower
+eddy viscosity 1e-4, lower wall shear 0.0067 PASS; upper eddy viscosity 0.116 and wall shear -0.035
+FAIL against bfwr. Restart diagnostic 150482 (`V18/diag_sa_from_ddesz`: immersed SA from the wr_ddesz
+t 6 state): the leading edge returns to laminar (max ν_t/ν at x 0.002: 32.5 -> 0.86 by t 6.5).
+V6G 146516 timed out at t 15.35 (not settled at t 15); the partial segment log moved aside
+(`timeout146516_partial_15-15.35.log`), resubmitted as 151734 (48 h, --reuse; next settle check t 16.5).
+
+2026-12-10: leading-edge diagnosis on hydra (`~/runs/iddes/v18_le`, finding 47): the bfwr leading-edge
+transition is a time-step artefact of Δt 2.5e-4 (max Courant 13.9). At Courant 1 the bfwr SA stays
+laminar, as does the clean TMR C-grid; the bfwr DDES-Z instead loses its leading-edge ν_t. User: the wr
+upper-layer checks against bfwr are REPORT (05088b5), V18 closed with the remaining gates; the suite
+record is written by evaluation job 153312 (`--reuse 33fd1a6/V18`, clone at 05088b5).
+Evaluation 153312 (clone at 05088b5, 74 s): V18 PASS (wf all gates; wr ZDES2020 C_l, C_d, lower layer
+and LES share at the start against bfwr / absolute; upper layer REPORT), record
+`results/8c37f28/V18.json` in the HK2 clone. Steady check (finding 47): against clean TMR C-grids the
+immersed upper-layer eddy viscosity is +2 %, the snapped bfwr control +12 %.

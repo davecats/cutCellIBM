@@ -155,7 +155,9 @@ SAME_GRID = {"wr": "bfwr"}
 # the turbulent DDES-Z state, HK2 150482). The control's upper-layer ratios at this dt are therefore a
 # time-step artefact of the leading edge, not a reference (2026-12-10, user: upper-layer checks REPORT;
 # diagnostics in ~/runs/iddes/v18_le). With both leading edges laminar the immersed upper-layer eddy
-# viscosity is 0.90 of the body-fitted one (steady 0.908, SA 0.902)
+# viscosity is 0.90 of the body-fitted one (steady 0.908, SA 0.902): the control's excess, since
+# against a clean TMR C-grid (897x257, same slab) the immersed steady layer is +2 %, the control +12 %
+# (validationSuite.md finding 47)
 SAME_GRID_REPORT = {"wr": ("nut_upper", "tau_upper")}
 BL_NUT = 10.0                           # boundary layer: nut_SA > BL_NUT nu, 0 < x < 1, y < BL_Y
 BL_Y = 0.1

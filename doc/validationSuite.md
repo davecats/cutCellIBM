@@ -88,7 +88,7 @@ fill these gaps.
 | V15 | **new:** TMR flat plate 2DZP, SA, Re 5·10⁶, wall-resolved (cut fraction sweep) and wall function (§11) | K12 K13 in a developing boundary layer | V7 | body-fitted OpenFOAM on the TMR grid; TMR CFL3D/FUN3D | 1 (wall-resolved, f = 0.5), 2 |
 | V16 | **new:** TMR bump-in-channel 2DBC, SA, Re 3·10⁶, wall function (§11) | K13 with curvature and pressure gradient | V15 | body-fitted OpenFOAM, same wall function; TMR CFL3D/FUN3D | 2 |
 | V17 | **new:** WMLES channel, IDDES in its wall-modelled LES branch, Re_τ 2003, wall-resolved (wr: body-fitted, immersed aligned and cut at 0.3) and wall-function (wf: body-fitted, immersed cut at 0.3) (iddesPlan §14) | K12 K13 with resolved turbulence | G11, V7 | body-fitted OpenFOAM (gate); DNS Hoyas & Jiménez 2006 (report) | 2 |
-| V18 | **new:** IDDES/DDES shielding, NACA 0012 at α 10°, isotropic immersed mesh (wall-function mesh h 2·10⁻³ locally, wall-resolved on HoreKa 2), from the SA state; standard shielding and `shielding ZDES2020`; body-fitted control with stock OpenFOAM on the snapped background mesh (iddesPlan §14) | shielding of attached boundary layers on ambiguous grids | G11, V8 | SA on the same mesh (gates for ZDES2020: C_l 2 %, C_d 5 %, boundary-layer ν_t 5 %, wall shear 2 %, LES share at the start 0.15; standard shielding and the body-fitted control REPORT); stock OpenFOAM body-fitted | 2 |
+| V18 | **new:** IDDES/DDES shielding, NACA 0012 at α 10°, isotropic immersed mesh (wall-function mesh h 2·10⁻³ locally, wall-resolved on HoreKa 2), from the SA state; standard shielding and `shielding ZDES2020`; body-fitted control with stock OpenFOAM on the snapped background mesh (iddesPlan §14) | shielding of attached boundary layers on ambiguous grids | G11, V8 | SA on the same mesh (gates for ZDES2020: C_l 2 %, C_d 5 %, boundary-layer ν_t 5 %, wall shear 2 %, LES share at the start 0.15; standard shielding and the body-fitted control REPORT); wall-resolved: gated against the stock control of the same grid (C_l, C_d, lower layer), upper layer REPORT (finding 47); stock OpenFOAM body-fitted | 2 |
 
 Tier 1: hours in total on hydra, the baseline before the AMR merge. Tier 2: days.
 
@@ -1425,6 +1425,60 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
    and K from 1/(A − min(convective diagonal, 0)) (stable everywhere, stock solver only). On a 2:1
    Taylor–Green test coefficient 1 and both caps have time order 1.96 → 1.54 (already in stock),
    −1 0.3–0.7. Neither is the default; −1 stays (user, 2026-12-04).
+46. **Normalised residual polluted by the far field: a transient field frozen at its start**
+   (2026-12-08, V18 HoreKa 2 rerun): the immersed wall-resolved SA reference showed a ν̃ initial
+   residual ~1e-12 in all 24000 steps, below the tolerance 1e-10, so it did 0 iterations and kept its
+   steady start. OpenFOAM normalises by Σ(|Aψ − A x̄| + |b − A x̄|) with x̄ the cell-count mean; with
+   the time diagonal 1.5 V/Δt the far field (r > 20) makes 99.86 % of that factor, the region r < 0.6
+   2e-6. A step from a converged state therefore looks converged near the airfoil, whatever it
+   changes there. Fix 4ceab6a: ν̃ and ν̃Final get `minIter 1` in the V18 transients, immersed and
+   body-fitted; the suite-wide log scan found no other case with a field skipped in most solves. The
+   same normalisation makes the late-phase non-final pressure solves (relTol 0.01) ask for less than the
+   attainable floor (~6e-8 on wr, ~2e-6 on the snapped control), so they run to the 1000-iteration cap
+   (wr from t ≈ 5.55: 23 s instead of 1.3 s per step). That costs time only, since pFinal 1e-6 is met.
+   Possible remedy, not applied: a non-final p tolerance equal to pFinal's.
+47. **V18 wall-resolved: the leading-edge state is not time-step converged at Δt 2.5e-4**
+   (2026-12-08 to 12-10; runs in `~/runs/iddes/v18_le`, HK2 150482). After finding 46 the wr
+   DDES-ZDES2020 upper layer still failed against the stock body-fitted control of the same grid
+   (eddy viscosity immersed − body-fitted 0.116, wall shear −0.035). Cause: the leading edge.
+   - The steady SA has a laminar stagnation region. Max ν_t/ν at x = 0.002 is 0.87 immersed, 1.82 on
+     the snapped control, and 1.30–1.37 on the clean TMR C-grid (449×129 and 897×257).
+   - At the V18 Δt 2.5e-4 (max Courant 13.9 on the snapped leading-edge cells, with unconverged first
+     pressure solves) the control's SA and DDES-Z transients turn it turbulent at t 0.035–0.05
+     (ν_t/ν at x = 0.002: 1.8 → 14). This raises the upper-layer ν_t 5.6–7.6 % downstream and the
+     viscous lift 13 %.
+   - The immersed SA stays laminar at the same Δt, also when restarted from the turbulent immersed
+     DDES-Z state (150482: 32.5 → 0.86 by t 6.5).
+   - From the same steady state at max Courant 1 (Δt 1.8e-5) the control's SA stays laminar to
+     t 0.1, with every leading-edge value equal to the steady one. So does stock SA on the clean
+     C-grid at Courant 1.
+   - The control's DDES-Z at Courant 1 does the opposite of the Δt 2.5e-4 run. Its leading-edge ν_t
+     falls to 0.9 ν within t 0.01, presumably the DDES length scale in LES mode in the thin
+     stagnation-region layer on the 4.5e-5 cells. The low-ν_t front advects downstream at about
+     chord speed (x = 0.1 by t 0.09), and the viscous lift falls 5.1e-8 → 3.8e-8; its long-time
+     state was not followed.
+   - The 897×257 C-grid at max Courant 5 went unstable in the near-wake cells behind the trailing
+     edge (|U| 26). Diagnostic transients needed capped intermediate pressure solves (finding 46);
+     the final 1e-6 was met in every step.
+   Consequence: at the V18 Δt the wr upper-layer state is a time-step artefact on both sides and is
+   not a reference. Decision (user, 2026-12-10): the wr upper-layer eddy viscosity and wall shear
+   against the control are REPORT (05088b5, `SAME_GRID_REPORT`). C_l, C_d and the lower layer stay
+   gated against the control, and wf stays fully gated. The leading-edge model question (DDES at
+   stagnation points on fine isotropic cells) is not pursued in V18. A wall-resolved transient
+   comparison of the leading edge would need Courant ≲ 1 there (about 10x the wr cost). With both
+   leading edges laminar the immersed upper-layer ν_t is 0.90 of the control's (steady 0.908,
+   SA 0.902).
+   That remaining difference was checked against clean body-fitted grids (2026-12-10,
+   `steady_layer.py`): the steady SA Σ ν_t V over the upper side, y < 0.1, all slabs dz 6.25e-5,
+   relative to the TMR C-grid 897×257. Over 0.05 < x < 0.95 the immersed run is 1.021, the C-grid
+   449×129 0.992, and the snapped control 1.124. By chord bin (0–0.02, 0.02–0.05, 0.05–0.1, 0.1–0.3,
+   0.3–0.6, 0.6–0.95) the immersed run is 1.03, 1.11, 1.08, 1.07, 1.02, 1.02 and the control 1.07,
+   1.22, 1.24, 1.22, 1.14, 1.12. So the immersed upper layer agrees with the clean grids within the
+   spread of the two C-grid levels near the leading edge and within 2 % downstream; the snapped control
+   carries 12 % more eddy viscosity, most of it from the leading edge on. C_l: immersed 1.0421, C-grids
+   1.0430 / 1.0473, control 1.0377. C_d: 0.01695, 0.01627 / 0.01583, 0.01761. The 0.90 is the control's
+   excess, not an immersed deficit; the snapped mesh is a fair same-grid control for the lower-layer
+   collapse and the forces, but not for the upper-layer level.
 
 ### Decisions (2026-11-07)
 
