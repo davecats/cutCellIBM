@@ -24,7 +24,9 @@ height over the layer thickness at upper-surface stations; SA transient against 
 body-fitted reference (V8, TMR grid: C_l 1.0477, C_d 0.01585 wall-resolved) is REPORT.
 
 On wr the enhanced shielding loses the lower boundary layer on the stock body-fitted control of the
-same grid as well (bfwr), so there the ratios to SA are gated against the control's (SAME_GRID)."""
+same grid as well (bfwr), so there the ratios to SA are gated against the control's (SAME_GRID);
+the upper-layer ones are REPORT: at the V18 time step the control's leading edge turns turbulent
+(a time-step artefact, SAME_GRID_REPORT)."""
 import math
 import re
 import shutil
@@ -144,6 +146,17 @@ TOL_CL, TOL_CD, TOL_NUT, TOL_TAU, TOL_LES = 0.02, 0.05, 0.05, 0.02, 0.15
 # control's, |immersed - body-fitted| with the tolerances above (user 2026-12-07). The LES share at the
 # start stays absolute; a model without a control on the grid is REPORT
 SAME_GRID = {"wr": "bfwr"}
+# wr upper layer (eddy viscosity, wall shear): REPORT. The transients of the bfwr control at dt 2.5e-4
+# (max Courant 13.9 on the snapped leading-edge cells, unconverged first p solves) turn the laminar
+# stagnation region of the steady SA turbulent at t 0.035-0.05 (SA and DDES-Z; max nut/nu at x 0.002
+# 1.8 -> 14, upper-layer nut +5.6-7.6 % downstream). From the same steady state at max Courant 1 the
+# bfwr SA transient stays laminar to t 0.1 (nut/nu 1.81 at x 0.002, unchanged), as does stock SA on
+# a clean TMR C-grid (449x129) at Courant 1 and the immersed SA at dt 2.5e-4 (also when restarted from
+# the turbulent DDES-Z state, HK2 150482). The control's upper-layer ratios at this dt are therefore a
+# time-step artefact of the leading edge, not a reference (2026-12-10, user: upper-layer checks REPORT;
+# diagnostics in ~/runs/iddes/v18_le). With both leading edges laminar the immersed upper-layer eddy
+# viscosity is 0.90 of the body-fitted one (steady 0.908, SA 0.902)
+SAME_GRID_REPORT = {"wr": ("nut_upper", "tau_upper")}
 BL_NUT = 10.0                           # boundary layer: nut_SA > BL_NUT nu, 0 < x < 1, y < BL_Y
 BL_Y = 0.1
 STATIONS = (0.3, 0.5, 0.7, 0.9)         # upper-surface stations of the LES onset (fraction of the layer)
@@ -656,7 +669,12 @@ def evaluate(ctx, res, keys):
                 """gate |value| for the enhanced shielding, REPORT the signed value otherwise; on a
                 SAME_GRID mesh the quantities with a key are gated against the body-fitted control"""
                 if model in ZDES and key is not None and mesh in SAME_GRID:
-                    if ref is not None and key in ref:
+                    if ref is not None and key in ref and key in SAME_GRID_REPORT.get(mesh, ()):
+                        res.report("%s, immersed - body-fitted" % name, value - ref[key],
+                                   note=note + "; immersed %+.3g, body-fitted (%s, stock) %+.3g; REPORT: the "
+                                   "control's leading edge turns turbulent at this dt (Courant 13.9), not at "
+                                   "Courant 1 (SAME_GRID_REPORT)" % (value, SAME_GRID[mesh], ref[key]))
+                    elif ref is not None and key in ref:
                         res.le("|%s, immersed - body-fitted|" % name, abs(value - ref[key]), tol,
                                note + "; immersed %+.3g, body-fitted (%s, stock) %+.3g"
                                % (value, SAME_GRID[mesh], ref[key]))
