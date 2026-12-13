@@ -333,7 +333,9 @@ def evaluate(ctx, res, keys):
         ibm = CASES[key][0] == "ibm"
         o = friction(logs(d, "ibmPimpleFoam" if ibm else "pimpleFoam"), t_end(key))
         o["Re_tau"] = o["u_tau"]/NU
-        common.sh("reconstructPar -latestTime -fields '(UMean UPrime2Mean nutMean %sMean)'" % R_MODEL, d,
+        # the end of the window by name: -latestTime takes the latest reconstructed time when the
+        # case directory has one (a continued run keeps the earlier window's end, 260)
+        common.sh("reconstructPar -time %s -fields '(UMean UPrime2Mean nutMean %sMean)'" % (t, R_MODEL), d,
                   "log.reconstructPar")
         h, o["R_averaged"] = halves(d, t)
         prof[key] = h
