@@ -477,8 +477,12 @@ def jobs():
 def run(ctx, res):
     rows = common.pmap(lambda j: one(ctx, **j), jobs(), max(1, ctx.jobs//NP))
     res.data["rows"] = rows
-    res.data["metrics"] = {"%s_%s" % (r["name"], k): r[k] for r in rows
-                           for k in ("C_L", "C_Dp", "C_Dv") + tuple("cf_%g" % x for x in XCF) if r.get(k) is not None}
+    m = {"%s_%s" % (r["name"], k): r[k] for r in rows
+         for k in ("C_L", "C_Dp", "C_Dv") + tuple("cf_%g" % x for x in XCF) if r.get(k) is not None}
+    # bf_wr does not settle within its iteration cap (REPORT, against TMR): kept in the record but
+    # outside the regression (user, 2026-12-13; validationSuite.md finding 48)
+    res.data["metrics"] = {k: v for k, v in m.items() if not k.startswith("bf_wr_")}
+    res.data["report_metrics"] = {k: v for k, v in m.items() if k.startswith("bf_wr_")}
     report(res, rows)
 
 

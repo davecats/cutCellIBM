@@ -1553,7 +1553,9 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
    force coefficients gets the load-scale absolute tolerance of V12 (RTOL times the run's max |C_D|,
    |C_L|; the C_L of the steady axisymmetric runs is zero by symmetry), then accepted from 8c37f28
    (user, 2026-12-13); against the old baseline the worst is then the Re 20 bubble length x_s at D/h
-   48 (4.6e-3, findings 19 and 43). V16 waits for the bf_wr iteration budget.
+   48 (4.6e-3, findings 19 and 43). V16: bf_wr (REPORT against TMR since 2026-11-24, not settled at its
+   120 000 cap) leaves the regression metrics (kept as `report_metrics`), then accepted from 33fd1a6
+   (user, 2026-12-13; the record's bf_wr metrics moved the same way at acceptance).
 
 ### Decisions (2026-11-07)
 
