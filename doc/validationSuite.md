@@ -1613,6 +1613,46 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
    (oscillatingCylinder force 5.5e-5, galileanTranslating 1.3e-5 of the load scale; steady ones unchanged).
    Validation to follow (user): V5, V12, V10 Re 300, V14 3Z; baselines re-accepted with the user.
 
+52. **V18 wall-function pressure: capped final solves from a start kick and parallel cuts through
+   anisotropic cells** (2026-12-13, reported by the NeoN port, `~/runs/v18p`). HoreKa 2 run 153312 (8
+   processes, PCG with linkedGroup over GAMG, pFinal 1e-7): pFinal reached the 1000-iteration cap in
+   wf_sa 16, wf_iddes 47 and wf_ddesz 20 of 6000 steps. The first 5 steps stopped at 1e-3 to 5e-5; the rest
+   stopped at 1.1e-7 to 7e-7.
+   - Not the assembly: a dump of the first p matrix (diagnostic build outside the tree) is identical
+     serial and on 8 processes. The two sides of each processor face agree to 5e-16; faces, diagonal
+     including the coupled coefficients and source match serial to 3e-13, 1e-9 and 8.5e-11. Not the
+     varying preconditioner either (the NeoN session: one fixed cycle stalls alike), nor linkedGroup
+     (identical with plain GAMG). Global coarse levels (masterCoarsest, converged or direct coarsest)
+     do not help.
+   - Start kick: `v18.py` started the transients from the steady U, p, ν̃, ν_t without phi. The
+     first step lifted the whole pressure field by +0.51 (about ½U∞², out to 660 chords; far-field face
+     p −0.9 to 2.35, back to 1e-4 by t 6). The remaining error is this nearly uniform level. Fixed in
+     5f817bb: phi is copied too. Initial residual 0.91 → 0.20; the suite solver reaches its tolerance.
+   - Parallel hardness: the background mesh is a tensor-product grid graded from 0.002 to 500 chords,
+     so the strips outside the core reach aspect ratios around 10⁴ (coupling ratio ~10⁸). Beyond
+     r = 1, half of the scotch processor faces carry about half of their cell's diagonal: the cuts
+     sever the strong couplings, and per-processor preconditioners cannot follow them. DIC-PCG
+     iterations to 1e-11:
+
+     | Decomposition | Iterations |
+     |---|---|
+     | serial | 616 |
+     | 2 scotch | 2869 |
+     | 8 scotch | 4533 |
+     | 8 slabs (x / y) | 5213 / 3313 |
+     | 8 hierarchical | 4966 |
+     | 8 rings (core in 3, the graded region in 5 groups of whole index rings; no link face cut) | 636 |
+
+     A far-field fixedValue p does not change the counts, so the anchoring is not the cause. The suite
+     solver on the ring decomposition: 20 iterations to 7e-12 (3 s); on scotch it stops at 5.6e-9 after
+     the 3000 cap (40 s).
+   - Late caps in wf_iddes (t 3.9, 5.2, 5.8): not separate events. In the resolved flow the pFinal
+     initial residual is 1e-3 to 4e-3 every step, rising with the unsteadiness, so reaching 1e-7 takes
+     100 to 400 iterations on scotch and the tail hits the cap. wf_sa (steady flow) settles at 5.
+   - Effect: cost and the first unconverged steps only. The solved system is the same as in serial,
+     the verdict uses later averages and forces (a uniform p offset does not change them). The NeoN
+     port's AMG (coarsening across ranks) solves the scotch case in 25 iterations.
+
 ### Decisions (2026-11-07)
 
 - **D1** Tier-1 baseline accepted from 5008932 (`validation/suite/baseline/`), V12 with its FAIL;
