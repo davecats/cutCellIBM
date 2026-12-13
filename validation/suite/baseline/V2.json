@@ -13,12 +13,12 @@
  ],
  "KIND": "case",
  "TIER": 1,
- "commit": "8c6cc10",
- "suite": "8c6cc10",
+ "commit": "33fd1a6",
+ "suite": "4b60fef",
  "status": "FAIL",
- "started": "2026-11-18 02:05:34",
- "seconds": 5042.6,
- "cases": "/hkfs/work/workspace/scratch/xt8786-ibm/suite/8c6cc10/V2",
+ "started": "2026-12-04 21:19:12",
+ "seconds": 3345.7,
+ "cases": "/hfs2/work/workspace/scratch/ka_xt8786-ibm/suite_hk2/33fd1a6/V2",
  "checks": [
   {
    "name": "runs not converged within 40000 iterations",
@@ -31,31 +31,31 @@
   {
    "name": "drag N = 321, noSlip, mergeAlpha 0.5, vs body-fitted M = 256",
    "status": "PASS",
-   "value": 5.835021730622101,
+   "value": 5.8350151602336,
    "ref": 5.83958,
    "tol": "0.3 %",
-   "note": "5.77267 5.81695 5.83182 5.83502; deviation -0.0781 %"
+   "note": "5.77171 5.81673 5.83180 5.83502; deviation -0.0782 %"
   },
   {
    "name": "drag Richardson extrapolation, noSlip, mergeAlpha 0.5",
    "status": "REPORT",
-   "value": 5.835887902213515,
+   "value": 5.835880446619256,
    "ref": 5.83958,
    "tol": null,
-   "note": "observed order 2.24"
+   "note": "observed order 2.25"
   },
   {
    "name": "drag N = 321, noSlip, mergeAlpha 0, vs body-fitted M = 256",
    "status": "PASS",
-   "value": 5.8349808021911995,
+   "value": 5.8349803484577,
    "ref": 5.83958,
    "tol": "0.3 %",
-   "note": "5.78414 5.82066 5.83188 5.83498; deviation -0.0788 %"
+   "note": "5.78361 5.82060 5.83188 5.83498; deviation -0.0788 %"
   },
   {
    "name": "drag Richardson extrapolation, noSlip, mergeAlpha 0",
    "status": "REPORT",
-   "value": 5.8361495824134995,
+   "value": 5.836145668805067,
    "ref": 5.83958,
    "tol": null,
    "note": "observed order 1.88"
@@ -63,23 +63,23 @@
   {
    "name": "drag N = 321, freeSlip, mergeAlpha 0.5, vs body-fitted zero shear M = 256 (stress-free wall)",
    "status": "PASS",
-   "value": 3.9989656649946,
+   "value": 3.9989332241246998,
    "ref": 4.00318,
    "tol": "0.3 %",
-   "note": "3.96425 3.98948 3.99745 3.99897; deviation -0.105 %"
+   "note": "3.96166 3.98877 3.99732 3.99893; deviation -0.106 %"
   },
   {
    "name": "drag Richardson extrapolation, freeSlip, mergeAlpha 0.5",
    "status": "REPORT",
-   "value": 3.999318735550612,
+   "value": 3.9993065044713174,
    "ref": 4.00318,
    "tol": null,
-   "note": "observed order 2.42"
+   "note": "observed order 2.43"
   },
   {
-   "name": "regression against baseline 2190505 (12 metrics)",
+   "name": "regression against baseline 8c6cc10 (12 metrics)",
    "status": "FAIL",
-   "value": 4.457128947354796,
+   "value": 65.19028277778098,
    "ref": null,
    "tol": "<= 1 (in units of the tolerance)",
    "note": "rtol 1e-05, atol 0; worst freeSlip_N41_ma0.5"
@@ -91,101 +91,102 @@
     "wall": "noSlip",
     "N": 41,
     "ma": 0.5,
-    "F": 5.772673907985,
+    "F": 5.771710361163,
     "converged": true
    },
    {
     "wall": "noSlip",
     "N": 81,
     "ma": 0.5,
-    "F": 5.8169518305138,
+    "F": 5.816727246033901,
     "converged": true
    },
    {
     "wall": "noSlip",
     "N": 161,
     "ma": 0.5,
-    "F": 5.8318239747922,
+    "F": 5.831795318498799,
     "converged": true
    },
    {
     "wall": "noSlip",
     "N": 321,
     "ma": 0.5,
-    "F": 5.835021730622101,
+    "F": 5.8350151602336,
     "converged": true
    },
    {
     "wall": "freeSlip",
     "N": 41,
     "ma": 0.5,
-    "F": 3.9642470368011002,
+    "F": 3.9616627329478,
     "converged": true
    },
    {
     "wall": "freeSlip",
     "N": 81,
     "ma": 0.5,
-    "F": 3.9894802262514,
+    "F": 3.9887667953343002,
     "converged": true
    },
    {
     "wall": "freeSlip",
     "N": 161,
     "ma": 0.5,
-    "F": 3.9974480002226,
+    "F": 3.9973155779641,
     "converged": true
    },
    {
     "wall": "freeSlip",
     "N": 321,
     "ma": 0.5,
-    "F": 3.9989656649946,
+    "F": 3.9989332241246998,
     "converged": true
    },
    {
     "wall": "noSlip",
     "N": 41,
     "ma": 0,
-    "F": 5.7841434156339995,
+    "F": 5.78361288572,
     "converged": true
    },
    {
     "wall": "noSlip",
     "N": 81,
     "ma": 0,
-    "F": 5.8206629355696,
+    "F": 5.8205968872219,
     "converged": true
    },
    {
     "wall": "noSlip",
     "N": 161,
     "ma": 0,
-    "F": 5.8318827967379,
+    "F": 5.831876631629299,
     "converged": true
    },
    {
     "wall": "noSlip",
     "N": 321,
     "ma": 0,
-    "F": 5.8349808021911995,
+    "F": 5.8349803484577,
     "converged": true
    }
   ],
   "metrics": {
-   "noSlip_N41_ma0.5": 5.772673907985,
-   "noSlip_N81_ma0.5": 5.8169518305138,
-   "noSlip_N161_ma0.5": 5.8318239747922,
-   "noSlip_N321_ma0.5": 5.835021730622101,
-   "freeSlip_N41_ma0.5": 3.9642470368011002,
-   "freeSlip_N81_ma0.5": 3.9894802262514,
-   "freeSlip_N161_ma0.5": 3.9974480002226,
-   "freeSlip_N321_ma0.5": 3.9989656649946,
-   "noSlip_N41_ma0": 5.7841434156339995,
-   "noSlip_N81_ma0": 5.8206629355696,
-   "noSlip_N161_ma0": 5.8318827967379,
-   "noSlip_N321_ma0": 5.8349808021911995
+   "noSlip_N41_ma0.5": 5.771710361163,
+   "noSlip_N81_ma0.5": 5.816727246033901,
+   "noSlip_N161_ma0.5": 5.831795318498799,
+   "noSlip_N321_ma0.5": 5.8350151602336,
+   "freeSlip_N41_ma0.5": 3.9616627329478,
+   "freeSlip_N81_ma0.5": 3.9887667953343002,
+   "freeSlip_N161_ma0.5": 3.9973155779641,
+   "freeSlip_N321_ma0.5": 3.9989332241246998,
+   "noSlip_N41_ma0": 5.78361288572,
+   "noSlip_N81_ma0": 5.8205968872219,
+   "noSlip_N161_ma0": 5.831876631629299,
+   "noSlip_N321_ma0": 5.8349803484577
   }
  },
- "figures": []
+ "figures": [],
+ "accepted_from": "33fd1a6_hk2v2506"
 }

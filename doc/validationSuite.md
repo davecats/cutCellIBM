@@ -1547,6 +1547,10 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
      V14 3Z n16 C_L min.
    Nothing in the shifts is unexplained. 19, 43, 44, 45 and 4139c3c are documented fixes; the static
    backward `ddtCorr` is a consistency fix that was not recorded as a result change until now.
+   **Baselines re-accepted from the HoreKa 2 rerun** (user, 2026-12-13): G9, V2, V3, V4, V6, V7, V11,
+   V15, V6G from 33fd1a6 (`results/33fd1a6_hk2v2506`), G7, V5, V12, V14 from 8c37f28
+   (`results/8c37f28_hk2v2506`). Every reference check keeps its status. V10 and V16 wait for their
+   suite fixes (C_L tolerance of the axisymmetric sphere; bf_wr iteration budget).
 
 ### Decisions (2026-11-07)
 

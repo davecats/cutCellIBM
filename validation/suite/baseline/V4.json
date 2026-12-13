@@ -10,36 +10,36 @@
  ],
  "KIND": "case",
  "TIER": 1,
- "commit": "e7d742a",
- "suite": "e7d742a",
- "status": "PASS",
- "started": "2026-11-10 08:46:28",
- "seconds": 9226.0,
- "cases": "/home/ws/xt8786/runs/suite/e7d742a/V4",
+ "commit": "33fd1a6",
+ "suite": "4b60fef",
+ "status": "FAIL",
+ "started": "2026-12-04 22:17:42",
+ "seconds": 4639.0,
+ "cases": "/hfs2/work/workspace/scratch/ka_xt8786-ibm/suite_hk2/33fd1a6/V4",
  "checks": [
   {
    "name": "body-fitted M = 64 vs 128 (content/rate)",
    "status": "REPORT",
-   "value": 161.9484920661475,
-   "ref": 162.15780806411942,
+   "value": 161.94849205955333,
+   "ref": 162.15780806073963,
    "tol": null,
    "note": "deviation -0.129 %"
   },
   {
    "name": "scalar content per unit source rate, N = 161 vs body-fitted M = 128",
    "status": "PASS",
-   "value": 162.37206305022207,
-   "ref": 162.15780806411942,
+   "value": 162.37169792782163,
+   "ref": 162.15780806073963,
    "tol": "1 %",
-   "note": "162.95 162.41 162.37; deviation +0.132 %"
+   "note": "162.94 162.41 162.37; deviation +0.132 %"
   },
   {
-   "name": "regression against baseline d05799c (5 metrics)",
-   "status": "PASS",
-   "value": 0.0,
+   "name": "regression against baseline e7d742a (5 metrics)",
+   "status": "FAIL",
+   "value": 8.317095303190824,
    "ref": null,
    "tol": "<= 1 (in units of the tolerance)",
-   "note": "rtol 1e-05, atol 0; worst -"
+   "note": "rtol 1e-05, atol 0; worst ibm_41_ratio"
   }
  ],
  "data": {
@@ -47,46 +47,47 @@
    {
     "kind": "ibm",
     "N": 41,
-    "content": 33.1011885717,
+    "content": 33.0984355143,
     "rate": 0.203131121139,
-    "ratio": 162.95478696762217
+    "ratio": 162.94123386268896
    },
    {
     "kind": "ibm",
     "N": 81,
-    "content": 15.8918458954,
+    "content": 15.891564498,
     "rate": 0.0978471740041,
-    "ratio": 162.4149706636811
+    "ratio": 162.4120947768416
    },
    {
     "kind": "ibm",
     "N": 161,
-    "content": 7.93713647901,
+    "content": 7.93711863095,
     "rate": 0.0488824021196,
-    "ratio": 162.37206305022207
+    "ratio": 162.37169792782163
    },
    {
     "kind": "bf",
     "M": 64,
-    "content": 12.772851425644442,
+    "content": 12.77285142512436,
     "rate": 0.078869838568348,
-    "ratio": 161.9484920661475
+    "ratio": 161.94849205955333
    },
    {
     "kind": "bf",
     "M": 128,
-    "content": 12.57208217993649,
-    "rate": 0.07752992180903998,
-    "ratio": 162.15780806411942
+    "content": 12.572082179673808,
+    "rate": 0.07752992180903598,
+    "ratio": 162.15780806073963
    }
   ],
   "metrics": {
-   "ibm_41_ratio": 162.95478696762217,
-   "ibm_81_ratio": 162.4149706636811,
-   "ibm_161_ratio": 162.37206305022207,
-   "bf_64_ratio": 161.9484920661475,
-   "bf_128_ratio": 162.15780806411942
+   "ibm_41_ratio": 162.94123386268896,
+   "ibm_81_ratio": 162.4120947768416,
+   "ibm_161_ratio": 162.37169792782163,
+   "bf_64_ratio": 161.94849205955333,
+   "bf_128_ratio": 162.15780806073963
   }
  },
- "figures": []
+ "figures": [],
+ "accepted_from": "33fd1a6_hk2v2506"
 }
