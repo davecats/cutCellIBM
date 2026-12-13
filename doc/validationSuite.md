@@ -1523,6 +1523,7 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
      C_M 0.495848 against 0.069818, 0.319997, 0.495849. The coefficient form does not matter (≤ 7e-5);
      the shift is the change from the Euler to the backward form of `ddtCorr`. Both baselines and
      the rerun lie within the DFG 2D-2 tolerances (C_Lmax 0.9898 / 0.9933 against 0.98657 ± 1 %).
+     Decision (user, 2026-12-13): the code stays as it is (backward form, own coefficient per level).
    - **Finding 44** (pressure normalisation): small in the transients (V5 Re 100: 7e-7 in the
      first step, 4e-7 of the lift history over t 0-2 against the 2.5e-3 shift above), but it is the
      whole shift of the V6G Stokes-box time-step scan: terminal velocity at Δt 0.005 1.0125 → 1.0084
