@@ -13,3 +13,4 @@ wmake applications/solvers/ibmSimpleFoam
 wmake applications/solvers/ibmPimpleFoam
 wmake applications/solvers/pimpleDdtFoam
 wmake applications/utilities/ddtDeviation
+wmake applications/utilities/stiffFaceZone
