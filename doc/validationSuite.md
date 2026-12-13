@@ -1517,6 +1517,12 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
      `backwardDdtScheme::fvcDdtPhiCorr` multiplies both old levels by one coupling coefficient,
      that of the first old level; since d0d7f9e the IBM computes the v1712 coefficient of the level
      two steps back from that level. With a constant `ddtPhiCoeff` the two agree.
+     Test with the stock single coefficient (2026-12-13, throwaway tree `bisect/stockcoef`, full runs
+     on draco): V5 Re 100 St 0.300966, C_Dmax 3.25524, C_Lmax 0.993288, C_Lmin −1.03013 against the
+     current 0.300946, 3.25525, 0.993287, −1.03013; V12 α 2 D/h 40 C_Lrms 0.06982, C_D 0.320002,
+     C_M 0.495848 against 0.069818, 0.319997, 0.495849. The coefficient form does not matter (≤ 7e-5);
+     the shift is the change from the Euler to the backward form of `ddtCorr`. Both baselines and
+     the rerun lie within the DFG 2D-2 tolerances (C_Lmax 0.9898 / 0.9933 against 0.98657 ± 1 %).
    - **Finding 44** (pressure normalisation): small in the transients (V5 Re 100: 7e-7 in the
      first step, 4e-7 of the lift history over t 0-2 against the 2.5e-3 shift above), but it is the
      whole shift of the V6G Stokes-box time-step scan: terminal velocity at Δt 0.005 1.0125 → 1.0084
