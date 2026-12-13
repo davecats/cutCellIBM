@@ -12,7 +12,7 @@ wall-modelled LES branch: RANS near the wall, resolved turbulence above it.
       Spalding wall function and immersed planes cut at 0.3 with the IBM wall law (the setting
       of the vehicle cases).
 
-Statistics over t 60-260 (fieldAverage of U, nut and the modelled stress R):
+Statistics over t 60-260, wall-function runs 60-660 (fieldAverage of U, nut and the modelled stress R):
   u_tau = sqrt(mean G) of the driving gradient, standard error from 8 batch means;
   plane-averaged profiles of full fluid cells per half of the channel (cut cells left out);
   against the DNS: u_tau, U_c / U_b (independent of u_tau) and U+ at y+ 300 (log layer);
@@ -42,6 +42,14 @@ NU = 2.296e-5
 RE_TAU, UB_PLUS = 2003.0, 21.748
 LX, LZ = 2*np.pi, np.pi
 T_START, T_END = 60.0, 260.0            # averaging window [T_START, T_END] (bulk time units h/U_b)
+# the wall-function runs average to t 660 (user, 2026-12-13): over 60-260 their outer-layer balance was
+# sampling noise (halves of the stock run 0.03 / 0.12; t 260-660 alone 0.029 stock, 0.011 immersed)
+T_END_WF = 660.0
+
+
+def t_end(key):
+    """the end of the averaging window of a case"""
+    return T_END_WF if key.startswith("wf") else T_END
 
 CASES = {
     #  name       kind   mesh args                         offset  dt      nx   nz   np
@@ -99,8 +107,8 @@ relaxationFactors { equations { ".*" 1; } }
 """ % (pre(gamg), pre("DILU"), ("    pRefPoint %s;\n    pRefValue 0;\n" % pref) if pref else ""))
 
 
-def control(d, app, dt, ibm):
-    common.set_keys(d / "system" / "controlDict", application=app, deltaT=dt, endTime=T_END,
+def control(d, app, dt, ibm, end=T_END):
+    common.set_keys(d / "system" / "controlDict", application=app, deltaT=dt, endTime=end,
                     writeControl="runTime", writeInterval=20, purgeWrite=3, writePrecision=10,
                     timePrecision=8)
     t = (d / "system" / "controlDict").read_text()
@@ -203,7 +211,7 @@ def setup(d, key):
         (d / "constant" / "fvOptions").write_text(
             common.header("dictionary", "fvOptions") + "momentumSource { type meanVelocityForce; "
             "selectionMode all; fields (U); Ubar (1 0 0); relaxation 1.0; }\n")
-    control(d, "ibmPimpleFoam" if ibm else "pimpleFoam", dt, ibm)
+    control(d, "ibmPimpleFoam" if ibm else "pimpleFoam", dt, ibm, t_end(key))
     common.sh("blockMesh", d, "log.blockMesh")
     initial(d)
     # static walls: the linked groups kept on one processor (the link constraint)
@@ -227,7 +235,19 @@ Y_PLUS_LOG = 300.0                      # log-layer probe of U+ against the DNS
 ETA_BALANCE = (0.2, 0.9)                # outer layer of the shear-stress balance
 
 
-def friction(log):
+def logs(d, app):
+    """the solver log of a case, earlier segments first (log.<app>.t<a>-<b> of continued runs)"""
+    seg = sorted(d.glob("log.%s.t*-*" % app), key=lambda f: float(f.name.split(".t")[-1].split("-")[0]))
+    return "".join(f.read_text() for f in seg + [d / ("log." + app)])
+
+
+def latest(d):
+    """the latest time directory of processor0"""
+    ts = [float(x.name) for x in (d / "processor0").iterdir() if re.fullmatch(r"[0-9.e+-]+", x.name)]
+    return max(ts) if ts else 0.0
+
+
+def friction(log, end=T_END):
     """time series of the driving gradient G (the last of each step) and its mean over the averaging
     window; u_tau = sqrt(G) and its standard error from NB batch means of equal duration"""
     tt, gg = [], []
@@ -239,7 +259,7 @@ def friction(log):
     tt, gg = np.array(tt), np.array(gg)
     w = tt >= T_START
     G = float(gg[w].mean()) if w.any() else float("nan")
-    edges = np.linspace(T_START, T_END, NB + 1)
+    edges = np.linspace(T_START, end, NB + 1)
     bm = np.array([gg[(tt >= a) & (tt < b)].mean() for a, b in zip(edges[:-1], edges[1:])
                    if ((tt >= a) & (tt < b)).any()])
     se = float(np.sqrt(bm).std(ddof=1)/np.sqrt(len(bm))) if len(bm) > 1 else float("nan")
@@ -306,12 +326,12 @@ def _at(h, eta, f="U"):
 def evaluate(ctx, res, keys):
     dns = np.loadtxt(DNS, comments="%")
     yp_d, Up_d = dns[:, 1], dns[:, 2]
-    t = "%g" % T_END
     out, prof = {}, {}
     for key in keys:
         d = ctx.root / key
+        t = "%g" % t_end(key)
         ibm = CASES[key][0] == "ibm"
-        o = friction((d / ("log.%s" % ("ibmPimpleFoam" if ibm else "pimpleFoam"))).read_text())
+        o = friction(logs(d, "ibmPimpleFoam" if ibm else "pimpleFoam"), t_end(key))
         o["Re_tau"] = o["u_tau"]/NU
         common.sh("reconstructPar -latestTime -fields '(UMean UPrime2Mean nutMean %sMean)'" % R_MODEL, d,
                   "log.reconstructPar")
@@ -345,11 +365,14 @@ def evaluate(ctx, res, keys):
         o = out[key]
         res.report("%s: u_tau / u_tau,DNS - 1" % key, o["u_tau"]/ut_dns - 1,
                    note="mean driving gradient over t %g-%g (reached %g); standard error %.2g %% (%d batch means)"
-                   % (T_START, T_END, o["t_end"], 100*o["u_tau_se"]/o["u_tau"], NB))
+                   % (T_START, t_end(key), o["t_end"], 100*o["u_tau_se"]/o["u_tau"], NB))
         res.report("%s: U_c / U_b vs DNS - 1" % key, o["Uc"]/Uc_dns - 1, note="DNS U_c/U_b %.4f" % Uc_dns)
         res.report("%s: U+ at y+ %g - DNS" % (key, Y_PLUS_LOG), o["Up_log"] - Up_log_dns,
                    note="own u_tau; DNS U+ %.2f" % Up_log_dns)
-        (res.le if o["R_averaged"] else lambda n, v, tol, note: res.report(n, v, note=note))(
+        # the stock wall-function run is the reference, not the subject: REPORT (user, 2026-12-13;
+        # 0.052 over t 60-660 against the immersed 0.039)
+        gate = o["R_averaged"] and key != "wf_bf"
+        (res.le if gate else lambda n, v, tol, note: res.report(n, v, note=note))(
                    "%s: shear-stress balance, max |tau/u_tau^2 - (1 - eta)|" % key, o["balance"], TOL_BALANCE,
                    note="resolved + modelled + viscous, eta %g-%g; %s" % (ETA_BALANCE + (
                        "averaged modelled stress: the deviation is the statistics" if o["R_averaged"] else
@@ -380,9 +403,18 @@ def run(ctx, res):
     def one(key):
         d = ctx.root / key
         ibm = CASES[key][0] == "ibm"
+        app = "ibmPimpleFoam" if ibm else "pimpleFoam"
         if not (d / "processor0").exists():
             setup(d, key)
-        app = "ibmPimpleFoam" if ibm else "pimpleFoam"
+        else:
+            # a reused case: continue to the end of its window, the earlier log kept as a segment
+            t0 = latest(d)
+            if t0 >= t_end(key) - 1e-9:
+                return
+            common.set_keys(d / "system" / "controlDict", endTime=t_end(key), startFrom="latestTime")
+            if (d / ("log." + app)).exists() and t0 > 0:
+                first = re.search(r"\nTime = (\S+)", (d / ("log." + app)).read_text())
+                (d / ("log." + app)).rename(d / ("log.%s.t%g-%g" % (app, float(first.group(1)) if first else 0, t0)))
         common.sh(app, d, "log." + app, np_=CASES[key][6])
     common.pmap(one, keys, max(1, ctx.jobs // 16))
     evaluate(ctx, res, keys)

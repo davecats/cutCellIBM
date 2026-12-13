@@ -1578,6 +1578,14 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
      the field starts at zero), so the LES length would be 0. ibmSpalartAllmarasDDES/IDDES now stop
      with a message in that case, as the port does; no case used it.
 
+50. **V17 wall-function stress balance was sampling noise** (2026-12-13, `~/runs/attrib/V17ext`,
+   draco): the HoreKa 2 wf runs (8c37f28) continued from t 260 to 660. Max outer-layer deviation
+   (gate 0.05): stock 0.122 (t 60-260; halves 0.031 / 0.122) → 0.052 (60-660) → 0.029 (260-660
+   alone); immersed 0.094 → 0.039 → 0.011. u_tau immersed/stock −1.04 % (gate 1.5 %). Decision (user):
+   the wf runs average over t 60-660 (wr keeps 60-260), the gate stays 0.05, and the stock wf
+   balance is REPORT (the reference, not the subject). v17.py continues reused runs to their window
+   and keeps the earlier log as a segment (`log.<app>.t<a>-<b>`).
+
 ### Decisions (2026-11-07)
 
 - **D1** Tier-1 baseline accepted from 5008932 (`validation/suite/baseline/`), V12 with its FAIL;
