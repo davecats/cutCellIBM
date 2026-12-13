@@ -1425,6 +1425,9 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
    and K from 1/(A − min(convective diagonal, 0)) (stable everywhere, stock solver only). On a 2:1
    Taylor–Green test coefficient 1 and both caps have time order 1.96 → 1.54 (already in stock),
    −1 0.3–0.7. Neither is the default; −1 stays (user, 2026-12-04).
+   Decision (user, 2026-12-13): the branch is parked as documented research (no merge, no default
+   change); a separate investigation looks for a correction that is stable without drift, aiming at
+   second order in time by default.
 46. **Normalised residual polluted by the far field: a transient field frozen at its start**
    (2026-12-08, V18 HoreKa 2 rerun): the immersed wall-resolved SA reference showed a ν̃ initial
    residual ~1e-12 in all 24000 steps, below the tolerance 1e-10, so it did 0 iterations and kept its
