@@ -143,3 +143,11 @@ Evaluation 153312 (clone at 05088b5, 74 s): V18 PASS (wf all gates; wr ZDES2020 
 and LES share at the start against bfwr / absolute; upper layer REPORT), record
 `results/8c37f28/V18.json` in the HK2 clone. Steady check (finding 47): against clean TMR C-grids the
 immersed upper-layer eddy viscosity is +2 %, the snapped bfwr control +12 %.
+
+2026-12-12: V6G 151734 finished (45.1 h, settled at t 16.5) PASS; against the baseline 554da12 the
+gated values agree within 2e-4, the Re 128 β (+0.58 %) and the time-step scan at Δt 0.005 (1.0125 →
+1.0084, finding 44) are REPORT. Record `results/33fd1a6/V6G.json` in the clone `cutCellIBM_sa`.
+2026-12-13: the regression shifts of the rerun attributed on draco/cetus (finding 48): findings 43, 19
+(cases with 2190505 baselines), 44, 45, 4139c3c (V7 inclined), the free-slip fixes (V15 `lead`), and the
+backward `ddtCorr` for static bodies from the BDF2 merge (V5, V10 Re 300, V12, V14 3Z); V16 bf_wr is the
+iteration budget (120 000 against the 480 000 of the baseline). No baseline accepted yet (user).

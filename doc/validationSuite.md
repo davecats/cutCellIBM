@@ -1479,6 +1479,67 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
    1.0430 / 1.0473, control 1.0377. C_d: 0.01695, 0.01627 / 0.01583, 0.01761. The 0.90 is the control's
    excess, not an immersed deficit; the snapped mesh is a fair same-grid control for the lower-layer
    collapse and the forces, but not for the upper-layer level.
+48. **Baseline shifts of the HoreKa 2 rerun, attributed** (2026-12-13; `~/runs/attrib`, draco and
+   cetus, v2412). Every regression FAIL of the rerun (33fd1a6, and 8c37f28 for the backward +
+   `ddtCorr` cases) was traced on one host with builds before and after the candidate commits:
+   5e89b32 (`iddes_v17run`, before findings 43-45), 33fd1a6 with finding 44 reverted (`f44revert`),
+   8c37f28 (`iddes`), 8c6cc10 (`convup`) and the BDF2 merge points bb577ba, 5af3b8c, aa49a6d, 6f670bd
+   (`bisect/`). Steady runs to convergence; transients over their first 20-30 steps against the
+   baseline force histories. The platform (HoreKa 2 v2506 against local v2412) is no cause: the
+   builds before a change reproduce the baselines locally to round-off (V12 α 2 D/h 40: bb577ba on
+   draco equals the HoreKa 2 baseline run over 19 steps to the printed digits).
+   - **Finding 43** (steady Rhie-Chow flux independent of α_U): every steady case with α_U < 1. The
+     pre-43 build equals the baseline (≤ 1.5e-6; V6 ≤ 1e-5) and the rerun differs by: G9 up to 5.8 %
+     in the error norms (c333c9c = baseline, 1650c5e = rerun to all digits), G7 steady tutorials
+     2e-6 to 3.6e-4 (cylinderRe1, _stl, _alphaField, twoCylinders; the PIMPLE ones 1e-12), V2
+     −6.5e-4 (N 41) to −3e-5 (N 161), V3 fixed cylinder −6.6e-5, V4 immersed −8.3e-5 (N 41), V6
+     −3.4e-4 in f/Re at D/h 32 (the large relative values at s 0 are f/Re ~ 1e-3), V7 inclined
+     channels ~3e-5 in u_tau, V15 wall-function heights ≤ 8.5e-4 in ν_t, V16 immersed C_Dp +6.5e-3 (h133), C_L ≤ 2e-3, and the steady parts of V10, V11, V14 and V5 (Re 20 ≤ 6e-4; not rerun with the pre-43 build, its
+     c41af04 run equals the baseline to 7e-12).
+   - **Finding 19** (8c6cc10, ibmConvection upwind) in the cases whose baselines predate it (2190505:
+     V10, V11, V14). The 8c6cc10 build equals the pre-43 build to all printed digits (V10 Re 100 D/h
+     24, V11 Re 100 D/h 24, V14 3Z over 30 steps), so 19 is the whole difference to the baseline.
+     The bubble V11 moves most: with 19 the recirculation u_min +13 % (Re 300 D/h 24), τ_max +6 %,
+     C_D −1.8 %; 43 then takes back about half (rerun +6.4 %, +3.9 %, −0.9 %). The run without
+     ibmConvection is unchanged by 19 and moves only with 43. V10 steady ≤ 1e-3 (C_D −6e-4 at
+     Re 200), V14 Re 20 C_D −1.6e-4; first step of V14 3Z 4e-6.
+   - **Backward `ddtCorr` for static bodies** (5af3b8c, BDF2 branch, merged in aa49a6d): every
+     backward + `ddtCorr` case with a static or rotating-in-place body (V5 Re 100, V10 Re 300, V12,
+     V14 3Z). Before, the IBM `ddtCorr` was the Euler form also with backward, inconsistent with the
+     backward old-time terms in H; the merge note said only "Euler paths bit-identical", and no static
+     backward case was rerun at the merge. First steps (relative to the force at that step): V5
+     Re 100 bb577ba = baseline exactly, 5af3b8c 7e-2 at step 4, aa49a6d 4.1e-2 (d0d7f9e, below),
+     unchanged from there to 8c37f28 apart from finding 44; V12 α 2 D/h 40 0.16; V14 3Z n16 7e-3.
+     At the end: V5 Re 100 C_L amplitude 3.6e-3, St 6e-4; V12 α 2 D/h 40 C_Lrms 0.043 → 0.070 (the
+     residual oscillation just above the shedding limit α 1.9), C_D +3.7 %, D/h 80 C_Lrms +7 %,
+     D/h 160 ≤ 7e-3; V14 3Z n16 C_L min −0.005 → −0.011, C_D max +1.1 %; V10 Re 300 C_Drms +4 %,
+     C_Lrms +2.8 % at D/h 32, ≤ 1e-2 at 48 and 64. Difference to OpenFOAM: the stock
+     `backwardDdtScheme::fvcDdtPhiCorr` multiplies both old levels by one coupling coefficient,
+     that of the first old level; since d0d7f9e the IBM computes the v1712 coefficient of the level
+     two steps back from that level. With a constant `ddtPhiCoeff` the two agree.
+   - **Finding 44** (pressure normalisation): small in the transients (V5 Re 100: 7e-7 in the
+     first step, 4e-7 of the lift history over t 0-2 against the 2.5e-3 shift above), but it is the
+     whole shift of the V6G Stokes-box time-step scan: terminal velocity at Δt 0.005 1.0125 → 1.0084
+     (the pre-43 build and `f44revert` give 1.011536 at t 1, 8c37f28 1.008489). The V6G Re 128
+     rotation (+7e-4) and β (+0.58 %), both REPORT, were not separated (44, 6f670bd and 1deeb0d are
+     the candidates); all gated V6G values agree with the baseline within 2e-4.
+   - **Transpose viscous stress with the group-averaged gradient** (4139c3c, finding 23, after the
+     V7 baseline 8c6cc10): V7 inclined channels, u_tau ≤ 9.4e-4 (h10 tilt 1:2: pressure gradient
+     −1.8e-3 with 4139c3c, its parent 30050b4, the 8c6cc10 build and the free-motion branch equal to
+     the baseline to 3e-10). The periodic strips (wall parallel to the mesh) are unchanged.
+   - **Finding 45** (`ddtPhiCoeff` −1 with backward): G7 moving tutorials (oscillatingCylinder
+     6.9e-5, galileanTranslating 1.0e-5), identical at 33fd1a6 and shifted at 8c37f28.
+   - **Finding 23 free-slip fixes** (e6d8b5e, 30050b4, after the V15 baseline 87d4ddb): V15 `lead`
+     (a free-slip box ahead of the plate) is already shifted with the pre-43 build (C_D +5.1e-4, ν_t
+     +9.7e-4), and 43 adds < 1e-6; the plate without the box is unchanged by both.
+   - **Not the code**: V16 bf_wr (stock simpleFoam) C_L +1.7 %. The suite runs 120 000 iterations;
+     the baseline came from the chunked local run continued to 480 000 (stationary). At 120 000 the
+     run is not stationary (C_L, C_D change 3.3e-3 over the last 10 %).
+   - **Metrics without a usable relative tolerance**: V10 C_L of the steady axisymmetric sphere
+     (|C_L| ≤ 3e-5, zero by symmetry: relative changes up to 21x), V12 α 0 mean C_L (has an atol),
+     V14 3Z n16 C_L min.
+   Nothing in the shifts is unexplained. 19, 43, 44, 45 and 4139c3c are documented fixes; the static
+   backward `ddtCorr` is a consistency fix that was not recorded as a result change until now.
 
 ### Decisions (2026-11-07)
 
