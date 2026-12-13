@@ -93,7 +93,10 @@ def to_pimple(d, deltaT, endTime, nWrite):
     t += ("solvers\n{\n"
           "    p { solver PCG; preconditioner DIC; tolerance 1e-13; relTol 0.01; }\n"
           "    pFinal { $p; relTol 0; }\n"
-          "    \"(U|nuTilda)\" { solver smoothSolver; smoother symGaussSeidel; tolerance 1e-15; relTol 0.1; }\n"
+          # PBiCGStab with DILU (user, 2026-12-13): symGaussSeidel stopped at its 1000-sweep cap in
+          # every U and nuTilda solve of a) and c) (linked pairs, as in V16). Plain DILU: the stock
+          # run of b) shares this dictionary, and the link constraint keeps every group on one rank
+          "    \"(U|nuTilda)\" { solver PBiCGStab; preconditioner DILU; tolerance 1e-15; relTol 0.1; }\n"
           "    \"(U|nuTilda)Final\" { $U; relTol 0; }\n}\n"
           "PIMPLE\n{\n    nOuterCorrectors 1;\n    nCorrectors 2;\n    nNonOrthogonalCorrectors 0;\n"
           + ("    pRefPoint %s;\n    pRefValue 0;\n" % pref if pref else "")
