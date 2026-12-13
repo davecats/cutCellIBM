@@ -1612,6 +1612,10 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
    Gates at f2fca63 (draco): G4, G6, G10, G11 PASS (G10 restart 3.4e-12); G7 moving tutorials move
    (oscillatingCylinder force 5.5e-5, galileanTranslating 1.3e-5 of the load scale; steady ones unchanged).
    Validation to follow (user): V5, V12, V10 Re 300, V14 3Z; baselines re-accepted with the user.
+   V5 (HoreKa 2 161322, f2fca63): all checks PASS; Re 20 bit-identical; Re 100 D/h 40 C_Lmax 0.99329 →
+   0.99540, C_Lmin −1.03013 → −1.03230 (the research prediction; C_Lmin 1.08 % from DFG), D/h 80 C_Lmax
+   0.98594, C_Lmin −1.02108 (0.06 % and 0.02 % from DFG, closer than before), St −1.6e-4 / −0.7e-4.
+   Baseline re-accepted from results/f2fca63_hk2v2506 (user, 2026-12-13).
 
 52. **V18 wall-function pressure: capped final solves from a start kick and parallel cuts through
    anisotropic cells** (2026-12-13, reported by the NeoN port, `~/runs/v18p`). HoreKa 2 run 153312 (8
