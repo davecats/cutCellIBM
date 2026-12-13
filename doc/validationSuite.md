@@ -1586,6 +1586,30 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
    balance is REPORT (the reference, not the subject). v17.py continues reused runs to their window
    and keeps the earlier log as a segment (`log.<app>.t<a>-<b>`).
 
+51. **Backward with `ddtCorr`: second order in time and stable on 2:1 grids by default**
+   (2026-12-13; research branch `ddtcorr_stab2`, note `doc/ddtcorrStab2.md`, runs
+   `~/runs/ddtcorr_stab2`; merged f2fca63). User: backward exists for second order in time, so it must
+   be second order and stable on the 2:1 interfaces an immersed mesh always has. Two parts, both needed:
+   - The pressure part of the Rhie–Chow deviation, interpolate(rAU ∇p) against interpolate(rAU)
+     interpolate(∇p), differs by O(Δt²) where the momentum diagonal jumps between neighbours (2:1 faces);
+     the steady deviation then has a first-order part (2:1 Taylor–Green, coefficient 1: order 1.96 →
+     1.54). `ddtCorrPressure`: the lagged pressure flux in the time-consistent form of Bartholomew et
+     al. 2018 (JCP 375:177, eq. 47–51), written per fluid volume (rAU α, ∇p/α). Order 2.00 at every Δt.
+   - The old deviation decays as dd/dt = −a d − P; at 2:1 inflow faces linear convection makes the
+     convective diagonal negative and a < 0 (finding 45). The gain cap made a = 0 there (linear drift).
+     `ddtCorrDiag positive`: the old-deviation coefficient from 1/(A − min(convective diagonal, 0)),
+     acting only where that diagonal is negative. V12 α 0 and α 2, D/h 40, to t 150: corner deviation
+     bounded (α 0 between −3e-5 and 1.4e-4; −1: 3.9e-4), no growth or drift.
+   Defaults now: backward + `ddtCorr` → `ddtPhiCoeff 1`, `ddtCorrDiag positive`, `ddtCorrPressure yes`;
+   Euler unchanged (v1712 coefficient, no new terms). The convective diagonal comes from the convection
+   matrix of the momentum equation (one assembly; bit-identical to the research build over 20 steps of
+   V5 Re 100). Cost about +3 %. Research results against −1: V5 Re 100 D/h 40 C_Lmax 0.99329 → 0.99540,
+   St −1.6e-4; V12 α 0 C_D +0.08 %, C_Lrms +0.3 %; V12 α 2 D/h 40 C_Lrms 0.0698 → 0.0846 (+21 %, the
+   residual oscillation just above the shedding limit), C_D +1.6 %; oscillating cylinder ≤ 2e-4.
+   Gates at f2fca63 (draco): G4, G6, G10, G11 PASS (G10 restart 3.4e-12); G7 moving tutorials move
+   (oscillatingCylinder force 5.5e-5, galileanTranslating 1.3e-5 of the load scale; steady ones unchanged).
+   Validation to follow (user): V5, V12, V10 Re 300, V14 3Z; baselines re-accepted with the user.
+
 ### Decisions (2026-11-07)
 
 - **D1** Tier-1 baseline accepted from 5008932 (`validation/suite/baseline/`), V12 with its FAIL;
