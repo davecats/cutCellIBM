@@ -34,7 +34,22 @@ from foamio import latest_time, read_field
 ID, KIND, TIER = "V10", "case", 2
 TITLE = "SPH: rigid sphere in a uniform stream, Re 20-300"
 STRESSES, RELIES = ["K1", "K3", "K7", "K8"], ["G1", "G2", "G3", "V2"]
-REGRESSION = (1e-4,)
+RTOL = 1e-4
+
+
+def load_atol(b):
+    """absolute tolerance of the force coefficients: RTOL times the load scale of their run, max |C_D|,
+    |C_L| of the baseline (as V12). The C_L of the steady axisymmetric runs (Re <= 200) is zero by
+    symmetry; a relative tolerance on it measures round-off. St and the wake geometry stay relative."""
+    scale = {}
+    for k, v in b.items():
+        if v is not None and k.endswith(("_C_L", "_C_D")):
+            run = k[:k.index("_C_")]
+            scale[run] = max(scale.get(run, 0.0), abs(v))
+    return {k: RTOL*scale.get(k[:k.index("_C_")], 0.0) for k in b if "_C_" in k}
+
+
+REGRESSION = (RTOL, None, load_atol)
 
 R = 0.5
 CYL = common.TUTORIALS / "cylinderRe1"

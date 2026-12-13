@@ -1549,8 +1549,11 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
    backward `ddtCorr` is a consistency fix that was not recorded as a result change until now.
    **Baselines re-accepted from the HoreKa 2 rerun** (user, 2026-12-13): G9, V2, V3, V4, V6, V7, V11,
    V15, V6G from 33fd1a6 (`results/33fd1a6_hk2v2506`), G7, V5, V12, V14 from 8c37f28
-   (`results/8c37f28_hk2v2506`). Every reference check keeps its status. V10 and V16 wait for their
-   suite fixes (C_L tolerance of the axisymmetric sphere; bf_wr iteration budget).
+   (`results/8c37f28_hk2v2506`). Every reference check keeps its status. V10: the regression of the
+   force coefficients gets the load-scale absolute tolerance of V12 (RTOL times the run's max |C_D|,
+   |C_L|; the C_L of the steady axisymmetric runs is zero by symmetry), then accepted from 8c37f28
+   (user, 2026-12-13); against the old baseline the worst is then the Re 20 bubble length x_s at D/h
+   48 (4.6e-3, findings 19 and 43). V16 waits for the bf_wr iteration budget.
 
 ### Decisions (2026-11-07)
 
