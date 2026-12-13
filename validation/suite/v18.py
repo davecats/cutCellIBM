@@ -200,7 +200,9 @@ def transient(src, d, mesh, model):
         for name in ("constant", "system", "0"):
             shutil.copytree(src / name, d / name)
         last = times(src)[-1]
-        for f in ("U", "p", "nuTilda", "nut"):
+        # phi too: without the converged flux the first step starts from the interpolated
+        # velocity and lifts the whole pressure field by ~0.5 (finding 52)
+        for f in ("U", "p", "nuTilda", "nut", "phi"):
             shutil.copy2(last / f, d / "0" / f)
     sch = d / "system" / "fvSchemes"
     sch.write_text(sch.read_text().replace("bounded Gauss", "Gauss"))
@@ -347,7 +349,7 @@ def bf_transient(src, d, model, prefix="bf"):
             shutil.copytree(src / name, d / name)
         common.set_keys(d / "system" / "decomposeParDict", numberOfSubdomains=np_)
         last = times(src)[-1]
-        for f in ("U", "p", "nuTilda", "nut"):
+        for f in ("U", "p", "nuTilda", "nut", "phi"):  # phi: finding 52
             shutil.copy2(last / f, d / "0" / f)
         sch = d / "system" / "fvSchemes"
         sch.write_text(sch.read_text().replace("bounded Gauss", "Gauss"))
