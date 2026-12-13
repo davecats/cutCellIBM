@@ -1439,7 +1439,11 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
    same normalisation makes the late-phase non-final pressure solves (relTol 0.01) ask for less than the
    attainable floor (~6e-8 on wr, ~2e-6 on the snapped control), so they run to the 1000-iteration cap
    (wr from t ≈ 5.55: 23 s instead of 1.3 s per step). That costs time only, since pFinal 1e-6 is met.
-   Possible remedy, not applied: a non-final p tolerance equal to pFinal's.
+   Remedy (user, 2026-12-13): in the V18 transients the non-final p gets pFinal's absolute
+   tolerance (immersed 1e-6 wr / 1e-7 wf, body-fitted 1e-6). Scan of the HoreKa 2 rerun logs: capped
+   non-final solves only in V18 (wr_sa 1 852 of 144 000, the other V18 runs 18-117, mostly after the
+   steady start); V5, V10, V12, V14, V17, V6G 0-4 per run, left unchanged. Applies from the next V18 run
+   (V18 has no regression baseline).
 47. **V18 wall-resolved: the leading-edge state is not time-step converged at Δt 2.5e-4**
    (2026-12-08 to 12-10; runs in `~/runs/iddes/v18_le`, HK2 150482). After finding 46 the wr
    DDES-ZDES2020 upper layer still failed against the stock body-fitted control of the same grid

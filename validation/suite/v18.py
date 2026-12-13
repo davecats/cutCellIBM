@@ -214,12 +214,15 @@ def transient(src, d, mesh, model):
     # wr 1e-6 (user, 2026-12-05): on the wall-resolved mesh 1e-7 is the round-off floor (wr_iddes
     # final solves at the 1000-iteration cap with residuals 1-2e-7; wr_iddes 64 h, wr_ddes 39 h
     # projected), as the body-fitted transients
+    # the non-final solves get the final absolute tolerance (user, 2026-12-13, finding 46): with
+    # relTol 0.01 they asked for less than the attainable floor late in the run and took the
+    # 1000-iteration cap (wr_sa from t 5.5: 23 s per step instead of 1.3)
     ptol = "1e-6" if mesh == "wr" else "1e-7"
     fs.write_text(common.header("dictionary", "fvSolution") + """
 solvers
 {
-    p { solver PCG; preconditioner { preconditioner linkedGroup; base %s; } tolerance 1e-8; relTol 0.01; }
-    pFinal { $p; tolerance %s; relTol 0; }
+    p { solver PCG; preconditioner { preconditioner linkedGroup; base %s; } tolerance %s; relTol 0.01; }
+    pFinal { $p; relTol 0; }
     "(U|nuTilda)" { solver PBiCGStab; preconditioner { preconditioner linkedGroup; base DILU; } tolerance 1e-10; relTol 0.01; }
     "(U|nuTilda)Final" { $U; relTol 0; }
     %s
@@ -359,9 +362,10 @@ solvers
     // (first runs of f9ab9a2, kept as *.nonorth1); with PCG the cost sat in the non-orthogonal
     // corrector's solve (185 iterations for two orders, 3.9 s per step on 16 ranks); without it,
     // as in the immersed runs (non-orthogonality at most 24 deg, mean 0.7), 0.42 s per step on 8.
-    // Final tolerance 1e-6, below the ~3e-6 the capped GAMG solves reached
-    p { solver PCG; preconditioner { preconditioner GAMG; smoother DICGaussSeidel; nCellsInCoarsestLevel 10; tolerance 0; relTol 0.01; } tolerance 1e-8; relTol 0.01; }
-    pFinal { $p; tolerance 1e-6; relTol 0; }
+    // Final tolerance 1e-6, below the ~3e-6 the capped GAMG solves reached; the non-final solves
+    // get the same absolute tolerance (finding 46: relTol 0.01 asked for less than the floor)
+    p { solver PCG; preconditioner { preconditioner GAMG; smoother DICGaussSeidel; nCellsInCoarsestLevel 10; tolerance 0; relTol 0.01; } tolerance 1e-6; relTol 0.01; }
+    pFinal { $p; relTol 0; }
     "(U|nuTilda)" { solver PBiCGStab; preconditioner DILU; tolerance 1e-10; relTol 0.01; }
     "(U|nuTilda)Final" { $U; relTol 0; }
     %s
