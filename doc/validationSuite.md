@@ -1616,6 +1616,12 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
    0.99540, C_Lmin −1.03013 → −1.03230 (the research prediction; C_Lmin 1.08 % from DFG), D/h 80 C_Lmax
    0.98594, C_Lmin −1.02108 (0.06 % and 0.02 % from DFG, closer than before), St −1.6e-4 / −0.7e-4.
    Baseline re-accepted from results/f2fca63_hk2v2506 (user, 2026-12-13).
+   V12 (HoreKa 2 161323, f2fca63, 12.6 h): 17 checks PASS, 15 REPORT. Gated meshes move ≤ 0.3 %: α 0
+   D/h 80 C_D −0.04 %, C_Lrms +0.003 %, St −0.04 %; α 1 D/h 80 C_L +0.02 %, C_D −0.08 %; α 2 D/h 160
+   C_D 0.2895 → 0.2886 (ref 0.29 ± 0.02), C_Lrms 0.00525 → 0.00527. Coarse α 2 D/h 40 C_Lrms 0.0698 →
+   0.0846 (+21 %, just above the shedding limit), C_D +1.6 %; the residual oscillation decays with
+   refinement (0.0846, 0.0087, 0.0053) and C_D converges to the reference (0.325, 0.291, 0.289).
+   Baseline re-accepted from results/f2fca63_hk2v2506 (user, 2026-12-13).
 
 52. **V18 wall-function pressure: capped final solves from a start kick and parallel cuts through
    anisotropic cells** (2026-12-13, reported by the NeoN port, `~/runs/v18p`). HoreKa 2 run 153312 (8
