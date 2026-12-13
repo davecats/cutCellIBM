@@ -11,18 +11,37 @@ surfaceScalarField phiHbyA("phiHbyA", ibm.flux(HbyA));
 
 if (pimple.ddtCorr())
 {
-    // ddtPhiCoeff: by default the v1712 coefficient (-1), as OpenFOAM's,
-    // with Euler and backward. The full old-flux correction (1) makes the
-    // Rhie-Chow part of the face flux second order in time with backward
-    // (first order otherwise, finding 40), but with backward it is unstable
-    // at the corners of 2:1 refinement boxes, also in stock pimpleFoam
-    // (finding 45: V12, V10 blew up at t 17-24); an option in the PIMPLE
-    // dictionary
+    // ddtPhiCoeff: the v1712 coefficient (-1) with Euler, as OpenFOAM's; with
+    // backward the full old-flux correction (1), which the Rhie-Chow part of
+    // the face flux needs for second order in time (finding 40), made stable
+    // at the inflow side of 2:1 faces by the old-deviation coefficient from
+    // the diagonal without the negative convective part (ddtCorrDiag
+    // positive, UEqn.H) and second order there by the time-consistent
+    // pressure part (ddtCorrPressure): findings 45 and 51 (user, 2026-12-13)
+    tmp<volScalarField> trAUd;
+    if (tconvA.valid())
+    {
+        trAUd = 1.0/(1.0/rAU - min(tconvA(), dimensionedScalar(tconvA().dimensions(), Zero)));
+    }
     phiHbyA += ibm.ddtCorr
     (
         rAU, U, phi,
-        pimple.dict().getOrDefault<scalar>("ddtPhiCoeff", -1)
+        pimple.dict().getOrDefault<scalar>
+        (
+            "ddtPhiCoeff", backwardU ? 1 : -1
+        ),
+        pimple.dict().getOrDefault<bool>("ddtCorrGainLimit", false),
+        trAUd.valid() ? trAUd.get() : nullptr
     );
+    if (pimple.dict().getOrDefault<bool>("ddtCorrPressure", backwardU))
+    {
+        volVectorField gradp0(ibm.grad(p));
+        ibm.groupMean(gradp0);
+        phiHbyA += ibm.ddtCorrPressure
+        (
+            rAU, trAUd.valid() ? trAUd() : rAU, p, gradp0
+        );
+    }
 }
 
 if (p.needReference())

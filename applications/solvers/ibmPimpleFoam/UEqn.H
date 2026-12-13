@@ -19,10 +19,43 @@ tmp<volScalarField> tnuLam;
 if (ibmTurbulent) tnuLam = turbulence->nu();
 const volScalarField* nuLam = ibmTurbulent ? &tnuLam() : nullptr;
 
+// The time scheme and the ddtCorr options (finding 51): with backward and
+// ddtCorr the full old-flux correction (ddtPhiCoeff 1) with the old-deviation
+// coefficient from the diagonal without the negative convective part
+// (ddtCorrDiag positive: stable at the inflow side of 2:1 faces) and the
+// time-consistent pressure part (ddtCorrPressure: second order in time where
+// the diagonal jumps); with Euler the v1712 coefficient as before
+const bool backwardU =
+    word(mesh.ddtScheme("ddt(" + ibm.alpha().name() + ",U)")) == "backward";
+const word ddtCorrDiag
+(
+    pimple.dict().getOrDefault<word>
+    (
+        "ddtCorrDiag", backwardU && pimple.ddtCorr() ? "positive" : "rAU"
+    )
+);
+if (ddtCorrDiag != "rAU" && ddtCorrDiag != "positive")
+{
+    FatalErrorInFunction
+        << "ddtCorrDiag " << ddtCorrDiag << " (rAU or positive)"
+        << exit(FatalError);
+}
+
+tmp<fvVectorMatrix> tconv(ibm.convection(phi, U, nuLam));
+
+// The convective part of the (merged) diagonal, from the matrix of this
+// momentum equation, for ddtCorrDiag positive
+tmp<volScalarField> tconvA;
+if (pimple.ddtCorr() && ddtCorrDiag == "positive")
+{
+    tconvA = tconv().A();
+    ibm.mergeA(tconv(), tconvA.ref());
+}
+
 tmp<fvVectorMatrix> tUEqn
 (
     fvm::ddt(ibm.alpha(), U)
-  + ibm.convection(phi, U, nuLam)
+  + tconv
   - fvm::laplacian(ibm.thetaInterpolate(nuEff), U)
   + fvm::Sp(nuWall*ibm.noSlipCoeff(), U)
   + fvm::Sp(nuEff*ibm.blankCoeff(), U)

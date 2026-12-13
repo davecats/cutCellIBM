@@ -3931,9 +3931,14 @@ Foam::tmp<Foam::surfaceScalarField> Foam::cutCellGeometry::ddtCorr
     const volScalarField& rAU,
     const volVectorField& U,
     const surfaceScalarField& phi,
-    const scalar ddtPhiCoeff
+    const scalar ddtPhiCoeff,
+    const bool limitGain,
+    const volScalarField* rAUdPtr
 ) const
 {
+    // Coefficient of the old deviation: rAU, or rAUd (ddtcorr_stab2)
+    const volScalarField& rAUK = rAUdPtr ? *rAUdPtr : rAU;
+
     // fvc::ddtCorr with the theta-weighted flux of the old velocities:
     // Euler, or backward (backwardDdtScheme::fvcDdtPhiCorr)
     static bool warned = false;
@@ -4037,11 +4042,49 @@ Foam::tmp<Foam::surfaceScalarField> Foam::cutCellGeometry::ddtCorr
     volScalarField alpha0("alpha0", alpha_.oldTime());
     groupMean(alpha0);
 
+    // Face gain limit: the old deviation d = phi - flux(U) is carried as
+    // d^{n+1} = K/dt (c0 d^n - c00 d^{n-1}), K = interpolate(rAU alpha0):
+    // stable for G = b0 K/dt <= 1, b0 = c0 - c00 (1 with Euler)
+    auto gainLimit = [&](const surfaceScalarField& K, const scalar b0)
+    {
+        tmp<surfaceScalarField> tl
+        (
+            new surfaceScalarField
+            (
+                IOobject("ddtCorrGainLimit", mesh_.time().timeName(), mesh_),
+                mesh_,
+                dimensionedScalar(dimless, 1)
+            )
+        );
+        if (limitGain)
+        {
+            const scalar dtv = mesh_.time().deltaTValue();
+            surfaceScalarField& l = tl.ref();
+            forAll(l, facei)
+            {
+                const scalar G = b0*K[facei]/dtv;
+                l[facei] = G > 1 ? 1/G : 1;
+            }
+            forAll(l.boundaryField(), patchi)
+            {
+                fvsPatchScalarField& lb = l.boundaryFieldRef()[patchi];
+                const fvsPatchScalarField& Kb = K.boundaryField()[patchi];
+                forAll(lb, i)
+                {
+                    const scalar G = b0*Kb[i]/dtv;
+                    lb[i] = G > 1 ? 1/G : 1;
+                }
+            }
+        }
+        return tl;
+    };
+
     if (!backward)
     {
+        const surfaceScalarField K(fvc::interpolate(rAUK*alpha0));
         tmp<surfaceScalarField> tcorr
         (
-            fvc::interpolate(rAU*alpha0)*coeff*rDeltaT*(phi0 - phiU0)
+            gainLimit(K, 1)*K*coeff*rDeltaT*(phi0 - phiU0)
         );
         tcorr.ref().rename("ddtCorr(" + U.name() + ',' + phi.name() + ')');
         return tcorr;
@@ -4081,16 +4124,53 @@ Foam::tmp<Foam::surfaceScalarField> Foam::cutCellGeometry::ddtCorr
         coeff00 = dimensionedScalar(dimless, ddtPhiCoeff);
     }
 
+    const surfaceScalarField K0(fvc::interpolate(rAUK*alpha0));
     tmp<surfaceScalarField> tcorr
     (
-        rDeltaT
+        gainLimit(K0, c0 - c00)*rDeltaT
        *(
-            c0*coeff*fvc::interpolate(rAU*alpha0)*(phi0 - phiU0)
-          - c00*coeff00*fvc::interpolate(rAU*alpha00)*(phi00 - phiU00)
+            c0*coeff*K0*(phi0 - phiU0)
+          - c00*coeff00*fvc::interpolate(rAUK*alpha00)*(phi00 - phiU00)
         )
     );
     tcorr.ref().rename("ddtCorr(" + U.name() + ',' + phi.name() + ')');
     return tcorr;
+}
+
+
+Foam::tmp<Foam::surfaceScalarField> Foam::cutCellGeometry::ddtCorrPressure
+(
+    const volScalarField& rAU,
+    const volScalarField& rAUd,
+    const volScalarField& p,
+    const volVectorField& gradp
+) const
+{
+    // Fluid variables: rt = rAU alpha, g = grad(p)/alpha (ibm.grad is per
+    // cell volume, ~ alpha grad p), alpha the group fraction as in ddtCorr
+    volScalarField alphaG("alphaG", alpha_);
+    groupMean(alphaG);
+    const volScalarField rt(rAU*alphaG);
+    const volVectorField g
+    (
+        gradp/max(alphaG, dimensionedScalar(dimless, SMALL))
+    );
+    const surfaceScalarField rtf(fvc::interpolate(rt));
+    const surfaceScalarField Kd(fvc::interpolate(rAUd*alphaG));
+    const surfaceScalarField gS(fvc::flux(g));
+
+    // Product interpolation of the pressure part of flux(U), and the
+    // coefficient of its compact part made the old-deviation coefficient
+    tmp<surfaceScalarField> tE
+    (
+        theta_
+       *(
+            rtf*gS - fvc::flux(rAU*gradp)
+          + (rtf - Kd)*(fvc::snGrad(p)*mesh_.magSf() - gS)
+        )
+    );
+    tE.ref().rename("ddtCorrPressure");
+    return tE;
 }
 
 

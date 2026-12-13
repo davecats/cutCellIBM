@@ -11,3 +11,5 @@ wmake applications/utilities/ibmTruncationTC
 wmake applications/utilities/ibmFreeMotionTest
 wmake applications/solvers/ibmSimpleFoam
 wmake applications/solvers/ibmPimpleFoam
+wmake applications/solvers/pimpleDdtFoam
+wmake applications/utilities/ddtDeviation
