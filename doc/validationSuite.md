@@ -1622,6 +1622,10 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
    0.0846 (+21 %, just above the shedding limit), C_D +1.6 %; the residual oscillation decays with
    refinement (0.0846, 0.0087, 0.0053) and C_D converges to the reference (0.325, 0.291, 0.289).
    Baseline re-accepted from results/f2fca63_hk2v2506 (user, 2026-12-13).
+   G7 (draco, v2412, f2fca63): only the moving tutorials shift (oscillatingCylinder F 5.5e-5, M 3.2e-6;
+   galileanTranslating F 1.3e-5 of the load scale); the 19 other checks pass against the HoreKa 2
+   v2506 baseline, so the platform difference is below the gate. Baseline re-accepted from
+   results/f2fca63 (user, 2026-12-13).
 
 52. **V18 wall-function pressure: capped final solves from a start kick and parallel cuts through
    anisotropic cells** (2026-12-13, reported by the NeoN port, `~/runs/v18p`). HoreKa 2 run 153312 (8
