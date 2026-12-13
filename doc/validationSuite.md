@@ -1585,6 +1585,9 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
    the wf runs average over t 60-660 (wr keeps 60-260), the gate stays 0.05, and the stock wf
    balance is REPORT (the reference, not the subject). v17.py continues reused runs to their window
    and keeps the earlier log as a segment (`log.<app>.t<a>-<b>`).
+   HoreKa 2 record (continuation job 161242, evaluation 161329, v2506, key 7e11769, record in the clone
+   `cutCellIBM_sa2_v17eval`): V17 PASS; wf balance immersed 0.036 (PASS), stock 0.036 (REPORT); u_tau
+   immersed/stock −0.83 %; wr unchanged (balance 0.019–0.026, u_tau pairs +0.11 / −0.03 %).
 
 51. **Backward with `ddtCorr`: second order in time and stable on 2:1 grids by default**
    (2026-12-13; research branch `ddtcorr_stab2`, note `doc/ddtcorrStab2.md`, runs

@@ -151,3 +151,10 @@ gated values agree within 2e-4, the Re 128 β (+0.58 %) and the time-step scan a
 (cases with 2190505 baselines), 44, 45, 4139c3c (V7 inclined), the free-slip fixes (V15 `lead`), and the
 backward `ddtCorr` for static bodies from the BDF2 merge (V5, V10 Re 300, V12, V14 3Z); V16 bf_wr is the
 iteration budget (120 000 against the 480 000 of the baseline). No baseline accepted yet (user).
+
+2026-12-13 (later): V17 wall-function runs continued from t 260 to 660 (161242, clone at 20fe938; the
+first evaluation failed on the reconstructed time, fixed 2ff175b/efafeb7), evaluated by 161329 from the
+worktree `cutCellIBM_sa2_v17eval` (20fe938 + the fixes): **V17 PASS** (finding 50). Finding 51 (new
+backward default, f2fca63): clone at 2ff175b, build 161321, V5 161322, V12 161323, V14 161324
+(`--reuse 8c37f28/V14`, its 3Z runs moved to `ddtPhiCoeffm1_8c37f28/`), V10 161325 (`--reuse 33fd1a6/V10`,
+its Re 300 runs moved to `ddtPhiCoeffm1_8c37f28/`).
