@@ -541,22 +541,26 @@ writeMesh       no;
         run = "blockMesh > log.blockMesh 2>&1 && "
     if a.np > 1:
         # immersed: every linked group (small cut cell and master) on one processor, from the
-        # faceZone that ibmSetGeometry -linkZone writes (a split group slows the pressure solve)
+        # faceZone that ibmSetGeometry -linkZone writes (a split group slows the pressure solve);
+        # both kinds: the strongly coupled faces of the stretched far-field and wall cells too,
+        # from stiffFaceZone (a cut through them slows or stalls the pressure solve)
         write(os.path.join(d, "system/decomposeParDict"), header("dictionary", "decomposeParDict")
               + "numberOfSubdomains %d;\nmethod scotch;\n" % a.np
-              + ("constraints { links { type preserveFaceZones; zones (ibmLinkFaces); } }\n"
-                 if a.kind == "ibm" else ""))
+              + "constraints { links { type preserveFaceZones; zones (%s); } }\n"
+              % ("ibmLinkFaces stiffFaces" if a.kind == "ibm" else "stiffFaces"))
     if a.kind == "bf":
         run += "checkMesh > log.checkMesh 2>&1; "
         if a.np > 1:
             # every written time reconstructed: the convergence of the reference is checked on them
-            run += ("decomposePar -force > log.decomposePar 2>&1 && mpirun -np %d simpleFoam -parallel "
+            run += ("stiffFaceZone > log.stiffFaceZone 2>&1 && "
+                    "decomposePar -force > log.decomposePar 2>&1 && mpirun -np %d simpleFoam -parallel "
                     "> log.simpleFoam 2>&1 && reconstructPar > log.reconstructPar 2>&1" % a.np)
         else:
             run += "simpleFoam > log.simpleFoam 2>&1"
     else:
         run += ("checkMesh > log.checkMesh 2>&1; ibmSetGeometry -writeWallDist%s > log.geo 2>&1 && "
                 % (" -linkZone" if a.np > 1 else "") +
+                ("stiffFaceZone > log.stiffFaceZone 2>&1 && " if a.np > 1 else "") +
                 "postProcess -func writeCellCentres -time 0 > log.C 2>&1 && ")
         if a.np > 1:
             run += ("decomposePar -force > log.decomposePar 2>&1 && mpirun -np %d ibmSimpleFoam -parallel "

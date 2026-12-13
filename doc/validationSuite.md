@@ -1652,6 +1652,21 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
    - Effect: cost and the first unconverged steps only. The solved system is the same as in serial,
      the verdict uses later averages and forces (a uniform p offset does not change them). The NeoN
      port's AMG (coarsening across ranks) solves the scotch case in 25 iterations.
+   - Remedy (user, 2026-12-13): a decomposition constraint, not a solver change. `stiffFaceZone`
+     (9069ee8, mesh only) writes the faceZone stiffFaces of the faces whose conductance |Sf|·δ is at
+     least 10 times the weakest face of both cells (aspect ≳ 3). decomposePar keeps them on one processor
+     through the same preserveFaceZones entry as the link faces, and ignores a missing zone (identical
+     decomposition). V18 wf, 8 processes scotch: DIC 628 (serial 616), suite solver 29 and 22
+     iterations; 268 glued groups, largest 3 % of a processor's share, cells per processor within 2 %.
+     V18 bf (stock pimpleFoam): DIC 4259 (serial 4243, unconstrained 6684).
+   - Not this cause: GAMG-PCG stalls on the body-fitted V18 C-grid also in serial (0.19 after 3000 at
+     the first step; the HoreKa 2 runs average 7 iterations later). Left open.
+   - Suite (user: suite-wide): `common.LINK_CONSTRAINT` names both zones, `common.link_zone` also writes
+     stiffFaces, `common.STIFF_CONSTRAINT` and `common.stiff_zone` for the body-fitted cases (V16, V17,
+     `bodyfitted.py`); the NACA generator and the V18 snappy Allrun write the zone before decomposePar.
+     Zones on the current meshes: V16 C-grids 76 000-189 000 faces (largest group 2-4 % of a share),
+     V16 immersed h133 69 000; V5, V10, V14 and the V17 channels none, so their decomposition is
+     unchanged. G8 and G11 (decomposition gates), V6G and V13 keep their own dictionaries.
 
 ### Decisions (2026-11-07)
 

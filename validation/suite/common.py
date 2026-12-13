@@ -358,13 +358,23 @@ def value_points(case, t, C):
 # processor; the faceZone is written by ibmSetGeometry -linkZone before decomposePar. A group split
 # over processors makes the pressure solve converge much more slowly unless the preconditioner
 # is wrapped in linkedGroup (README section 4, doc/crossProcessorLinksHandout.md), as the
-# moving-body cases do
-LINK_CONSTRAINT = "constraints { links { type preserveFaceZones; zones (ibmLinkFaces); } }\n"
+# moving-body cases do. The same holds for the strongly coupled faces of stretched cells (graded
+# far fields, thin wall cells), immersed or body-fitted: zone stiffFaces from stiffFaceZone
+# (finding 52). decomposePar ignores a zone the mesh does not have (identical decomposition)
+LINK_CONSTRAINT = "constraints { links { type preserveFaceZones; zones (ibmLinkFaces stiffFaces); } }\n"
+STIFF_CONSTRAINT = "constraints { stiff { type preserveFaceZones; zones (stiffFaces); } }\n"
 
 
 def link_zone(d):
-    """write the faceZone of the link faces (serial, before decomposePar)"""
+    """write the faceZones of the link faces and of the stiff faces (serial, before decomposePar)"""
     sh("ibmSetGeometry -linkZone", d, "log.ibmSetGeometry.linkZone")
+    stiff_zone(d)
+
+
+def stiff_zone(d):
+    """write the faceZone of the strongly coupled faces of stretched cells (serial, before
+    decomposePar; finding 52)"""
+    sh("stiffFaceZone", d, "log.stiffFaceZone")
 
 
 def write_dict(path, cls, obj, body):

@@ -329,6 +329,7 @@ cd "${0%%/*}" || exit 1
 decomposePar -force > log.decomposeBackground 2>&1 &&
 mpirun --oversubscribe -np %d snappyHexMesh -overwrite -parallel > log.snappyHexMesh 2>&1 &&
 reconstructParMesh -constant > log.reconstructParMesh 2>&1 && checkMesh > log.checkMesh 2>&1;
+stiffFaceZone > log.stiffFaceZone 2>&1 &&
 decomposePar -force > log.decomposePar 2>&1 &&
 mpirun --oversubscribe -np %d simpleFoam -parallel > log.simpleFoam 2>&1 &&
 reconstructPar -latestTime > log.reconstructPar 2>&1

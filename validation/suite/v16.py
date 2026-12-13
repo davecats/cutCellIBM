@@ -269,7 +269,7 @@ timeFormat general; timePrecision 6; runTimeModifiable false;
 %s""" % ("ibmSimpleFoam" if ibm else "simpleFoam", 'libs ("libcutCellIBMTurbulence.so");\n' if ibm else "",
          END_MESH.get(mesh, END), END_MESH.get(mesh, END), fo))
     write_dict(d / "system" / "decomposeParDict", "dictionary", "decomposeParDict",
-               "numberOfSubdomains %d;\nmethod scotch;\n%s" % (NP, common.LINK_CONSTRAINT if ibm else ""))
+               "numberOfSubdomains %d;\nmethod scotch;\n%s" % (NP, common.LINK_CONSTRAINT if ibm else common.STIFF_CONSTRAINT))
     common.sh("plot3dToFoam -2D %r -noBlank grid.p2dfmt" % DZ, d, "log.plot3dToFoam")
     common.sh("topoSet", d, "log.topoSet")
     common.sh("createPatch -overwrite", d, "log.createPatch")
@@ -293,6 +293,8 @@ def _one(d, name, mesh, ibm, opt):
     app = "ibmSimpleFoam" if ibm else "simpleFoam"
     if ibm:
         common.link_zone(d)
+    else:
+        common.stiff_zone(d)
     common.sh("decomposePar -force", d, "log.decomposePar")
     common.sh(app, d, "log." + app, np_=NP)
     common.sh("reconstructPar -latestTime", d, "log.reconstructPar")

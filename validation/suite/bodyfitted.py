@@ -104,7 +104,7 @@ def common_files(d, nu, ranks, cofr):
                "simulationType laminar;\n")
     write_dict(Path(d) / "system" / "fvSchemes", "dictionary", "fvSchemes", SCHEMES)
     write_dict(Path(d) / "system" / "decomposeParDict", "dictionary", "decomposeParDict",
-               "numberOfSubdomains %d;\nmethod scotch;\n" % ranks)
+               "numberOfSubdomains %d;\nmethod scotch;\n%s" % (ranks, common.STIFF_CONSTRAINT))
     return ("functions { forces { type forces; libs (forces); patches (cylinder); rho rhoInf; rhoInf 1; "
             "CofR (%r %r 0); writeControl timeStep; writeInterval 1; } }" % cofr)
 
@@ -218,6 +218,7 @@ def run(d):
     ranks = json.loads((d / "case.json").read_text())["ranks"]
     common.sh("blockMesh", d, "log.blockMesh")
     common.sh("checkMesh", d, "log.checkMesh")
+    common.stiff_zone(d)
     common.sh("decomposePar -force", d, "log.decomposePar")
     common.sh("pimpleFoam", d, "log.pimpleFoam", np_=ranks)
 
