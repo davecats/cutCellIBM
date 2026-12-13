@@ -1564,6 +1564,20 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
    120 000 cap) leaves the regression metrics (kept as `report_metrics`), then accepted from 33fd1a6
    (user, 2026-12-13; the record's bf_wr metrics moved the same way at acceptance).
 
+49. **Three reports of the NeoN port session on the hybrid models** (2026-12-13, all confirmed on
+   the reference, user decisions the same day):
+   - G11 a) and c): the U and ν̃ `smoothSolver` (symGaussSeidel) stopped at its 1000-sweep cap in
+     every solve (a 150/150, c 80/80; ν̃ final residual 2e-5); the gates passed because serial and
+     parallel stalled alike. Now PBiCGStab + DILU (b560a74): ν̃ final residual ~1e-16, no capped
+     solve, G11 29 PASS. G11 has no regression baseline.
+   - The written f_d (`turbulenceFields fd`) in the standard shielding was OpenFOAM's, from
+     fvc::grad(U), while the length scale uses the gradient over the fluid. `fd()` now takes the
+     fluid gradient in both modes (DDES 1 − tanh((C_d1 r_d)^C_d2), IDDES max(1 − f_dt, f_B)); a
+     diagnostic only: G11 U, p, ν̃, ν_t and d̃ bit-identical before and after.
+   - OpenFOAM's `SpalartAllmarasDES::psi` returns 0 with `lowReCorrection false` (v2212 to v2506:
+     the field starts at zero), so the LES length would be 0. ibmSpalartAllmarasDDES/IDDES now stop
+     with a message in that case, as the port does; no case used it.
+
 ### Decisions (2026-11-07)
 
 - **D1** Tier-1 baseline accepted from 5008932 (`validation/suite/baseline/`), V12 with its FAIL;

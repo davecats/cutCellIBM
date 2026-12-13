@@ -109,6 +109,7 @@ public:                                                                        \
                 << type << ": shielding ZDES2020 is not implemented with "     \
                 << "useSigma" << exit(FatalError);                             \
         }                                                                      \
+        checkLowReCorrection(type);                                            \
     }                                                                          \
                                                                                \
     virtual ~Name() = default;                                                 \
@@ -126,6 +127,7 @@ public:                                                                        \
         )                                                                      \
         {                                                                      \
             zdes_.read(this->coeffDict());                                     \
+            checkLowReCorrection(this->type());                                \
             return true;                                                       \
         }                                                                      \
         return false;                                                          \
@@ -135,6 +137,20 @@ public:                                                                        \
     virtual tmp<volScalarField> fd() const;                                    \
                                                                                \
 protected:                                                                     \
+                                                                               \
+    /* OpenFOAM's SpalartAllmarasDES::psi returns 0 with lowReCorrection */    \
+    /* false (field initialised with zero; v2212 to v2506): the LES length */  \
+    /* would be 0. Refused, as by the NeoN port (user, 2026-12-13)       */    \
+    void checkLowReCorrection(const word& type) const                          \
+    {                                                                          \
+        if (!this->lowReCorrection_)                                           \
+        {                                                                      \
+            FatalErrorInFunction                                               \
+                << type << ": lowReCorrection false is not supported: "        \
+                << "OpenFOAM's SpalartAllmarasDES::psi then returns 0 "        \
+                << "(LES length scale 0)" << exit(FatalError);                 \
+        }                                                                      \
+    }                                                                          \
                                                                                \
     /* Enhanced protection of attached boundary layers (Deck & Renard) */     \
     ibmZDESShielding zdes_;                                                    \
@@ -223,11 +239,16 @@ tmp<volScalarField> ibmSpalartAllmarasDDES<BasicTurbulenceModel>::dTilda
 template<class BasicTurbulenceModel>
 tmp<volScalarField> ibmSpalartAllmarasDDES<BasicTurbulenceModel>::fd() const
 {
+    // The function the length scale used: from the velocity gradient over
+    // the fluid (OpenFOAM's fd() takes fvc::grad(U), which near immersed
+    // walls is not what the model saw)
+    const volTensorField gradU(this->ibmGradU());
     if (!zdes_.enhanced())
     {
-        return SpalartAllmarasDDES<BasicTurbulenceModel>::fd();
+        const volScalarField r(this->r(this->nuEff(), mag(gradU), this->y_));
+        return 1 - tanh(pow(this->Cd1_*r, this->Cd2_));
     }
-    return fP(this->ibmGradU());
+    return fP(gradU);
 }
 
 
@@ -319,11 +340,14 @@ tmp<volScalarField> ibmSpalartAllmarasIDDES<BasicTurbulenceModel>::dTilda
 template<class BasicTurbulenceModel>
 tmp<volScalarField> ibmSpalartAllmarasIDDES<BasicTurbulenceModel>::fd() const
 {
+    // As for DDES: from the velocity gradient over the fluid
+    const volTensorField gradU(this->ibmGradU());
     if (!zdes_.enhanced())
     {
-        return SpalartAllmarasIDDES<BasicTurbulenceModel>::fd();
+        const volScalarField r(this->r(this->nut_, mag(gradU), this->y_));
+        return max(tanh(pow(this->Cdt1_*r, this->Cdt2_)), fB());
     }
-    return max(1 - fP(this->ibmGradU()), fB());
+    return max(1 - fP(gradU), fB());
 }
 
 } // End namespace LESModels
