@@ -18,6 +18,14 @@ if (pimple.ddtCorr())
     const bool backwardU =
         word(mesh.ddtScheme("ddt(" + ibm.alpha().name() + ",U)"))
      == "backward";
+    // ddtcorr_stab2: ddtCorrDiag positive, the old-deviation coefficient
+    // from the diagonal without the negative part of the convective
+    // diagonal; ddtCorrPressure, the time-consistent pressure part
+    tmp<volScalarField> trAUd;
+    if (tconvA.valid())
+    {
+        trAUd = 1.0/(1.0/rAU - min(tconvA(), dimensionedScalar(tconvA().dimensions(), Zero)));
+    }
     phiHbyA += ibm.ddtCorr
     (
         rAU, U, phi,
@@ -25,8 +33,18 @@ if (pimple.ddtCorr())
         (
             "ddtPhiCoeff", backwardU ? 1 : -1
         ),
-        pimple.dict().getOrDefault<bool>("ddtCorrGainLimit", false)
+        pimple.dict().getOrDefault<bool>("ddtCorrGainLimit", false),
+        trAUd.valid() ? trAUd.get() : nullptr
     );
+    if (pimple.dict().getOrDefault<bool>("ddtCorrPressure", false))
+    {
+        volVectorField gradp0(ibm.grad(p));
+        ibm.groupMean(gradp0);
+        phiHbyA += ibm.ddtCorrPressure
+        (
+            rAU, trAUd.valid() ? trAUd() : rAU, p, gradp0
+        );
+    }
 }
 
 if (p.needReference())

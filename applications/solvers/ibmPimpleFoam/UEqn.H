@@ -77,6 +77,26 @@ if (ibm.zeroShear())
     UEqn += ibm.zeroShearSource(nuEff, U);
 }
 
+// ddtcorr_stab2: the convective part of the (merged) diagonal, for the
+// old-deviation coefficient 1/(A - min(convA, 0)) (ddtCorrDiag positive)
+const word ddtCorrDiag
+(
+    pimple.dict().getOrDefault<word>("ddtCorrDiag", "rAU")
+);
+tmp<volScalarField> tconvA;
+if (ddtCorrDiag == "positive")
+{
+    tmp<fvVectorMatrix> tconv(ibm.convection(phi, U, nuLam));
+    tconvA = tconv().A();
+    ibm.mergeA(tconv(), tconvA.ref());
+}
+else if (ddtCorrDiag != "rAU")
+{
+    FatalErrorInFunction
+        << "ddtCorrDiag " << ddtCorrDiag << " (rAU or positive)"
+        << exit(FatalError);
+}
+
 UEqn.relax();
 
 fvOptions.constrain(UEqn);

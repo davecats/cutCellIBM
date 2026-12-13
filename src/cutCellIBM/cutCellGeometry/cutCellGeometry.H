@@ -1194,13 +1194,44 @@ public:
             //  diagonal (linear convection with unequal weights at the
             //  inflow side of 2:1 faces): the deviation grows there at the
             //  rate -a/V of that (negative) diagonal part (ddtcorr_stab)
+            //  rAUd (ddtcorr_stab2): if given, the coefficient of the old
+            //  deviation is interpolate(rAUd alpha0) in place of
+            //  interpolate(rAU alpha0); rAUd = 1/(A - min(convA, 0)), the
+            //  diagonal without the negative part of the convective
+            //  diagonal, keeps the gain of the deviation below 1
             tmp<surfaceScalarField> ddtCorr
             (
                 const volScalarField& rAU,
                 const volVectorField& U,
                 const surfaceScalarField& phi,
                 const scalar ddtPhiCoeff = -1,
-                const bool limitGain = false
+                const bool limitGain = false,
+                const volScalarField* rAUdPtr = nullptr
+            ) const;
+
+            //- Pressure part of the Rhie-Chow deviation in time-consistent
+            //  form (ddtcorr_stab2). With the full old-flux correction the
+            //  deviation d = phi - flux(U) obeys, at convergence of the outer
+            //  iterations, d = K/dt (c0 d0 - c00 d00) - Pd with
+            //  Pd = theta interpolate(rAU) snGrad(p)|Sf| - interpolate(rAU grad p).Sf.
+            //  interpolate(rAU grad p) - interpolate(rAU) interpolate(grad p)
+            //  = -w(1-w) drAU d(grad p), drAU = O(dt^2 da) where the spatial
+            //  diagonal a jumps between neighbours (2:1 faces): the steady
+            //  deviation, Pd/(1 - G) with 1 - G = O(a dt), then has a part
+            //  first order in dt. The returned flux, added to phiHbyA (p of
+            //  the previous corrector), replaces Pd by Kd Pf with
+            //  Pf = theta (snGrad(p)|Sf| - interpolate(g).Sf), in the fluid
+            //  variables rt = rAU alpha (alpha the group fraction) and
+            //  g = grad(p)/alpha, Kd = interpolate(rAUd alpha) the old-deviation
+            //  coefficient (rAUd = rAU: Kd = interpolate(rt)). Then d is the
+            //  backward (Euler) discretisation of dd/dt = -a d - Pf/K-scaled,
+            //  second order in time.
+            tmp<surfaceScalarField> ddtCorrPressure
+            (
+                const volScalarField& rAU,
+                const volScalarField& rAUd,
+                const volScalarField& p,
+                const volVectorField& gradp
             ) const;
 
             //- One value of the flux on each coupled face: the two copies

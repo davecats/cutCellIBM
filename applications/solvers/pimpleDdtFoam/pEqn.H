@@ -20,6 +20,17 @@ if (pimple.ddtCorr())
     {
         phiHbyA += MRF.zeroFilter(Kf*fvc::ddtCorr(U, phi, Uf));
     }
+    if (pimple.dict().getOrDefault<bool>("ddtCorrE", false))
+    {
+        // Pressure part of the deviation made Kf (snGrad(p)|Sf| - interpolate(grad p).Sf)
+        // (lagged p; at convergence of the outer iterations exact):
+        // E = rAUf snGrad(p)|Sf| - interpolate(rAU grad p).Sf - Kf P_f
+        const volVectorField gradp(fvc::grad(p));
+        const surfaceScalarField snGp(fvc::snGrad(p)*mesh.magSf());
+        phiHbyA +=
+            rAUf*snGp - fvc::flux(rAU*gradp)
+          - Kf*(snGp - fvc::flux(gradp));
+    }
 }
 
 
