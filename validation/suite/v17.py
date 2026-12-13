@@ -335,8 +335,10 @@ def evaluate(ctx, res, keys):
         o["Re_tau"] = o["u_tau"]/NU
         # the end of the window by name: -latestTime takes the latest reconstructed time when the
         # case directory has one (a continued run keeps the earlier window's end, 260)
+        # (and its own log: common.sh skips a command whose log has finished, so a reused case with
+        # the log of t 260 would not reconstruct t 660)
         common.sh("reconstructPar -time %s -fields '(UMean UPrime2Mean nutMean %sMean)'" % (t, R_MODEL), d,
-                  "log.reconstructPar")
+                  "log.reconstructPar" + ("" if t_end(key) == T_END else ".t" + t))
         h, o["R_averaged"] = halves(d, t)
         prof[key] = h
         ut, G = o["u_tau"], o["G"]
