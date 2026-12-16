@@ -1626,6 +1626,14 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
    galileanTranslating F 1.3e-5 of the load scale); the 19 other checks pass against the HoreKa 2
    v2506 baseline, so the platform difference is below the gate. Baseline re-accepted from
    results/f2fca63 (user, 2026-12-13).
+   V14 (HoreKa 2 161324, f2fca63, 29.4 h, 3D-1Z reused): all reference checks PASS; only the
+   regression check fails. 3D-1Z is steady and unchanged. 3D-3Z D/h 46.8: C_Dmax +0.03 %, C_Lmin
+   −0.01268 → −0.01258, C_Lmax +0.07 %. The coarse D/h 15.6 mesh moves most: C_Lmin −0.0111 →
+   −0.0217 at dt/2 and −0.0139 → −0.0217 at dt. It is now independent of the time step (dt/2 vs dt:
+   C_Dmax 9e-6, C_Lmin 9e-4; before 3e-3 and 25 %). C_Lmin converges monotonically
+   (−0.0217, −0.0170, −0.0126). Its Richardson estimate is −0.01111 vs FeatFlow −0.010999 (+1.0 %,
+   was +2.7 %), and the C_L(t) L2 difference improves from 0.145 to 0.138. Baseline re-accepted from
+   results/f2fca63_hk2v2506 (user, 2026-12-16).
 
 52. **V18 wall-function pressure: capped final solves from a start kick and parallel cuts through
    anisotropic cells** (2026-12-13, reported by the NeoN port, `~/runs/v18p`). HoreKa 2 run 153312 (8
