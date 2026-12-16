@@ -135,9 +135,13 @@ class RunError(RuntimeError):
 
 
 REUSE = False   # suite.py run --reuse DIR: re-evaluate finished runs, skip commands already done
+UNFINISHED = set()   # suite.py run --reuse DIR --unfinished NAME,...: run directories whose solver was
+                     # stopped before its end time; evaluated on what they wrote, no command runs in them
 
 
 def done(cwd, log):
+    if REUSE and Path(cwd).name in UNFINISHED:
+        return True
     f = Path(cwd) / log
     return REUSE and f.exists() and "\nEnd" in f.read_text()[-2000:]
 

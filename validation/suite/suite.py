@@ -109,7 +109,12 @@ def main():
     ap.add_argument("--commit", default=None)
     ap.add_argument("--reuse", default=None, help="case root of an earlier run of ONE id: re-evaluate, "
                     "skipping the commands whose log ends with End (same commit only)")
+    ap.add_argument("--unfinished", default="", help="with --reuse: comma-separated run directories whose "
+                    "solver was stopped early; evaluated on the output they have, no command runs in them "
+                    "(the case reports them)")
     a = ap.parse_args()
+    assert not a.unfinished or a.reuse, "--unfinished needs --reuse"
+    common.UNFINISHED = set(filter(None, a.unfinished.split(",")))
     if a.action == "list":
         for cid in available():
             m = module(cid)

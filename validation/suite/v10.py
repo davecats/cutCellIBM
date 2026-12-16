@@ -300,7 +300,7 @@ def unsteady(ctx, dh, Re=300, dtfactor=1.0, src=None):
     co = max(float(x) for x in re.findall(r"Courant Number mean: \S+ max: (\S+)", log))
     st = meshes.periodic_statistics(t, cl, cd, WINDOW)
     return {"Re": Re, "Dh": dh, "dtfactor": dtfactor, "cells": ncells, "Co": co, "stats": st,
-            "series": [t[::20].tolist(), cd[::20].tolist(), cl[::20].tolist()]}
+            "t_end": float(t[-1]), "series": [t[::20].tolist(), cd[::20].tolist(), cl[::20].tolist()]}
 
 
 def chain(ctx, dh, quick=False):
@@ -409,6 +409,11 @@ def run(ctx, res):
         g, B = u1[-1], ref.RE300
         sq = lambda q: " ".join("%.5g" % r["stats"][q] for r in u1)
         res.report("Re 300 max Courant number", max(r["Co"] for r in un), note=" ".join("%.3f" % r["Co"] for r in un))
+        early = [r for r in un if r["t_end"] < END300 - DT]
+        if early:   # stopped before t = 300 (suite.py --unfinished): the window ends at their last force sample
+            res.report("Re 300 runs evaluated before t = %g (stopped early)" % END300, len(early),
+                       note="; ".join("D/h %d dt%g: statistics over t %.1f-%.1f" % (r["Dh"], r["dtfactor"],
+                                      r["t_end"] - WINDOW, r["t_end"]) for r in early))
         # mean C_D and St against the band of the published computations (user decision 2026-11-18):
         # C_D within 2 % of it, St inside it; J&P printed as the reference
         P = ref.RE300_PUBLISHED
