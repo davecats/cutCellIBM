@@ -1634,6 +1634,18 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
    (−0.0217, −0.0170, −0.0126). Its Richardson estimate is −0.01111 vs FeatFlow −0.010999 (+1.0 %,
    was +2.7 %), and the C_L(t) L2 difference improves from 0.145 to 0.138. Baseline re-accepted from
    results/f2fca63_hk2v2506 (user, 2026-12-16).
+   V10 (HoreKa 2 161325, f2fca63, Re 300 runs only, the steady cases reused): the user had D/h 64
+   stopped at t = 216.7 after 48.7 h, because its statistics had been converged since t ≈ 170
+   (C_D to 1e-6, St and C_Lrms to ~1e-4) and 16 h on 192 cores remained. It was evaluated with
+   `suite.py --unfinished` (52c5b76, branch v10eval on HoreKa 2) in job 175854. The D/h 64
+   statistics come over t 107–217 instead of 190–300 (≤ 4e-4 by the force history), and a REPORT
+   check names the stopped run. The result key is f2fca63b (same commit; the short hash grew).
+   All reference checks PASS, and the steady Re 20–250 runs are bit-identical. The Re 300 changes
+   shrink with refinement: D/h 32 C_D +0.22 %, St −0.07 %, C_Lrms +2.4 %; D/h 48 C_D +0.05 %,
+   C_Lrms +0.6 %; D/h 64 C_D 0.66373 → 0.66382, St 0.133899 → 0.133906, C_Lrms +0.16 %. The time
+   step no longer matters: D/h 32 dt/2 vs dt differs by 2.3e-6 in C_D, against 7.9e-4 before.
+   Baseline re-accepted from results/f2fca63_hk2v2506 (user, 2026-12-16). With V5, V12, G7 and V14,
+   finding 51 is validated.
 
 52. **V18 wall-function pressure: capped final solves from a start kick and parallel cuts through
    anisotropic cells** (2026-12-13, reported by the NeoN port, `~/runs/v18p`). HoreKa 2 run 153312 (8
