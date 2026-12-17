@@ -168,3 +168,27 @@ probed; D2-D4 apply to them in the same way after one probe each.
    locally on V14 n16 and V10 dh32 before any HoreKa 2 use.
 5. Baselines: the first run with the new settings gives new physics-case baselines, accepted by the
    user against references and body-fitted runs (D1), not against the old runs.
+
+Status 2026-12-17: items 1-4 implemented in 6232fd2 and tested locally (hydra).
+
+- V14 (`--quick`, n16): `re20_n16` and `3z_n16_dt1` as two concurrent `--only` runs, then the
+  evaluation with `--reuse`. C_Dmax 3.503939, identical to the probe d_c; max Courant 1.89 <= 2;
+  the n48-judged checks and the regression REPORT as intended.
+- V10 mapped start (D5 with D2/D3): `re300_dh48_dt1` from the HoreKa 2 dh32 state at t = 300,
+  dt 0.04, t = 0-149.5, 64 ranks on hydra, 6471 s (115 core-h). Window t = 40-149.5 against the
+  HoreKa 2 dh48 baseline (dt 0.01, from Re 250, window t = 190-300):
+
+  | | mapped, dt 0.04 | baseline | difference |
+  |---|---|---|---|
+  | C_D | 0.667396 | 0.667399 | -0.0005 % |
+  | \|C_L\| | 0.068479 | 0.068493 | -0.02 % (sign follows dh32, see below) |
+  | C_Lrms | 0.0109425 | 0.0109164 | +0.24 % |
+  | C_Drms | 0.00213966 | 0.00214016 | -0.02 % |
+  | St | 0.133555 | 0.133696 | -0.11 % |
+
+  Drift between the window halves: C_D 0.0006 %, C_Lrms 0.17 %, St 0.08 %. The 10-unit means of
+  C_D and C_L are periodic from t = 20 on (a slow modulation of period ~30 with C_L 0.065-0.071), so
+  the 40-unit transient is enough. The differences are the size of the dt effect measured on dh32
+  (C_Lrms -0.07 %, St -0.05 % for dt x4) and far below the mesh effect dh48 -> dh64 (C_Lrms -3.5 %).
+  The mean side force takes the sign of the dh32 state it is mapped from (+0.068 here, -0.068 in the
+  baseline); only |C_L| is judged.
