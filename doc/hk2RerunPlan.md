@@ -158,3 +158,19 @@ worktree `cutCellIBM_sa2_v17eval` (20fe938 + the fixes): **V17 PASS** (finding 5
 backward default, f2fca63): clone at 2ff175b, build 161321, V5 161322, V12 161323, V14 161324
 (`--reuse 8c37f28/V14`, its 3Z runs moved to `ddtPhiCoeffm1_8c37f28/`), V10 161325 (`--reuse 33fd1a6/V10`,
 its Re 300 runs moved to `ddtPhiCoeffm1_8c37f28/`).
+
+## HPC budget (2026-12-17, doc/hpcBudgetPlan.md D1-D6)
+
+Clone `$PROJECT/cutCellIBM_sa2` moved from branch `v10eval` (d4e3945, the same change as 52c5b76 here)
+to `feature_sa_iddes` at 3ccf022 (bundle `bundles/sa2.bundle`); build 176615. Physics cases run one
+Slurm job per run, written by `validation/hpc/horeka2/split.py` from the job directory
+`$PROJECT/ibmjobs_sa2` (load the OpenFOAM module first: the case modules need numpy):
+
+    module load OpenFOAM/v2506-foss-2025b
+    python3 ../cutCellIBM_sa2/validation/hpc/horeka2/split.py V10 <commit>/V10 [--finest] \
+        [--time re300_dh32_dt1=03:00:00 ...]            # prints the sbatch chain
+    ... --submit                                         # only after the user's go-ahead
+
+The cpu partition shares nodes (Exclusive=NO, OverSubscribe=NO): a job is billed for its own
+cores (2 CPUs per task, hyperthreads), so small runs no longer hold a whole node. Gates and
+verification cases keep the single `suite.sh` job.
