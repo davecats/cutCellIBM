@@ -21,7 +21,14 @@ extrapolation from D/h 23.4 and 46.8 with the formal order 2 (user, 2026-11-17: 
 against -0.0110 at D/h 23.4, 46.8, the C_L(t) shape and the time of the minimum right at 46.8; the
 lift at D/h 15.6 has the wrong sign, a D/h 94 run ~68 M cells), the finest mesh reported. The PIMPLE steady state differs from the
 SIMPLEC one through the rAU in the Rhie-Chow flux (dt against relaxation): -0.5 % C_D at D/h 15.6,
-order >= 3 in h in 2-D and 3-D, so the dt dependence at D/h 15.6 is a resolution effect."""
+order >= 3 in h in 2-D and 3-D, so the dt dependence at D/h 15.6 is a resolution effect.
+
+HPC budget (user, 2026-12-17, doc/hpcBudgetPlan.md): V14 is a physics case (D1: regression reported,
+not gated); 3D-3Z at Courant <= 2 (D2, replaces Co <= 0.5 of 2026-11-15; n16 probe: C_Lmin -0.37 %,
+1/200 of the n16 mesh error), 2 outer correctors, p 1e-7 / U 1e-8 (D3; 5.65x with D2, no change
+beyond the step); D/h 46.8 (n48) of 3D-3Z only with --finest (D6), without it the checks judged
+there are reported. The steady 3D-1Z runs keep all four meshes (n48: 11 min on 128 ranks)."""
+import contextlib
 import os
 
 import numpy as np
@@ -48,7 +55,7 @@ P1, P2 = (0.45, 0.2, 0.205), (0.55, 0.2, 0.205)
 NS = [16, 24, 32, 48]
 NP = {16: 16, 24: 32, 32: 64, 48: 128}    # ranks per run (0.32, 1.06, 2.5, 8.5 M cells)
 NS3 = [16, 24, 48]                   # 3D-3Z
-UMAX3, CO3, END3 = 3.75, 0.5, 8.0  # |u| bound for the time step: U_m 2.25 accelerates to 3.6 past the cylinder (V14.1)
+UMAX3, CO3, END3 = 3.75, 2.0, 8.0  # |u| bound for the time step: U_m 2.25 accelerates to 3.6 past the cylinder (V14.1); Co 2 (D2)
 
 
 def setup(d, n, Um, dtfactor=None):
@@ -97,16 +104,16 @@ relaxationFactors { equations { U 0.9; } fields { p 1.0; } }
 
 
 def unsteady_controls(d, hmin, dtfactor):
-    """3D-3Z as V5 2D-2: backward, PIMPLE 3 outer x 2 correctors, DIC-PCG behind linkedGroup; a
-    fixed dt = dtfactor * Co h/|u|, an integer number of steps to t = 8"""
+    """3D-3Z as V5 2D-2: backward, PIMPLE 2 outer x 2 correctors, DIC-PCG behind linkedGroup, p 1e-7,
+    U 1e-8 (D3); a fixed dt = dtfactor * Co h/|u|, an integer number of steps to t = 8"""
     t = (CYL / "system" / "fvSchemes").read_text().replace("default steadyState;", "default backward;")
     (d / "system" / "fvSchemes").write_text(t)
     write_dict(d / "system" / "fvSolution", "dictionary", "fvSolution", """
-solvers { p { solver PCG; preconditioner { preconditioner linkedGroup; base DIC; } tolerance 1e-9; relTol 0.01; }
+solvers { p { solver PCG; preconditioner { preconditioner linkedGroup; base DIC; } tolerance 1e-7; relTol 0.01; }
           pFinal { $p; relTol 0; }
-          U { solver PBiCGStab; preconditioner { preconditioner linkedGroup; base DILU; } tolerance 1e-10; relTol 0; }
+          U { solver PBiCGStab; preconditioner { preconditioner linkedGroup; base DILU; } tolerance 1e-8; relTol 0; }
           UFinal { $U; } }
-PIMPLE { momentumPredictor yes; nOuterCorrectors 3; nCorrectors 2; nNonOrthogonalCorrectors 0;
+PIMPLE { momentumPredictor yes; nOuterCorrectors 2; nCorrectors 2; nNonOrthogonalCorrectors 0;
          consistent yes; ddtCorr yes; }
 """)
     steps = int(np.ceil(END3/(dtfactor*CO3*hmin/UMAX3)))
@@ -179,10 +186,28 @@ def steady(ctx, n):
             "converged": "SIMPLE solution converged" in log}
 
 
-def run(ctx, res):
+def jobs_of(ctx):
     ns = NS[:1] if ctx.quick else NS
-    jobs = [(steady, (n,)) for n in ns] + [(unsteady, (n, 1.0)) for n in (NS3[:1] if ctx.quick else NS3)]
-    jobs += [] if ctx.quick else [(unsteady, (NS3[0], 0.5))]
+    ns3 = NS3[:1] if ctx.quick else (NS3 if ctx.finest else NS3[:-1])   # D6: n48 at milestones
+    jobs = [(steady, (n,)) for n in ns] + [(unsteady, (n, 1.0)) for n in ns3]
+    return jobs + ([] if ctx.quick else [(unsteady, (NS3[0], 0.5))])
+
+
+def name_of(j):
+    return "re20_n%d" % j[1][0] if j[0] is steady else "3z_n%d_dt%g" % j[1]
+
+
+def runs(ctx):
+    """(name, ranks, dependencies, steady) of every run, for one Slurm job per run (D4)"""
+    return [(name_of(j), NP[j[1][0]], [], j[0] is steady) for j in jobs_of(ctx)]
+
+
+def run(ctx, res):
+    jobs = jobs_of(ctx)
+    if common.ONLY:   # one Slurm job per run (D4)
+        unknown = common.ONLY - {name_of(j) for j in jobs}
+        assert not unknown, "--only: V14 has no run %s" % ", ".join(sorted(unknown))
+        jobs = [j for j in jobs if name_of(j) in common.ONLY]
     # 304 ranks in all: as many runs at a time as --jobs (cores) allows
     import threading
     free, cv = [max(ctx.jobs, max(NP[a[0]] for _, a in jobs))], threading.Condition()
@@ -200,6 +225,8 @@ def run(ctx, res):
                 cv.notify_all()
     jobs.sort(key=lambda j: (j[0] is steady, -NP[j[1][0]]))   # the long transient runs first
     out = common.pmap(one, jobs, len(jobs))
+    if common.ONLY:   # the evaluation is the last job's (without --only)
+        return
     st = sorted([r for k, r in out if k == "steady"], key=lambda r: r["n"])
     un = sorted([r for k, r in out if k == "unsteady"], key=lambda r: (r["n"], -r["dtfactor"]))
     res.data["steady"], res.data["unsteady"] = st, un
@@ -228,18 +255,21 @@ def run(ctx, res):
     sq = lambda q: " ".join("%.5g" % r[q] for r in u1)
     res.le("3D-3Z max Courant number", max(r["Co"] for r in un), CO3,
            " ".join("%.3f" % r["Co"] for r in un))
-    res.rel("3D-3Z C_Dmax, D/h = %.1f" % g["Dh"], g["C_Dmax"], B3["C_Dmax"], 0.01, sq("C_Dmax"))
-    if len(u1) >= 2:   # user (2026-11-17): judged extrapolated, as V11
-        a = u1[-2]
-        r = g["Dh"]/a["Dh"]
-        ext = lambda p: g["C_Lmin"] + (g["C_Lmin"] - a["C_Lmin"])/(r**p - 1)
-        res.rel("3D-3Z C_Lmin, Richardson-extrapolated from D/h %.1f/%.1f with the formal order 2"
-                % (a["Dh"], g["Dh"]), ext(2.0), B3["C_Lmin"], 0.10,
-                sq("C_Lmin") + "; order 1.5 / 2.5: %.5g / %.5g; D/h %.1f %+.1f %%"
-                % (ext(1.5), ext(2.5), g["Dh"], 100*(g["C_Lmin"]/B3["C_Lmin"] - 1)))
-        res.report("3D-3Z C_Lmin, D/h = %.1f (finest mesh)" % g["Dh"], g["C_Lmin"], B3["C_Lmin"], sq("C_Lmin"))
-    else:
-        res.rel("3D-3Z C_Lmin, D/h = %.1f" % g["Dh"], g["C_Lmin"], B3["C_Lmin"], 0.10, sq("C_Lmin"))
+    judged = (contextlib.nullcontext() if g["n"] == NS3[-1] else
+              res.reported("judged at D/h %.1f, run with --finest only (D6)" % (D/(H/NS3[-1]/4))))
+    with judged:   # quick runs and runs without --finest report these (D6)
+        res.rel("3D-3Z C_Dmax, D/h = %.1f" % g["Dh"], g["C_Dmax"], B3["C_Dmax"], 0.01, sq("C_Dmax"))
+        if len(u1) >= 2:   # user (2026-11-17): judged extrapolated, as V11
+            a = u1[-2]
+            r = g["Dh"]/a["Dh"]
+            ext = lambda p: g["C_Lmin"] + (g["C_Lmin"] - a["C_Lmin"])/(r**p - 1)
+            res.rel("3D-3Z C_Lmin, Richardson-extrapolated from D/h %.1f/%.1f with the formal order 2"
+                    % (a["Dh"], g["Dh"]), ext(2.0), B3["C_Lmin"], 0.10,
+                    sq("C_Lmin") + "; order 1.5 / 2.5: %.5g / %.5g; D/h %.1f %+.1f %%"
+                    % (ext(1.5), ext(2.5), g["Dh"], 100*(g["C_Lmin"]/B3["C_Lmin"] - 1)))
+            res.report("3D-3Z C_Lmin, D/h = %.1f (finest mesh)" % g["Dh"], g["C_Lmin"], B3["C_Lmin"], sq("C_Lmin"))
+        else:
+            res.rel("3D-3Z C_Lmin, D/h = %.1f" % g["Dh"], g["C_Lmin"], B3["C_Lmin"], 0.10, sq("C_Lmin"))
     res.report("3D-3Z C_Lmax, D/h = %.1f" % g["Dh"], g["C_Lmax"], B3["C_Lmax"], sq("C_Lmax"))
     if len(u1) >= 3:
         Ce, p = common.richardson([1/r["Dh"] for r in u1], [r["C_Dmax"] for r in u1])

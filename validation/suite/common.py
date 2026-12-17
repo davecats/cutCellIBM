@@ -139,6 +139,15 @@ UNFINISHED = set()   # suite.py run --reuse DIR --unfinished NAME,...: run direc
                      # stopped before its end time; evaluated on what they wrote, no command runs in them
 
 
+ONLY = set()   # suite.py run --reuse DIR --only NAME,...: run the commands of these run directories only
+               # (one Slurm job per run, doc/hpcBudgetPlan.md D4); a command of any other run must be done
+               # already (an earlier job), else that run stops with SkipRun; no evaluation
+
+
+class SkipRun(Exception):
+    """a command outside the --only runs that is not done yet: its run is left to its own job"""
+
+
 def done(cwd, log):
     if REUSE and Path(cwd).name in UNFINISHED:
         return True
@@ -152,6 +161,8 @@ def sh(cmd, cwd, log, timeout=None, np_=1):
     cwd = Path(cwd)
     if done(cwd, log):
         return 0.0
+    if ONLY and cwd.name not in ONLY:
+        raise SkipRun("%s in %s (not in --only, not done)" % (cmd.split()[0], cwd.name))
     if np_ > 1:
         cmd = "mpirun --oversubscribe -np %d %s -parallel" % (np_, cmd)
     script = "%s; source %s/etc/bashrc > /dev/null; %s" % (FOAM_ENV, REPO, cmd)
@@ -168,7 +179,11 @@ def sh(cmd, cwd, log, timeout=None, np_=1):
 def pmap(fn, items, jobs):
     """fn over items with at most jobs threads (each typically runs one OpenFOAM process)"""
     with ThreadPoolExecutor(max_workers=max(1, jobs)) as ex:
-        return list(ex.map(fn, items))
+        fut = [ex.submit(fn, i) for i in items]
+    err = [f.exception() for f in fut if f.exception() is not None]
+    if err:   # a real failure before a SkipRun (--only: the other runs are skipped on purpose)
+        raise next((e for e in err if not isinstance(e, SkipRun)), err[0])
+    return [f.result() for f in fut]
 
 
 def last_match(text, pattern, group=1, cast=float):
@@ -288,6 +303,21 @@ class Result:
 
     def report(self, name, value, ref=None, note=""):
         self.add(name, "REPORT", value, ref, None, note)
+
+    def reported(self, why):
+        """context: the PASS / FAIL checks added inside become REPORT, the verdict kept in the note
+        (physics cases: the regression, D1; checks judged on a finest mesh that did not run, D6)"""
+        import contextlib
+
+        @contextlib.contextmanager
+        def ctx():
+            n = len(self.checks)
+            yield
+            for c in self.checks[n:]:
+                if c["status"] in ("PASS", "FAIL"):
+                    c["note"] = "%s%s would be %s (%s)" % (c["note"], "; " if c["note"] else "", c["status"], why)
+                    c["status"] = "REPORT"
+        return ctx()
 
     def status(self):
         s = [c["status"] for c in self.checks]

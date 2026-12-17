@@ -2,7 +2,8 @@
 """Driver of the validation suite (doc/validationSuite.md §6).
 
     suite.py list
-    suite.py run G1 G2 ...|gates|tier1 [--jobs 8] [--quick] [--tier2]
+    suite.py run G1 G2 ...|gates|tier1 [--jobs 8] [--quick] [--tier2] [--finest]
+    suite.py run V10 --reuse DIR --only re300_dh48_dt1      one run of a case (one Slurm job per run)
     suite.py accept G1 ...|all [--commit c]     results/<c>/<id>.json -> baseline/<id>.json
     suite.py report [--commit c]                results/<c>/report.md, matrix.png, report.html
 
@@ -24,6 +25,10 @@ import common  # noqa: E402
 GATES = ["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9", "G10", "G11"]
 TIER1 = ["V1", "V2", "V3", "V4", "V5", "V7", "V12", "V13", "V15"]
 ALL = GATES + ["V%d" % i for i in range(1, 19)] + ["V6G"]
+# physics cases (user, 2026-12-17, doc/hpcBudgetPlan.md D1): judged on the references and against the
+# body-fitted runs; the regression against the previous run is reported, not gated. The gates and
+# verification cases (G1-G11, V1-V5, V7, V12, V13, V15) keep the strict regression.
+PHYSICS = ["V6", "V6G", "V10", "V11", "V14", "V16", "V17", "V18"]
 
 
 def module(cid):
@@ -42,6 +47,8 @@ class Ctx:
         self.jobs = args.jobs
         self.quick = args.quick
         self.tier2 = getattr(args, "tier2", False)
+        self.finest = getattr(args, "finest", False)   # the finest meshes of the physics cases (milestones, D6)
+        self.root.mkdir(parents=True, exist_ok=True)
         self.figdir = common.SUITE / "results" / self.commit / "figures"
         self.figdir.mkdir(parents=True, exist_ok=True)
 
@@ -55,11 +62,25 @@ def run(ids, args):
         res = common.Result(mod, ctx)
         t0 = time.time()
         print("== %s %s (%s)" % (cid, mod.TITLE, ctx.root), flush=True)
+        if common.ONLY:   # one run of the case (its own Slurm job): no evaluation, no result file
+            try:
+                mod.run(ctx, res)
+            except common.SkipRun:
+                pass
+            for n in sorted(common.ONLY):
+                logs = sorted((ctx.root / n).glob("log.*")) if (ctx.root / n).exists() else []
+                ok = [l.name for l in logs if "\nEnd" in l.read_text()[-2000:]]
+                print("  --only %s: %s" % (n, ", ".join(ok) or "no finished command"), flush=True)
+            continue
         try:
             mod.run(ctx, res)
             reg = getattr(mod, "REGRESSION", (1e-6,))
             if reg is not None:
-                common.regression(res, common.load_baseline(cid), *reg)
+                if cid in PHYSICS:
+                    with res.reported("physics case: regression reported, not gated, D1"):
+                        common.regression(res, common.load_baseline(cid), *reg)
+                else:
+                    common.regression(res, common.load_baseline(cid), *reg)
         except Exception as e:  # a crash is a FAIL of the gate, not of the driver
             res.add("run", "FAIL", None, note="%s: %s" % (type(e).__name__, e))
             traceback.print_exc()
@@ -106,15 +127,22 @@ def main():
     ap.add_argument("--jobs", type=int, default=8, help="concurrent OpenFOAM processes")
     ap.add_argument("--quick", action="store_true", help="coarse meshes only (driver test)")
     ap.add_argument("--tier2", action="store_true", help="tier-1 modules with their tier-2 runs as well")
+    ap.add_argument("--finest", action="store_true", help="physics cases with their finest meshes (milestones; "
+                    "without it the checks judged on the finest mesh are reported)")
     ap.add_argument("--commit", default=None)
     ap.add_argument("--reuse", default=None, help="case root of an earlier run of ONE id: re-evaluate, "
                     "skipping the commands whose log ends with End (same commit only)")
     ap.add_argument("--unfinished", default="", help="with --reuse: comma-separated run directories whose "
                     "solver was stopped early; evaluated on the output they have, no command runs in them "
                     "(the case reports them)")
+    ap.add_argument("--only", default="", help="with --reuse: comma-separated run directories; runs their "
+                    "commands only (the other runs must be done by earlier jobs, else they are skipped), "
+                    "no evaluation (a last job without --only evaluates)")
     a = ap.parse_args()
     assert not a.unfinished or a.reuse, "--unfinished needs --reuse"
+    assert not a.only or a.reuse, "--only needs --reuse"
     common.UNFINISHED = set(filter(None, a.unfinished.split(",")))
+    common.ONLY = set(filter(None, a.only.split(",")))
     if a.action == "list":
         for cid in available():
             m = module(cid)

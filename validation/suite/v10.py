@@ -18,7 +18,16 @@ from the wall shear the solver applies (separation()). Re_c of the non-axisymmet
 |C_L|^2 at Re 230 and 250 on the finest mesh (reported).
 
 The D/h 64 chain ran on HoreKa in
-2026-11 (build of 2190505 against its v2412 module, n16 V14 3D-3Z bit-identical, G1, G2 PASS)."""
+2026-11 (build of 2190505 against its v2412 module, n16 V14 3D-3Z bit-identical, G1, G2 PASS).
+
+HPC budget (user, 2026-12-17, doc/hpcBudgetPlan.md): V10 is a physics case (D1: regression reported,
+not gated). Re 300: dt 0.04 instead of 0.01 (D2), p 1e-7 / U 1e-8, 3 outer correctors kept (D3; dh32
+probe: 4.53x, St -0.05 %, C_Lrms -0.05 %; 2 outer correctors with the large step moved C_Lrms
++0.45 %). D/h 32 starts from Re 250 and runs to t = 300; D/h 48 and 64 start from the shedding state
+of the next coarser mesh at its end, mapped (nearest fluid cell), and run 40 units of transient plus
+the window (D5); the drift of the statistics between the two halves of the window is reported.
+D/h 64 only with --finest (D6), without it the checks judged there are reported."""
+import contextlib
 import os
 import shutil
 
@@ -61,7 +70,8 @@ BOXES = [((-5.2, -5.4, 0.0), (11.0, 5.4, 5.4)),     # level 1
 NP = {16: 8, 24: 16, 32: 32, 48: 64, 64: 128}          # ranks (0.27, 0.64, 2.2, 5.1 M cells)
 LOW, HIGH = [24, 32, 48], [32, 48, 64]
 RES_LOW, RES_HIGH = [20, 50, 100], [150, 200]
-DT, END300, WINDOW = 0.01, 300.0, 15/0.137       # Re 300: statistics over the last 15 periods
+DT, END300, WINDOW = 0.04, 300.0, 15/0.137       # Re 300: statistics over the last 15 periods; dt 0.04 (D2)
+END_MAPPED = 40.0 + WINDOW                         # Re 300 from the mapped state of the coarser mesh (D5)
 # the C_D references: Magnaudet et al. (table II of Blanco & Magnaudet) where given, else Fornberg's
 # table, else J&P figure 5 with its reading uncertainty (+-0.01 on the 0-3 axis) added to the tolerance
 CD_REF = {Re: ("Magnaudet et al. 1995", ref.CD_TABLE["Magnaudet et al. 1995"][Re]) for Re in (20, 50, 100)}
@@ -120,9 +130,9 @@ def setup(d, dh, Re, unsteady=False, lateral=None, full=False, wall="noSlip", **
         write_dict(d / "system" / "fvSolution", "dictionary", "fvSolution", """
 solvers { p { solver PCG; preconditioner { preconditioner linkedGroup; base { preconditioner GAMG;
                 smoother DICGaussSeidel; nCellsInCoarsestLevel 10; tolerance 0; relTol 0.01; } }
-              tolerance 1e-9; relTol 0.01; maxIter 1000; }
+              tolerance 1e-7; relTol 0.01; maxIter 1000; }
           pFinal { $p; relTol 0; }
-          U { solver PBiCGStab; preconditioner { preconditioner linkedGroup; base DILU; } tolerance 1e-10; relTol 0; }
+          U { solver PBiCGStab; preconditioner { preconditioner linkedGroup; base DILU; } tolerance 1e-8; relTol 0; }
           UFinal { $U; } }
 PIMPLE { momentumPredictor yes; nOuterCorrectors 3; nCorrectors 2; nNonOrthogonalCorrectors 0;
          consistent yes; ddtCorr yes; }
@@ -169,6 +179,26 @@ def start_from(d, src, perturb=0.0):
         i1 = txt.index("boundaryField")
         txt = txt[:i0] + "internalField %s;\n" % meshes.vector_list(U) + txt[i1:]
         (d / "0" / "U").write_text(txt)
+
+
+def map_from(d, src):
+    """initial U, p of case d from the latest time of src on another mesh of the family (D5): the
+    values of the nearest fluid cell (alpha > 0) of src"""
+    from scipy.spatial import cKDTree
+    t = latest_time(str(src))
+    Cs, _ = read_field(os.path.join(src, "0", "C"))
+    a, _ = read_field(os.path.join(src, "0", "ibmAlpha"))
+    Cd, _ = read_field(os.path.join(d, "0", "C"))
+    m = a > 0
+    i = cKDTree(Cs[m]).query(Cd)[1]
+    for f in ("U", "p"):
+        v, _ = read_field(os.path.join(src, t, f))
+        v = v[m][i]
+        lst = meshes.vector_list(v) if v.ndim == 2 else "nonuniform List<scalar> %d (%s)" % (
+            len(v), " ".join("%r" % float(x) for x in v))
+        txt = (d / "0" / f).read_text()
+        i0, i1 = txt.index("internalField"), txt.index("boundaryField")
+        (d / "0" / f).write_text(txt[:i0] + "internalField %s;\n" % lst + txt[i1:])
 
 
 class Field:
@@ -285,35 +315,66 @@ def steady(ctx, dh, Re, tag="", src=None, perturb=0.0, **opts):
     return out
 
 
-def unsteady(ctx, dh, Re=300, dtfactor=1.0, src=None):
+def unsteady(ctx, dh, Re=300, dtfactor=1.0, src=None, mapped=None):
+    """Re 300 from the Re 250 solution src on the same mesh to t = 300, or from the Re 300 run mapped
+    on a coarser mesh to t = END_MAPPED (D5)"""
     d = ctx.root / ("re%d_dh%d_dt%g" % (Re, dh, dtfactor))
     ncells = setup(d, dh, Re, unsteady=True)
     dt = DT*dtfactor
-    steps = int(round(END300/dt))
-    geometry.control_dict(d, "ibmPimpleFoam", endTime=END300, deltaT=repr(dt), writeInterval=steps)
+    end = END_MAPPED if mapped else END300
+    steps = int(round(end/dt))
+    geometry.control_dict(d, "ibmPimpleFoam", endTime=end, deltaT=repr(end/steps), writeInterval=steps)
     if src is not None:
         start_from(d, ctx.root / src)
+    if mapped is not None:
+        map_from(d, ctx.root / mapped)
     decomposed(d, "ibmPimpleFoam", NP[dh])
     t, cd, cl, _ = forces(d)
     log = (d / "log.ibmPimpleFoam").read_text()
     import re
     co = max(float(x) for x in re.findall(r"Courant Number mean: \S+ max: (\S+)", log))
     st = meshes.periodic_statistics(t, cl, cd, WINDOW)
+    w = t >= t[-1] - WINDOW/2   # drift: the first against the second half of the window
+    s1 = meshes.periodic_statistics(t[~w], cl[~w], cd[~w], WINDOW/2)
+    s2 = meshes.periodic_statistics(t[w], cl[w], cd[w], WINDOW/2)
+    drift = {q: float(s2[q]/s1[q] - 1) for q in ("C_D", "C_Lrms", "f")}
     return {"Re": Re, "Dh": dh, "dtfactor": dtfactor, "cells": ncells, "Co": co, "stats": st,
+            "start": mapped or src, "t_target": end, "drift": drift,
             "t_end": float(t[-1]), "series": [t[::20].tolist(), cd[::20].tolist(), cl[::20].tolist()]}
 
 
-def chain(ctx, dh, quick=False):
-    """Re 200 -> 250 (perturbed) -> 300 on one mesh; Re 230 (onset) on the finest"""
-    out = [("steady", steady(ctx, dh, 200))]
-    out.append(("steady", steady(ctx, dh, 250, src="re200_dh%d" % dh, perturb=0.01)))
-    if dh == HIGH[-1]:
-        out.append(("steady", steady(ctx, dh, 230, src="re200_dh%d" % dh, perturb=0.01)))
-    if not quick:
-        out.append(("unsteady", unsteady(ctx, dh, src="re250_dh%d" % dh)))
-        if dh == HIGH[0]:
-            out.append(("unsteady", unsteady(ctx, dh, dtfactor=0.5, src="re250_dh%d" % dh)))
-    return out
+def jobs_of(ctx):
+    """the runs of V10: (name, function, args, kwargs, ranks, dependencies). Re 200 -> 250 (perturbed)
+    on each high mesh, Re 230 (onset) on the finest; Re 300 from Re 250 on the coarsest high mesh
+    (and its dt/2 run), on the finer ones from the Re 300 run of the next coarser mesh, mapped (D5)"""
+    low, high = (LOW[:1], HIGH[:1]) if ctx.quick else (LOW, HIGH if ctx.finest else HIGH[:-1])
+    mid = LOW[1]
+    J = []
+    add = lambda name, fn, args, kw=None, deps=(): J.append((name, fn, args, kw or {}, deps))
+    for dh in high:
+        add("re200_dh%d" % dh, steady, (dh, 200))
+        add("re250_dh%d" % dh, steady, (dh, 250), {"src": "re200_dh%d" % dh, "perturb": 0.01}, ["re200_dh%d" % dh])
+        for Re in RES_HIGH:
+            if Re != 200:
+                add("re%d_dh%d" % (Re, dh), steady, (dh, Re))
+    if high[-1] == HIGH[-1]:
+        dh = high[-1]
+        add("re230_dh%d" % dh, steady, (dh, 230), {"src": "re200_dh%d" % dh, "perturb": 0.01}, ["re200_dh%d" % dh])
+    for dh in low:
+        for Re in RES_LOW:
+            add("re%d_dh%d" % (Re, dh), steady, (dh, Re))
+    if not ctx.quick:   # once per case: half against full domain, outer boundary, the IBM options
+        add("re50_dh%d_full" % mid, steady, (mid, 50), {"tag": "_full", "full": True})
+        add("re50_dh%d_lat15" % mid, steady, (mid, 50), {"tag": "_lat15", "lateral": 15.0})
+        add("re100_dh%d_noconv" % mid, steady, (mid, 100), {"tag": "_noconv", "ibmConvection": False})
+        add("re100_dh%d_merge0" % mid, steady, (mid, 100), {"tag": "_merge0", "mergeAlpha": 0.0})
+        h0 = high[0]
+        add("re300_dh%d_dt1" % h0, unsteady, (h0,), {"src": "re250_dh%d" % h0}, ["re250_dh%d" % h0])
+        add("re300_dh%d_dt0.5" % h0, unsteady, (h0,), {"dtfactor": 0.5, "src": "re250_dh%d" % h0}, ["re250_dh%d" % h0])
+        for a, b in zip(high[:-1], high[1:]):
+            add("re300_dh%d_dt1" % b, unsteady, (b,), {"mapped": "re300_dh%d_dt1" % a}, ["re300_dh%d_dt1" % a])
+    # the dict keys of steady() and the names above must agree (the --only selection, D4)
+    return J
 
 
 def band(res, name, value, ref_, lo, hi, note=""):
@@ -322,35 +383,53 @@ def band(res, name, value, ref_, lo, hi, note=""):
     res.add(name, "PASS" if ok else "FAIL", value, ref_, "%.4g-%.4g" % (lo, hi), note)
 
 
+def runs(ctx):
+    """(name, ranks, dependencies, steady) of every run, for one Slurm job per run (D4)"""
+    return [(j[0], NP[j[2][0]]*(2 if j[3].get("full") else 1), list(j[4]), j[1] is steady) for j in jobs_of(ctx)]
+
+
+def finest_only(res, dh):
+    """context: checks judged on the finest mesh (D/h 64) are reported when it did not run (D6)"""
+    return contextlib.nullcontext() if dh == HIGH[-1] else res.reported(
+        "judged at D/h %d, run with --finest only (D6)" % HIGH[-1])
+
+
 def run(ctx, res):
-    low, high = (LOW[:1], HIGH[:1]) if ctx.quick else (LOW, HIGH)
-    mid = LOW[1]
-    jobs = [(chain, dh, (dh, ctx.quick)) for dh in high]
-    jobs += [(steady, dh, (dh, Re)) for dh in low for Re in RES_LOW]
-    jobs += [(steady, dh, (dh, Re)) for dh in high for Re in RES_HIGH if Re != 200]
-    if not ctx.quick:   # once per case: half against full domain, outer boundary, the IBM options
-        jobs += [(steady, mid, (mid, 50), {"tag": "_full", "full": True}),
-                 (steady, mid, (mid, 50), {"tag": "_lat15", "lateral": 15.0}),
-                 (steady, mid, (mid, 100), {"tag": "_noconv", "ibmConvection": False}),
-                 (steady, mid, (mid, 100), {"tag": "_merge0", "mergeAlpha": 0.0})]
-    jobs = [j + ({},) if len(j) == 3 else j for j in jobs]
+    J = jobs_of(ctx)
     import threading
-    need = lambda j: NP[j[1]]*(2 if j[3].get("full") else 1)
-    free, cv = [max(ctx.jobs, max(need(j) for j in jobs))], threading.Condition()
+    need = lambda j: NP[j[2][0]]*(2 if j[3].get("full") else 1)
+    finished = {}   # name -> True (done) / False (failed or skipped)
+    if common.ONLY:   # one Slurm job per run (D4): the other runs are done by their own jobs
+        unknown = common.ONLY - {j[0] for j in J}
+        assert not unknown, "--only: V10 has no run %s" % ", ".join(sorted(unknown))
+        finished = {j[0]: True for j in J if j[0] not in common.ONLY}
+        J = [j for j in J if j[0] in common.ONLY]
+    free, cv = [max(ctx.jobs, max(need(j) for j in J))], threading.Condition()
 
     def one(j):
+        name, fn, args, kw, deps = j
         with cv:
+            cv.wait_for(lambda: all(d in finished for d in deps))
+            if not all(finished[d] for d in deps):
+                finished[name] = False
+                cv.notify_all()
+                raise common.SkipRun("%s: a run it starts from failed" % name)
             cv.wait_for(lambda: free[0] >= need(j))
             free[0] -= need(j)
+        ok = False
         try:
-            r = j[0](ctx, *j[2], **j[3])
-            return r if j[0] is chain else [("steady", r)]
+            r = fn(ctx, *args, **kw)
+            ok = True
+            return ("unsteady" if fn is unsteady else "steady", r)
         finally:
             with cv:
                 free[0] += need(j)
+                finished[name] = ok
                 cv.notify_all()
-    jobs.sort(key=lambda j: (j[0] is chain, need(j)))   # steady cases smallest first, the long chains last
-    out = [x for r in common.pmap(one, jobs, len(jobs)) for x in r]
+    J.sort(key=lambda j: (j[1] is unsteady, need(j)))   # steady cases smallest first, the long runs last
+    out = common.pmap(one, J, len(J))
+    if common.ONLY:   # the evaluation is the last job's (without --only)
+        return
     st = sorted([r for k, r in out if k == "steady"], key=lambda r: (r["tag"], r["Re"], r["Dh"]))
     un = sorted([r for k, r in out if k == "unsteady"], key=lambda r: (r["Dh"], -r["dtfactor"]))
     res.data["steady"], res.data["unsteady"] = st, un
@@ -370,28 +449,30 @@ def run(ctx, res):
         if not rs:
             continue
         f, seq = rs[-1], lambda q: " ".join("%.5g" % r[q] for r in rs)
-        name, cref, tol = steady_ref(Re, "C_D")
-        res.rel("Re %d C_D, D/h %d (%s)" % (Re, f["Dh"], name), f["C_D"], cref, tol, seq("C_D"))
-        if len(rs) >= 3:
-            Ce, p = common.richardson([1/r["Dh"] for r in rs], [r["C_D"] for r in rs])
-            res.report("Re %d observed order of C_D" % Re, p,
-                       note="extrapolated %.5g (%s %.5g, %+.2f %%)" % (Ce, name, cref, 100*(Ce/cref - 1)))
-        if Re >= 50:
-            for q, what in (("theta_s", "separation angle theta_s (deg)"), ("x_s", "bubble length x_s / D"),
-                            ("x_c", "vortex centre x_c / D"), ("y_c", "vortex centre y_c / D")):
-                name, v, tol = steady_ref(Re, q)
-                note = seq(q) + ("; spread over band widths 1-3 deg %.2f" % f["theta_s_spread"] if q == "theta_s" else "")
-                res.absolute("Re %d %s, D/h %d (%s)" % (Re, what, f["Dh"], name), f[q], v, tol, note)
-        elif Re == 20:
-            res.report("Re 20 separation angle theta_s (deg; J&P: onset at Re 20), D/h %d" % f["Dh"], f["theta_s"],
-                       note=seq("theta_s") + "; x_s " + seq("x_s"))
+        with finest_only(res, f["Dh"]) if Re in RES_HIGH else contextlib.nullcontext():
+            name, cref, tol = steady_ref(Re, "C_D")
+            res.rel("Re %d C_D, D/h %d (%s)" % (Re, f["Dh"], name), f["C_D"], cref, tol, seq("C_D"))
+            if len(rs) >= 3:
+                Ce, p = common.richardson([1/r["Dh"] for r in rs], [r["C_D"] for r in rs])
+                res.report("Re %d observed order of C_D" % Re, p,
+                           note="extrapolated %.5g (%s %.5g, %+.2f %%)" % (Ce, name, cref, 100*(Ce/cref - 1)))
+            if Re >= 50:
+                for q, what in (("theta_s", "separation angle theta_s (deg)"), ("x_s", "bubble length x_s / D"),
+                                ("x_c", "vortex centre x_c / D"), ("y_c", "vortex centre y_c / D")):
+                    name, v, tol = steady_ref(Re, q)
+                    note = seq(q) + ("; spread over band widths 1-3 deg %.2f" % f["theta_s_spread"] if q == "theta_s" else "")
+                    res.absolute("Re %d %s, D/h %d (%s)" % (Re, what, f["Dh"], name), f[q], v, tol, note)
+            elif Re == 20:
+                res.report("Re 20 separation angle theta_s (deg; J&P: onset at Re 20), D/h %d" % f["Dh"], f["theta_s"],
+                           note=seq("theta_s") + "; x_s " + seq("x_s"))
     ReL, CL = ref.lateral()
     r250 = [r for r in base if r["Re"] == 250]
     if r250:
         f = r250[-1]
         cref = float(CL[list(ReL).index(250)])
-        res.rel("Re 250 |C_L| (steady, not axisymmetric), D/h %d" % f["Dh"], abs(f["C_L"]), cref, 0.05,
-                " ".join("%.5g" % abs(r["C_L"]) for r in r250))
+        with finest_only(res, f["Dh"]):
+            res.rel("Re 250 |C_L| (steady, not axisymmetric), D/h %d" % f["Dh"], abs(f["C_L"]), cref, 0.05,
+                    " ".join("%.5g" % abs(r["C_L"]) for r in r250))
         res.report("Re 250 C_D, D/h %d" % f["Dh"], f["C_D"], note=" ".join("%.5g" % r["C_D"] for r in r250))
         r230 = [r for r in base if r["Re"] == 230]
         if r230:   # Landau: C_L^2 linear in Re - Re_c
@@ -409,21 +490,29 @@ def run(ctx, res):
         g, B = u1[-1], ref.RE300
         sq = lambda q: " ".join("%.5g" % r["stats"][q] for r in u1)
         res.report("Re 300 max Courant number", max(r["Co"] for r in un), note=" ".join("%.3f" % r["Co"] for r in un))
-        early = [r for r in un if r["t_end"] < END300 - DT]
-        if early:   # stopped before t = 300 (suite.py --unfinished): the window ends at their last force sample
-            res.report("Re 300 runs evaluated before t = %g (stopped early)" % END300, len(early),
-                       note="; ".join("D/h %d dt%g: statistics over t %.1f-%.1f" % (r["Dh"], r["dtfactor"],
-                                      r["t_end"] - WINDOW, r["t_end"]) for r in early))
+        early = [r for r in un if r["t_end"] < r.get("t_target", END300) - DT]
+        if early:   # stopped before their end time (suite.py --unfinished): the window ends at their last force sample
+            res.report("Re 300 runs evaluated before their end time (stopped early)", len(early),
+                       note="; ".join("D/h %d dt%g: statistics over t %.1f-%.1f of %.1f" % (r["Dh"], r["dtfactor"],
+                                      r["t_end"] - WINDOW, r["t_end"], r.get("t_target", END300)) for r in early))
+        dr = [r for r in un if "drift" in r]
+        if dr:   # D5: is the transient over before the window starts (mapped starts)?
+            res.report("Re 300 drift of the statistics over the window, second against first half, max |rel.|",
+                       max(abs(v) for r in dr for v in r["drift"].values()),
+                       note="; ".join("D/h %d dt%g from %s: C_D %+.1e, C_Lrms %+.1e, St %+.1e" % (
+                           r["Dh"], r["dtfactor"], r["start"], r["drift"]["C_D"], r["drift"]["C_Lrms"], r["drift"]["f"])
+                           for r in dr))
         # mean C_D and St against the band of the published computations (user decision 2026-11-18):
         # C_D within 2 % of it, St inside it; J&P printed as the reference
         P = ref.RE300_PUBLISHED
-        band(res, "Re 300 mean C_D, D/h %d (published band +- 2 %%)" % g["Dh"], g["stats"]["C_D"], B["C_D mean"],
-             0.98*min(v[0] for v in P.values()), 1.02*max(v[0] for v in P.values()),
-             sq("C_D") + "; published " + ", ".join("%s %.3f" % (k, v[0]) for k, v in P.items()))
-        band(res, "Re 300 St, D/h %d (published band)" % g["Dh"], g["stats"]["f"], B["St"],
-             min(v[1] for v in P.values()), max(v[1] for v in P.values()),
-             sq("f") + "; published " + ", ".join("%s %.3f" % (k, v[1]) for k, v in P.items()))
-        res.rel("Re 300 mean |C_L|, D/h %d" % g["Dh"], abs(g["stats"]["C_L"]), abs(B["C_L mean"]), 0.10, sq("C_L"))
+        with finest_only(res, g["Dh"]):
+            band(res, "Re 300 mean C_D, D/h %d (published band +- 2 %%)" % g["Dh"], g["stats"]["C_D"], B["C_D mean"],
+                 0.98*min(v[0] for v in P.values()), 1.02*max(v[0] for v in P.values()),
+                 sq("C_D") + "; published " + ", ".join("%s %.3f" % (k, v[0]) for k, v in P.items()))
+            band(res, "Re 300 St, D/h %d (published band)" % g["Dh"], g["stats"]["f"], B["St"],
+                 min(v[1] for v in P.values()), max(v[1] for v in P.values()),
+                 sq("f") + "; published " + ", ".join("%s %.3f" % (k, v[1]) for k, v in P.items()))
+            res.rel("Re 300 mean |C_L|, D/h %d" % g["Dh"], abs(g["stats"]["C_L"]), abs(B["C_L mean"]), 0.10, sq("C_L"))
         res.report("Re 300 C_L amplitude (sqrt 2 rms), D/h %d" % g["Dh"], np.sqrt(2)*g["stats"]["C_Lrms"],
                    B["C_L amplitude"], " ".join("%.4g" % (np.sqrt(2)*r["stats"]["C_Lrms"]) for r in u1))
         h = [r for r in un if r["Dh"] == HIGH[0]]
@@ -439,6 +528,7 @@ def run(ctx, res):
                           ("_noconv", 100, "ibmConvection off against on"),
                           ("_merge0", 100, "mergeAlpha 0 against 0.5")):
         if tag in ex:
+            mid = LOW[1]
             r0 = [r for r in base if r["Re"] == Re and r["Dh"] == mid][0]
             res.report("Re %d C_D, D/h %d: %s (rel.)" % (Re, mid, what), ex[tag]["C_D"]/r0["C_D"] - 1,
                        note="%.6g against %.6g" % (ex[tag]["C_D"], r0["C_D"]))
