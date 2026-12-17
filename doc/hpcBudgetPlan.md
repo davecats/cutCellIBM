@@ -6,7 +6,7 @@ And: gates and verification keep strict tolerances; physics cases that exercise 
 functionality only need to agree with the body-fitted run and stay close to the reference data on
 small enough grids, not match the previous version of the code, in particular with turbulent
 fluctuations. The user chose to measure the levers locally first (short probes, below) and decide
-from this document, one decision at a time. Nothing here is applied yet.
+from this document, one decision at a time. Decisions D1-D6 accepted by the user on 2026-12-17 (§3); implementation in §6.
 
 ## 1. Where the hours went
 
@@ -93,7 +93,7 @@ hour of the first run: stability, pressure iterations per step).
 
 ## 3. Proposed policy and settings (for the user's decision, one at a time)
 
-**D1. Classification** (user guidance 2026-12-16).
+**D1. Classification** (user guidance 2026-12-16). **Accepted by the user, 2026-12-17.**
 
 - *Gates* G1-G11 and *verification* V1-V5, V7, V12, V13, V15: strict regression tolerances, rerun
   for every change that can touch them. They are cheap (one round ~1 000 core-h).
@@ -102,27 +102,27 @@ hour of the first run: stability, pressure iterations per step).
   change that the gates already cover (finding 51 would have been: gates + V5 + V12, ~40 000 CPU-h
   saved); rerun at milestones (merge to main, report) or when they exercise something new.
 
-**D2. Time step for the physics cases: 4x.** V14 Courant <= 2 instead of <= 0.5 (replaces the user
+**D2. Time step for the physics cases: 4x.** **Accepted by the user, 2026-12-17.** V14 Courant <= 2 instead of <= 0.5 (replaces the user
 decision of 2026-11-15; the dt/2 check run on n16 stays, now at Courant 1); V10 dt 0.04 instead of
 0.01 (dh32 dt/2 check stays). Measured: V14 C_Lmin -0.37 % at n16 (1/200 of its mesh error), V10
 St -0.05 %, C_Lrms -0.07 % (below the dh48-dh64 change).
 
-**D3. Solver settings for the physics cases.** p 1e-7, U 1e-8 instead of 1e-9, 1e-10 everywhere
+**D3. Solver settings for the physics cases.** **Accepted by the user, 2026-12-17.** p 1e-7, U 1e-8 instead of 1e-9, 1e-10 everywhere
 (no change above 1e-7 relative, 1.3-1.45x). Outer correctors: 3 kept for shedding flows (V10, V6,
 V6G, V18 as a rule); 2 where a probe shows no interaction with the large step (V14: 5.65x instead
 of ~5x). Gates and verification keep their settings.
 
-**D4. One Slurm job per run**, sized to its ranks (`--ntasks` = ranks, `--mem-per-cpu 1900M` above
+**D4. One Slurm job per run** (**accepted by the user, 2026-12-17; to implement and test locally**), sized to its ranks (`--ntasks` = ranks, `--mem-per-cpu 1900M` above
 80 tasks), all from the same build and the same results directory; a last short job evaluates with
 `--reuse`. Removes the idle third of the node. Needs a small `suite.py` option to run a single run
 of a case (it runs whole cases today) and a submit script.
 
-**D5. V10 Re 300 spin-up.** Start dh64 (and dh48) from the developed dh48/dh32 shedding state mapped
+**D5. V10 Re 300 spin-up.** **Accepted by the user, 2026-12-17** (chain dh32 -> dh48 -> dh64; wall-clock longer, CPU halved). Start dh64 (and dh48) from the developed dh48/dh32 shedding state mapped
 onto the finer mesh instead of the Re 250 solution, run 40 units of transient plus the 15-period
 window (~150 instead of 300 units, 2x). The force history decides when the window starts; the
 --unfinished check already reports a shortened window.
 
-**D6. Mesh levels in routine reruns.** Physics cases at the coarse and medium level only (V14 n16,
+**D6. Mesh levels in routine reruns.** **Accepted by the user, 2026-12-17.** Physics cases at the coarse and medium level only (V14 n16,
 n24; V10 dh32, dh48), the finest level (V14 n48, V10 dh64) only at milestones. V14 C_D and C_L are
 judged at D/h 46.8 (user, 2026-11-15/17), so for V14 this means: routine reruns REPORT, the
 milestone run judges.
@@ -154,3 +154,17 @@ probed; D2-D4 apply to them in the same way after one probe each.
   there.
 - **V6G** (22 000 CPU-h) and **V18** were not probed; the same levers (dt, outer correctors,
   tolerances, job split) apply. V6G's half-step run was the long one (~20 h beyond its 62.7 h job).
+
+## 6. Implementation (after the decisions of 2026-12-17)
+
+1. Settings (D2, D3): physics cases get a time-step factor and the loose tolerances in their case
+   modules; V14 2 outer correctors, the others 3. The half-step check runs stay (V14 n16, V10 dh32).
+2. Levels (D6): a suite option `--finest` (milestones) adds V14 n48 and V10 dh64; without it the
+   physics cases run their coarse and medium levels and REPORT the checks judged on the finest.
+3. V10 chain (D5): Re 300 dh48 and dh64 start from the mapped state of the next coarser mesh,
+   ~150 units; the window start is checked on the force history.
+4. Jobs (D4): `suite.py run --only <run>` for a single run of a case, plus a HoreKa 2 submit script
+   (one job per run, dependencies for the V10 chain, a final evaluation job with `--reuse`). Tested
+   locally on V14 n16 and V10 dh32 before any HoreKa 2 use.
+5. Baselines: the first run with the new settings gives new physics-case baselines, accepted by the
+   user against references and body-fitted runs (D1), not against the old runs.
