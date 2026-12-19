@@ -192,3 +192,15 @@ Status 2026-12-17: items 1-4 implemented in 6232fd2 and tested locally (hydra).
   (C_Lrms -0.07 %, St -0.05 % for dt x4) and far below the mesh effect dh48 -> dh64 (C_Lrms -3.5 %).
   The mean side force takes the sign of the dh32 state it is mapped from (+0.068 here, -0.068 in the
   baseline); only |C_L| is judged.
+
+First full runs with the budget set-up (2026-12-19, HoreKa 2 down for a security issue, so on the
+workstations; key d6b51ef, no `--finest`), baselines accepted by the user (V14 2002a5e, V10 37386c8):
+
+| case | host | wall | core-h | last HoreKa 2 round | physics against the old baseline |
+|---|---|---|---|---|---|
+| V14 | istmdraco, --jobs 128 | 2.0 h | ~140 (steady n48 94) | 5,620 (job, n48 3Z incl.) | 3Z within 0.36 %, 1Z within 0.012 % |
+| V10 | istmhydra, --jobs 96 | 5.8 h | ~400 | ~9,350 (job, dh64 incl.) | Re 300 dh48 C_Lrms +0.27 %, St -0.11 %; steady within 0.003 % |
+
+The NeoN port (Hunter GPUs, same set-up) agrees: V14 n16 C_Dmax to 1e-6, V10 dh48 C_D 0.667400,
+St 0.133605. The steady 3D-1Z n48 run is now two thirds of the V14 cost (it carries the judged
+3D-1Z reference checks).
