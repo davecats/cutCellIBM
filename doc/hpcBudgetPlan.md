@@ -204,3 +204,8 @@ workstations; key d6b51ef, no `--finest`), baselines accepted by the user (V14 2
 The NeoN port (Hunter GPUs, same set-up) agrees: V14 n16 C_Dmax to 1e-6, V10 dh48 C_D 0.667400,
 St 0.133605. The steady 3D-1Z n48 run is now two thirds of the V14 cost (it carries the judged
 3D-1Z reference checks).
+
+The other physics cases (V6, V6G, V11, V16, V17, V18) are not rerun now (user, 2026-12-20): by D1 a
+physics case reruns only at a milestone or for new functionality, the solver code is unchanged since
+f2fca63 (finding 51) and their accepted results hold. Each gets the budget settings (D2, D3, D4) when
+it is next needed, after a short probe on its coarse mesh in that run; their baselines stay until then.

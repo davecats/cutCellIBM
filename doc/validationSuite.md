@@ -92,6 +92,14 @@ fill these gaps.
 
 Tier 1: hours in total on hydra, the baseline before the AMR merge. Tier 2: days.
 
+Classes (user, 2026-12-17, `doc/hpcBudgetPlan.md` D1): the gates G1–G11 and the verification cases
+V1–V5, V7, V12, V13, V15 are **strict**: tight solver tolerances, regression against the baseline gated,
+rerun on every change. The **physics** cases V6, V6G, V10, V11, V14, V16, V17, V18 exercise verified
+functionality on harder flows: they are judged on the references and the body-fitted runs, the regression
+against the previous run is REPORT, and they rerun only at milestones or for new functionality, with the
+budget settings (time step ×4, p 1e-7 / U 1e-8, 3 outer correctors for shedding flows, 2 for V14) and
+their finest mesh only with `--finest` (V14 n48, V10 dh64; without it the checks judged there are REPORT).
+
 ## 5. Options
 
 Every case runs with the defaults (secondOrder, ibmConvection, mergeAlpha 0.5, wall law SA,
@@ -120,6 +128,11 @@ only in G2 and V1 until first order is removed. nSubSamples (8, 32) only in G1.
   `tables/timings*.tex` and `figures/cost_accuracy` (CPU time against the error). Stored times
   carry the load of their host: compare only runs on one host at one time; the transient pairs
   were re-timed on one host (`~/runs/timing_bench/bench.sh`, finding 16).
+- One job per run (2026-12-17, D4): `suite.py run ID --reuse DIR --only NAME[,NAME]` runs only these
+  runs of a case (the others must be done or are skipped) and writes no result; `suite.py run ID
+  --reuse DIR` then evaluates. `validation/hpc/horeka2/split.py ID ROOT [--finest]` prints the Slurm
+  chain from the case's `runs(ctx)` (V10, V14): the steady runs in one job, every transient run in its
+  own job sized to its ranks with `afterok` on the run it starts from, a small evaluation job.
 
 ## 7. Order of work
 
@@ -387,7 +400,9 @@ Masliyah & Epstein 1970 for C_D at Re = 1–100 (table II of Blanco & Magnaudet)
   by 2 per nested box.
 - Steady ibmSimpleFoam for Re = 20, 50, 100, 150, 200, 250 (Re 250 started from Re 200 with a
   small lateral perturbation); ibmPimpleFoam for Re = 300 (Δt = 0.01 D/U, 30 shedding periods,
-  statistics over the last 15).
+  statistics over the last 15). Since 2026-12-17 (HPC budget D2, D5): Δt = 0.04 D/U, 3 outer
+  correctors; dh48 and dh64 start from the mapped Re 300 state of the next coarser mesh (t 0–149.5,
+  statistics over t 40–149.5), dh64 only with `--finest`.
 - Quantities: C_D; separation angle θ_s and bubble length x_s from the wall shear and the axis
   velocity; vortex centre (x_c, y_c); |C_L| at Re = 250; C_D, C_L mean and amplitude, St at 300.
 - Tolerances (finest mesh): C_D within 1.5 % (J&P and Magnaudet et al. differ by 0.8 % at
@@ -590,6 +605,8 @@ level 4 c_D(t), c_L(t), c_D,max 3.2978, c_L,min −0.010999. c = 2F/(U_mean² D 
   Courant ≤ 0.5 at |u| = 3.75 (checked from the log; |u| = 3 gave Co 0.60), on D/h = 15.6, 23.4,
   46.8, and Δt/2 on 15.6 (user 2026-11-15: the Δt = 0.005 written before is Courant 2.3–3.5;
   D/h 46.8 user 2026-11-16, finding 15).
+  Since 2026-12-17 (HPC budget D2, D3, D6): Courant ≤ 2, 2 outer correctors, p 1e-7 / U 1e-8;
+  3D-3Z on D/h 46.8 only with `--finest` (its checks REPORT without it).
 - Quantities: c_D, c_L; Δp between (0.45, 0.2, 0.205) and (0.55, 0.2, 0.205) reported (no sourced
   reference); 3D-3Z c_D(t), c_L(t), their extremes and the L2 difference to the FeatFlow series.
 - Tolerances: 3D-1Z c_D within 1 %, c_L within 10 % at D/h = 46.8 (user 2026-11-15, finding 14;
@@ -1728,3 +1745,39 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
   if the change is intended.
 - **D9** Merge feature_amr right after D1; rerun tier 1 on the merge against the baseline; the
   D2–D8 work continues on the merged branch.
+
+### Decisions (2026-12-17): HPC budget (`doc/hpcBudgetPlan.md`)
+
+User, 2026-12-16: the suite burns HPC hours that GPU projects could use, on relatively simple problems.
+Levers measured locally (V14 n16, V10 dh32 probes), decisions accepted one at a time on 2026-12-17:
+
+- **D1** Classes strict and physics (§4). Physics cases: references and body-fitted runs decide, the
+  regression is REPORT (`Result.reported`).
+- **D2** Time step ×4 for physics cases: V14 Courant ≤ 2 (was 0.5), V10 dt 0.04 (was 0.01). The half-step
+  check runs stay. Probe: V14 n16 C_Dmax +1.7e-4, C_Lmin −0.37 %; V10 dh32 C_Lrms −0.07 %, St −0.05 %.
+- **D3** Solver tolerances p 1e-7, U 1e-8 for physics cases; 3 outer correctors for shedding flows
+  (V10, V6, V6G, V18; dt ×4 with 2 outer moved V10 C_Lrms by +0.45 %), 2 for V14. Gates and
+  verification unchanged.
+- **D4** One Slurm job per run (§6: `--only`, `split.py`); the HoreKa 2 cpu partition shares nodes, so a
+  job is billed for its own cores only.
+- **D5** V10 Re 300: dh32 from the Re 250 state to t 300 as before; dh48 (and dh64) start from the
+  nearest-cell map of the next coarser Re 300 state (`v10.map_from`) and run t 0–149.5, statistics over
+  t 40–149.5, with a REPORT of the drift between the window halves.
+- **D6** Finest meshes only at milestones (`--finest`).
+
+Implemented in 6232fd2, tested locally (3ccf022). First full runs at key d6b51ef (2026-12-19, HoreKa 2
+down for a security issue, so on the workstations; user: up to 12 h running, then 4 h pause, resume only
+if the machine is still free):
+
+| case | host | wall | core-h | last HoreKa 2 round | against the f2fca63 baseline |
+|---|---|---|---|---|---|
+| V14 | istmdraco, --jobs 128 | 2.0 h | ~140 (steady n48 94) | 5 620 | 3Z C_Dmax ≤ 0.005 %, C_L ≤ 0.36 %; 1Z ≤ 0.012 %; max Co 1.92 |
+| V10 | istmhydra, --jobs 96 | 5.8 h | ~400 | ~9 350 | Re 300 dh48 C_D −0.0005 %, C_Lrms +0.27 %, St −0.11 %; dh32 ≤ 0.05 %; steady ≤ 0.003 % |
+
+Both PASS; every reference check that passed before passes. The V10 regression score (1861) comes from
+the dh64 metrics that are no longer run, the noise-level C_L (1e-12 to 1e-5) of the axisymmetric steady
+runs and the sign of the Re 300 dh48 mean C_L, which follows the dh32 state it is mapped from (|C_L|
+−0.03 %). Baselines re-accepted by the user: V14 2002a5e, V10 37386c8 (2026-12-19). The NeoN port agrees
+with both (V14 n16 C_Dmax 3.5039367 against 3.503939; V10 dh48 C_D 0.667400, St 0.133605). The other
+physics cases keep their baselines and get the budget settings when they next run (user, 2026-12-20).
+

@@ -4,7 +4,43 @@ Branch `feature_iddes_from_scalar_secondOrder`, pushed to origin at 690bd53 (thi
 after). Main tree `~/Codes/openFoam.ibm`, built with OpenFOAM v2412 at 2190505 (2026-11-15; the last
 commit touching src, applications or tutorials, so it is the suite key). Nothing is running.
 
-## Status 2026-12-02 (latest; the sections below are the history)
+## Status 2026-12-20 (latest; the sections below are the history)
+
+- **Branch `feature_sa_iddes`** (worktree `~/Codes/openFoam.ibm.docs/iddes`, built with v2412 at
+  f2fca63 + `stiffFaceZone` 9069ee8; suite key d6b51ef), pushed to origin with this handout. Not merged
+  into the development branch (only with the user).
+- **Hybrid RANS–LES**: G11 PASS; V17 PASS (HoreKa 2 evaluation 161329, finding 50); V18 closed as PASS
+  (153312; ZDES2020 gated against SA, wall-resolved against the stock control; findings 46, 47).
+- **Solver findings since 2026-12-02**: 43 (relaxation-independent Rhie–Chow), 44 (pressure residual
+  normalisation), 45 (ddtPhiCoeff −1, superseded by 51), 48 (baseline shifts attributed, 14 baselines
+  re-accepted 2026-12-13 from the HoreKa 2 rerun), 51 (backward + `ddtCorr` second order and stable on
+  2:1 grids, default since f2fca63; V5, V12, G7, V14, V10 re-validated and re-accepted), 52 (V18
+  capped pressure solves: phi copied at the start 5f817bb, `stiffFaceZone` decomposition constraint
+  9069ee8, suite-wide d6b51ef). Details in `doc/validationSuite.md` §12.
+- **HPC budget** (user, 2026-12-17, `doc/hpcBudgetPlan.md`, D1–D6): strict gates/verification against
+  physics cases (references and body-fitted decide, regression REPORT, rerun at milestones only); dt ×4,
+  p 1e-7 / U 1e-8, 3 outer (shedding) or 2 (V14); `suite.py --only`, `--finest`,
+  `validation/hpc/horeka2/split.py`; V10 Re 300 dh48/dh64 mapped from the coarser level. Implemented
+  6232fd2. First runs 2026-12-19 on the workstations (`~/runs/suite/d6b51ef`, logs `~/runs/budget`):
+  V14 2 h / ~140 core-h, V10 5.8 h / ~400 core-h (HoreKa 2 before: 5 620 and ~9 350), both PASS;
+  baselines V14 2002a5e, V10 37386c8 (user). V6, V6G, V11, V16, V17, V18 keep their baselines and get
+  the budget settings when they next run (user, 2026-12-20).
+- **HoreKa 2** is down for a security issue (since 2026-12-19). Clone `$PROJECT/cutCellIBM_sa2` is at
+  3ccf022 on `feature_sa_iddes` (branch `v10eval` kept; its d4e3945 = 52c5b76 here); build 176615 was
+  queued, its result is unknown. Not yet copied from there: the V17 (161329) and V18 (153312) result
+  JSONs and the case directories of the HoreKa 2 runs; the report shows the local runs for these
+  chapters until then. Meanwhile local runs: up to 12 h running, 4 h pause, resume only if the machine
+  is still free (user, 2026-12-19).
+- **NeoN port** (other session): finding 51 ported; G1–G11, V5, V12 and, with the budget set-up, V10 and
+  V14 PASS on Hunter GPUs against these baselines.
+- **Report** regenerated 2026-12-20 (overview from the newest local results, V10/V14 chapters from
+  d6b51ef, findings 45–52, HPC budget in the cost chapter).
+- Next: when HoreKa 2 is back, copy the V17/V18 results and regenerate the report; the V17/V18 reruns
+  with findings 51/52 under the budget only at the next milestone; open leads (ask the user first): V10
+  dh64 GAMG pFinal 88–95 iterations against 10–11 at dh48, GAMG for V14 n48, GAMG stall on the V18
+  body-fitted C-grid.
+
+## Status 2026-12-02
 
 - **Parallel and SA fixes** (2026-12-01, from the NeoN port session's reference runs): 500624f, 1deeb0d,
   538bf9f, 69fa1cf (findings 35–37); new gate **G10** (SA with the oscillating cylinder, restart

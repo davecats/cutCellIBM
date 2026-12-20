@@ -5,6 +5,8 @@ note). The narrative (results/<commit>/report/report.tex) includes them.
 
     latexreport.py <commit> [ID=commit ...] [status=c]   (ID=commit: that case from another commit's runs;
     status=c[,c...]: the newest full runs; the overview takes the newest of each gate and case;
+    overview=ID:c[,ID:c...]: the overview shows the run of c for these IDs (a newer run that was
+    superseded by one not available here, e.g. a continued run evaluated elsewhere);
     chapter=c:ID,ID,...[;c2:ID,...]: the chapters of these tier-1 gates and cases show the runs of c)
 
 Diagnostic runs outside the suite (V5 time step / outer correctors, V12 outer correctors) are
@@ -128,14 +130,14 @@ def table(out, r, name=None, keep=lambda c: True, notes=True):
     (out.d / "tables" / ("%s.tex" % (name or r["id"]))).write_text("\n".join(L) + "\n")
 
 
-def current(commit, other, status):
+def current(commit, other, status, pin=None):
     """the newest run of every gate and case (tiers 1 and 2) among the report commit, its ID=commit
-    overrides and the status commit: what the overview shows"""
+    overrides and the status commit: what the overview shows; pin {ID: c}: that run instead"""
     ids = ["G%d" % i for i in range(1, 12)] + ["V%d" % i for i in range(1, 19)] + ["V6G"]
     res = []
     for k in ids:
-        cand = [common.SUITE / "results" / c / ("%s.json" % k)
-                for c in {commit, other.get(k, commit), *(status or commit).split(",")}]
+        dirs = {pin[k]} if pin and k in pin else {commit, other.get(k, commit), *(status or commit).split(",")}
+        cand = [common.SUITE / "results" / c / ("%s.json" % k) for c in dirs]
         cand = [dict(json.loads(f.read_text()), _dir=f.parent.name) for f in cand if f.exists()]
         if cand:
             res.append(max(cand, key=lambda r: r["started"]))
@@ -1114,6 +1116,7 @@ def main():
     commit = sys.argv[1]
     other = dict(a.split("=") for a in sys.argv[2:] if "=" in a)   # ID=commit: that case's runs from another commit
     status = other.pop("status", None)   # status=c: the newest full run, for the overview
+    pin = dict(a.split(":") for a in other.pop("overview", "").split(",") if a)   # overview=ID:c,...
     d = common.SUITE / "results" / commit
     out = Out(d)
     import report
@@ -1125,7 +1128,7 @@ def main():
             f = common.SUITE / "results" / c / ("%s.json" % k)
             res = [r for r in res if r["id"] != k] + [json.loads(f.read_text())]
     res.sort(key=lambda r: report.order(r["id"]))
-    now = current(commit, other, status)
+    now = current(commit, other, status, pin)
     summary_table(out, now)
     report.matrix(d, now)
     R = {r["id"]: r for r in res}
