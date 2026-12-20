@@ -47,6 +47,43 @@ bool Foam::patchDistMethods::ibmLevelSet::correct(volScalarField& y)
     }
     const cutCellGeometry& ibm = *ibmPtr;
 
+    // Only the no-slip bodies are walls: a free-slip immersed wall is no
+    // wall to the turbulence models, as a slip or symmetry patch is none to
+    // meshWave (V16: free-slip bodies ahead of and behind the bump). Cells
+    // of a merged group (small cut cells linked to a master) are one control
+    // volume: every cell of the group gets the distance of its centroid
+    scalarField d;
+    ibm.noSlipWallDistance(d);
+
+    // A topology change (adaptive refinement) asks before the geometry has
+    // been rebuilt on the new mesh: keep the mapped distance, the mesh asks
+    // again after the rebuild (ibmRefineFvMesh::updateWallDistance)
+    if (d.size() != mesh_.nCells())
+    {
+        return false;
+    }
+
+    // wallDist does not register y (nor n), so a topology change does not
+    // map it: bring it to the current mesh (n follows from grad(y))
+    if (y.size() != mesh_.nCells())
+    {
+        y = volScalarField
+        (
+            IOobject
+            (
+                y.name(),
+                mesh_.time().timeName(),
+                mesh_,
+                IOobject::NO_READ,
+                IOobject::NO_WRITE,
+                false
+            ),
+            mesh_,
+            dimensionedScalar(y.dimensions(), GREAT),
+            y.boundaryField().types()
+        );
+    }
+
     // Distance to the wall patches of the mesh, if there are any
     if (patchIDs_.size())
     {
@@ -63,14 +100,6 @@ bool Foam::patchDistMethods::ibmLevelSet::correct(volScalarField& y)
     // first-order treatment). Floored in the solid (blanked cells, where the
     // turbulence models must not divide by zero).
     const scalar floor = 1e-9*mag(mesh_.bounds().span());
-
-    // Only the no-slip bodies are walls: a free-slip immersed wall is no
-    // wall to the turbulence models, as a slip or symmetry patch is none to
-    // meshWave (V16: free-slip bodies ahead of and behind the bump). Cells
-    // of a merged group (small cut cells linked to a master) are one control
-    // volume: every cell of the group gets the distance of its centroid
-    scalarField d;
-    ibm.noSlipWallDistance(d);
 
     scalarField& yI = y.primitiveFieldRef();
     forAll(yI, celli)
@@ -101,7 +130,10 @@ bool Foam::patchDistMethods::ibmLevelSet::correct
     volVectorField& n
 )
 {
-    correct(y);
+    if (!correct(y))
+    {
+        return false;
+    }
     n = fvc::grad(y);
     n /= mag(n) + dimensionedScalar(dimless, SMALL);
     n.correctBoundaryConditions();

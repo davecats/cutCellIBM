@@ -15,4 +15,6 @@ The cylinder sits 0.01 D above the centre line, so the shedding starts within ab
 40 convective times. `refinementLevel` in every time directory shows the mesh levels, and
 `postProcessing/ibmForces` the forces (per unit depth 0.5).
 
-Settings, criteria and limitations: `doc/amr.md`.
+Time stepping as the README recommends (section 4): backward with `ddtCorr`, three outer
+correctors, `PBiCGStab` with the `linkedGroup` wrapper for U (since 2026-12-20; Euler and
+Gauss-Seidel before). Settings, criteria and limitations: `doc/amr.md`.

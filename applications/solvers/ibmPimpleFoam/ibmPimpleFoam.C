@@ -49,6 +49,8 @@ Description
 #include "cutCellGeometry.H"
 #include "ibmMeanVelocityForce.H"
 #include "ibmScalarTransportList.H"
+#include "zeroGradientFvPatchFields.H"
+#include "fixedValueFvPatchFields.H"
 
 int main(int argc, char *argv[])
 {
@@ -110,21 +112,23 @@ int main(int argc, char *argv[])
 
         // Adaptive refinement (constant/dynamicMeshDict, ibmRefineFvMesh):
         // the fields and the flux have been mapped, the flux rebuilt on the
-        // changed faces and the cut-cell geometry rebuilt. The cells that
-        // have become solid are blanked and the reference cell found again.
+        // changed faces and the cut-cell geometry rebuilt. The reference cell
+        // is found again; with static bodies the cells that have become solid
+        // are blanked and the fluxes projected onto div(phi) = 0
         mesh.update();
         if (mesh.topoChanging())
         {
-            if (!ibm.moving())
-            {
-                ibm.zeroSolid(U);
-                ibm.zeroSolid(p);
-            }
             setRefCell(p, pimple.dict(), pRefCellUser, pRefValue);
             pRefCell =
                 ibm.moving()
               ? ibm.pressureRefCell(pRefCellUser)
               : pRefCellUser;
+            if (!ibm.moving())
+            {
+                ibm.zeroSolid(U);
+                ibm.zeroSolid(p);
+                #include "correctPhi.H"
+            }
         }
 
         // Free bodies: the state at the new time from the loads at the old

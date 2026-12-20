@@ -396,7 +396,10 @@ void Foam::ibmRefineFvMesh::correctFluxes(const dictionary& dict)
 {
     // The mapped flux is kept where the faces have not changed; on the new,
     // split and merged faces it is the cut-cell flux of the mapped velocity,
-    // at every stored time level
+    // at every stored time level of the flux. A flux level deeper than the
+    // velocity's takes the oldest stored velocity: at the first step the
+    // solver keeps the flux two steps back (backward ddtCorr) while the
+    // velocity has only its old level, which the start-up state equals
     const List<Pair<word>> fluxes(fluxNames(dict));
 
     for (const Pair<word>& names : fluxes)
@@ -429,9 +432,9 @@ void Foam::ibmRefineFvMesh::correctFluxes(const dictionary& dict)
                 }
             }
 
-            if (!phi->nOldTimes() || !U->nOldTimes()) break;
+            if (!phi->nOldTimes()) break;
             phi = &phi->oldTime();
-            U = &U->oldTime();
+            if (U->nOldTimes()) U = &U->oldTime();
         }
     }
 }
@@ -439,10 +442,14 @@ void Foam::ibmRefineFvMesh::correctFluxes(const dictionary& dict)
 
 void Foam::ibmRefineFvMesh::updateWallDistance()
 {
+    // wallDist recomputes on a topology change already in fvMesh::updateMesh,
+    // before the cut-cell geometry is rebuilt (ibmLevelSet then keeps the
+    // mapped distance), and clears its request; movePoints() would not
+    // recompute. updateMesh() with an identity map requests it again
     HashTable<wallDist*> wallDists(lookupClass<wallDist>());
     forAllIters(wallDists, iter)
     {
-        iter.val()->movePoints();
+        iter.val()->updateMesh(mapPolyMesh(*this));
     }
 }
 

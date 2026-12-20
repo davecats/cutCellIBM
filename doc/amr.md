@@ -51,6 +51,13 @@ ibmRefineFvMeshCoeffs
             distance    0.5;
             level       3;
         }
+        box
+        {
+            type        box;        // a region fixed in space
+            min         (-1 -1 -1);
+            max         (3 1 1);
+            level       2;
+        }
         wake
         {
             type        field;      // lowerBound <= value <= upperBound
@@ -73,6 +80,9 @@ ibmRefineFvMeshCoeffs
 
 - `distance` regions use the signed distance to the bodies (the level sets), so they
   work for all level-set bodies (analytic shapes and STL surfaces).
+- `box` regions (2026-12-20) take the cells whose centre lies within their own radius of the box
+  (three radii for keeping them), in the solved directions only: in 2-D the box need not span the
+  empty direction. They give fixed refinement regions, e.g. a wake, independent of the solution.
 - `field` regions use whatever field is in the database: a solution field (`U`, `p`,
   `nut`), or the result of a function object run every time step, e.g.
   `vorticity`, `Q`, `grad(U)`, `mag(...)`:
@@ -116,9 +126,13 @@ adaptation has the following steps.
 4. **Rebuild.** The cut-cell geometry is recomputed on the new mesh
    (`cutCellGeometry::updateMesh`). The flux is kept where the faces did not change; on
    new, split and merged faces it is the cut-cell flux of the mapped velocity, at every
-   stored time level (`correctFluxes`). The wall distance of the turbulence models is
-   updated last, because `ibmLevelSet` waits for the geometry. The solver blanks the
-   cells that have become solid and finds the pressure reference cell again.
+   stored time level of the flux (`correctFluxes`; a level deeper than the velocity's takes the
+   oldest stored velocity). The wall distance of the turbulence models is updated last,
+   because `ibmLevelSet` waits for the geometry (it skips the call `wallDist` makes during
+   the topology change and resizes y, which `wallDist` does not register). The solver blanks
+   the cells that have become solid, finds the pressure reference cell again and, with static
+   bodies, projects every stored flux level onto div(phi) = 0 (`ibmPimpleFoam/correctPhi.H`;
+   otherwise the forces jumped at every adaptation). Gate G12 checks all of it (finding 53).
 
 The refinement engine itself, `hexRef3D` (3-D, 1 → 8) and `hexRef4` (2-D one cell thick,
 1 → 4), with the 2:1 balance and the refinement history for unrefinement and restarts, is
@@ -327,7 +341,9 @@ All runs are in `/home/ws/xt8786/runs/amr_study` (scripts `regression.sh`,
 | scalar, 3-D, STL, 1 and 4 ranks | STL sphere in a periodic box (12×8×8 background, `maxLevel 3`), upstream source, fixed-value wall, plume region | 9,600 → 46,800 cells; budget error ≤ 5e-11 (serial), 3.6e-10 (4 ranks); contents agree to 1.7e-7 |
 | 2-D unsteady, wake | Re 100 cylinder, background 40×24 (h = D/2), `maxLevel 4` (D/32), vorticity region level 3, `refineInterval 10` | see below |
 
-Re 100 cylinder (`tutorials/amr/cylinderRe100`, blockage D/H = 1/12). The adaptive run is
+Re 100 cylinder (`tutorials/amr/cylinderRe100`, blockage D/H = 1/12). These runs predate 2026-12-20, when the tutorial moved from
+Euler and Gauss-Seidel for U to backward and PBiCGStab (README section 4; gate G12 checks the
+adaptive wake with the new settings). The adaptive run is
 compared with a reference that uses the same rules but level 3 everywhere and
 no adaptation (`regions near distance 100`, `refineInterval 0`). Both use D/32 at the wall
 and D/16 in the wake, and are evaluated over t = 60–100 (Strouhal number from the peak of

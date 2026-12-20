@@ -19,8 +19,9 @@ solvers
     pFinal { $p; relTol 0; }
     U
     {
-        solver          smoothSolver;
-        smoother        symGaussSeidel;
+        // PBiCGStab with DILU: Gauss-Seidel stalls on the linked cut cells (README section 4)
+        solver          PBiCGStab;
+        preconditioner  { preconditioner linkedGroup; base DILU; }
         tolerance       1e-9;
         relTol          0;
     }
@@ -33,6 +34,6 @@ PIMPLE
     nOuterCorrectors    3;      // one PISO pass is first order in time (C_L amplitude +13 % in DFG 2D-2)
     nCorrectors         2;
     nNonOrthogonalCorrectors 0;
-    consistent          no;
+    consistent          yes;
     ddtCorr             yes;
 }
