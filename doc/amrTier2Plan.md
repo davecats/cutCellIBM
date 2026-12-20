@@ -106,3 +106,29 @@ fixed meshes cannot do. The same-host cost benchmark of immersed against body-fi
   level 4 only in a 0.25 D shell around the sphere (cut-cell band plus a distance region); the
   former level-4 box (bubble and near wake) at level 3; the outer boxes as box regions at levels 1-3.
   The comparison with the nested-box runs (d6b51ef) shows what the coarser wake costs.
+- 2026-12-20: V10 pilot on the AMR meshes (`suite.py run V10 --amr`, hydra, 65cec85, solver key
+  9072bc9; result `validation/suite/results/9072bc9_amr/V10.json`) against the nested boxes
+  (d6b51ef, hydra, same settings). PASS, 10,119 s against 20,955 s (2.1 times faster).
+
+  | | AMR | nested | AMR / nested |
+  |---|---|---|---|
+  | cells D/h 24 / 32 / 48 | 0.18 / 0.39 / 1.24 M | 0.26 / 0.63 / 2.19 M | 0.67 / 0.62 / 0.56 |
+  | steady iterations Re 200, D/h 48 | 1906 | 4321 | 0.44 |
+  | steady iterations Re 250, D/h 32 | 1754 | 4593 | 0.38 |
+  | C_D Re 20–200, all D/h | | | +0.02 to +0.17 % |
+  | C_D Re 250, D/h 32 / 48 | | | +0.20 / +0.09 % |
+  | θ_s, all Re and D/h | | | ≤ 0.1° |
+  | x_s, x_c D/h 48 | | | −1.0 to −0.7 %, −0.6 to −0.3 % |
+  | x_s, x_c D/h 24 | | | −2.4 %, −1.4 % |
+  | Re 300 mean C_D D/h 32 / 48 | 0.6807 / 0.6678 | 0.6797 / 0.6674 | +0.14 / +0.06 % |
+  | Re 300 St D/h 32 / 48 | 0.1307 / 0.1326 | 0.1328 / 0.1336 | −1.6 / −0.75 % |
+  | Re 300 C_Lrms D/h 32 / 48 | 0.01066 / 0.01035 | 0.01237 / 0.01095 | −14 / −5.5 % |
+  | Re 300 mean \|C_L\| D/h 32 / 48 | 0.0743 / 0.0701 | 0.0701 / 0.0685 | +6.0 / +2.4 % |
+
+  Steady quantities: the AMR meshes reproduce the nested boxes within the mesh effect between D/h 48
+  and 64 (C_D 0.5 %); the bubble is slightly shorter on the coarser near wake, most at D/h 24. Re
+  300: mean C_D unchanged, but the shedding (St, C_Lrms, |C_L|) depends on the near wake at the finest
+  level; the AMR differences at D/h 48 exceed the expected 3.5 % for C_Lrms. On the AMR meshes C_Lrms
+  changes by −3 % from D/h 32 to 48, on the nested boxes by −12 %. St 0.1326 lies at the lower edge
+  of the published band 0.132–0.137; the C_L amplitude 0.0146 against the reference 0.016 (nested
+  0.0155). Regression against the V10 baseline 244 units (REPORT, physics case).
