@@ -71,13 +71,19 @@ BOXES = [((-5.2, -5.4, 0.0), (11.0, 5.4, 5.4)),     # level 1
 # the sphere; the finest level only in a 0.25 D shell around the sphere (and the cut-cell band), the
 # bubble and near wake (the level-4 box) one level coarser, the outer boxes as before
 AMR_SHELL = 0.25
+# Re 300 (user, 2026-12-20, after the pilot: the shedding needs the near wake at the finest level): the
+# recirculation (to x = 2.1 at Re 250) and the roll-up at level 4 as well
+AMR_WAKE = ((0.0, -0.8, 0.0), (2.5, 0.8, 0.8))
 
 
-def amr_regions(boxes):
-    """the regions of ibmRefineFvMesh for the AMR meshes: boxes 1-3 at levels 1-3, the shell at 4"""
-    r = " ".join("box%d { type box; min (%r %r %r); max (%r %r %r); level %d; }" % (i + 1, *lo, *hi, i + 1)
-                 for i, (lo, hi) in enumerate(boxes[:-1]))
-    return r + " shell { type distance; distance %r; level %d; }" % (AMR_SHELL, len(boxes))
+def amr_regions(boxes, wake=False):
+    """the regions of ibmRefineFvMesh for the AMR meshes: boxes 1-3 at levels 1-3, the shell at 4;
+    wake: the near-wake box AMR_WAKE at 4 too"""
+    boxes = list(boxes[:-1]) + ([AMR_WAKE] if wake else [])
+    levels = list(range(1, len(BOXES))) + ([len(BOXES)] if wake else [])
+    r = " ".join("box%d { type box; min (%r %r %r); max (%r %r %r); level %d; }" % (i + 1, *lo, *hi, l)
+                 for i, ((lo, hi), l) in enumerate(zip(boxes, levels)))
+    return r + " shell { type distance; distance %r; level %d; }" % (AMR_SHELL, len(BOXES))
 
 
 NP = {16: 8, 24: 16, 32: 32, 48: 64, 64: 128}          # ranks (0.27, 0.64, 2.2, 5.1 M cells)
@@ -109,8 +115,8 @@ def setup(d, dh, Re, unsteady=False, lateral=None, full=False, wall="noSlip", am
     """case d at D/h = dh; lateral: the half width of the domain (default 10, the outer-boundary
     check 15); full: the whole domain z in [-10, 10] (no symmetry plane, the boxes mirrored);
     wall: the wallType of the sphere (V11: freeSlip); amr: the mesh refined once by ibmRefineFvMesh
-    instead of the nested boxes (AMR_REGIONS); ibm: extra top-level ibmProperties entries
-    (ibmConvection, mergeAlpha, zeroShear)"""
+    instead of the nested boxes (amr_regions, unsteady with the near wake); ibm: extra top-level
+    ibmProperties entries (ibmConvection, mergeAlpha, zeroShear)"""
     lo, hi = np.array(DOM[0]), np.array(DOM[1])
     if lateral:
         lo[1], hi[1], hi[2] = -lateral, lateral, lateral
@@ -163,7 +169,7 @@ relaxationFactors { equations { U 0.9; } fields { p 1.0; } }
 """)
         geometry.control_dict(d, "ibmSimpleFoam", endTime=20000, deltaT=1, writeInterval=20000)
     if amr:
-        ncells = meshes.amr(d, amr_regions(boxes), len(BOXES))
+        ncells = meshes.amr(d, amr_regions(boxes, wake=unsteady), len(BOXES))
         meshes.face_centres(d)   # 0/C of the refined mesh
     return ncells
 
@@ -341,8 +347,8 @@ def unsteady(ctx, dh, Re=300, dtfactor=1.0, src=None, mapped=None):
     end = END_MAPPED if mapped else END300
     steps = int(round(end/dt))
     geometry.control_dict(d, "ibmPimpleFoam", endTime=end, deltaT=repr(end/steps), writeInterval=steps)
-    if src is not None:
-        start_from(d, ctx.root / src)
+    if src is not None:   # on the AMR meshes the Re 250 mesh has no near-wake box
+        (map_from if ctx.amr else start_from)(d, ctx.root / src)
     if mapped is not None:
         map_from(d, ctx.root / mapped)
     decomposed(d, "ibmPimpleFoam", NP[dh])
