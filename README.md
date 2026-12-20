@@ -20,7 +20,7 @@ stresses one component at a time): `doc/developerNotes.md`. Validation suite des
 
 **Validation report: [`doc/validationReport.pdf`](doc/validationReport.pdf)** (status 2026-12-20).
 Every case has a flow description, a picture of the flow with the immersed wall, its checks against
-the reference and the findings and decisions. Gates G1–G11 and the verification cases (V1–V5, V7, V12,
+the reference and the findings and decisions. Gates G1–G12 and the verification cases (V1–V5, V7, V12,
 V13, V15) are strict: tight tolerances, regression against the baseline gated. The physics cases (V6,
 V6G, V10, V11, V14, V16, V17, V18) are judged on references and body-fitted runs and rerun only at
 milestones, with cheaper settings (`doc/hpcBudgetPlan.md`, user 2026-12-17). Every gate and case was

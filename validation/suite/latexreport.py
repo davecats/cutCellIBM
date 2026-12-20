@@ -133,7 +133,7 @@ def table(out, r, name=None, keep=lambda c: True, notes=True):
 def current(commit, other, status, pin=None):
     """the newest run of every gate and case (tiers 1 and 2) among the report commit, its ID=commit
     overrides and the status commit: what the overview shows; pin {ID: c}: that run instead"""
-    ids = ["G%d" % i for i in range(1, 12)] + ["V%d" % i for i in range(1, 19)] + ["V6G"]
+    ids = ["G%d" % i for i in range(1, 13)] + ["V%d" % i for i in range(1, 19)] + ["V6G"]
     res = []
     for k in ids:
         dirs = {pin[k]} if pin and k in pin else {commit, other.get(k, commit), *(status or commit).split(",")}

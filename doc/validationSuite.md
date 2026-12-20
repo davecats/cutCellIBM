@@ -66,6 +66,7 @@ fill these gaps.
 | G9 | stagnation flow onto a plane wall, exact NS solution (Hiemenz 2-D: tan α = 0 at cut fractions 0.1, 0.5, 0.9 and tan α = 1/3, 1; Homann 3-D: tan α = 0, 1/3), §11 | order ≥ 1.8 (L2 of u and p), ≥ 1.5 (tangential wall shear); errors within 1 % of the stored baseline |
 | G10 | turbulence model with a moving body: oscillating cylinder with ibmSpalartAllmaras (ν 0.01), continuous run against a restart at t 2.5, compared at 2.525 (the wall distance must follow the geometry; added 2026-12-01) | ν̃, ν_t ≤ 10⁻⁹ of their maximum; self-consistency, no baseline |
 | G11 | hybrid RANS-LES (`ibmSpalartAllmarasIDDES`, `ibmSpalartAllmarasDDES`, branch `feature_sa_iddes`, iddesPlan §14): a) RANS limit (IDDES fe false, DDES with Δ > y) = ibmSpalartAllmaras to the bit; b) immersed = body-fitted dTilda on a 3-D channel slab, IDDES filter width = stock OpenFOAM; c) serial vs 4 ranks with linked cut cells; d) G10 cylinder with IDDES, restart vs continuous; e) enhanced shielding `shielding ZDES2020` (Deck & Renard 2020): Cd3 0 = standard shielding, f_P = stock OpenFOAM v2412 away from the walls, immersed = body-fitted, serial vs 4 ranks (added 2026-12-02, e) 2026-12-04) | a) 0; b) 10⁻¹⁰, filter width 10⁻¹²; c), d) 10⁻⁹; e1) 10⁻¹⁴, e2) 10⁻¹⁰; no baseline |
+| G12 | adaptive mesh refinement (`ibmRefineFvMesh`, 2-D, 2026-12-20, `doc/amrTier2Plan.md` §2): a) refined once (distance and box regions) = its state after the first step continued static on the written mesh, steady cylinderRe1 and transient cylinderRe1_pimple; b) adaptive Re 100 wake (vorticity region) against the fixed mesh of the same rules, and the force change at adaptation steps; c) free stream around a translating body with refinement and coarsening; d) oscillating cylinder against the uniform mesh at the finest level; e) 4 ranks with load balancing against serial; f) restart; g) a) with IDDES | a), g) 1e-10; b) St 1 %, C_D 0.5 %, C_L amplitude 3 %, adaptation-step change ≤ 5 × ordinary (user); c) 1e-10; d) 1 %; e) 1e-8; f) 1e-9 |
 
 ## 4. Validation cases
 
@@ -92,7 +93,7 @@ fill these gaps.
 
 Tier 1: hours in total on hydra, the baseline before the AMR merge. Tier 2: days.
 
-Classes (user, 2026-12-17, `doc/hpcBudgetPlan.md` D1): the gates G1–G11 and the verification cases
+Classes (user, 2026-12-17, `doc/hpcBudgetPlan.md` D1): the gates G1–G12 and the verification cases
 V1–V5, V7, V12, V13, V15 are **strict**: tight solver tolerances, regression against the baseline gated,
 rerun on every change. The **physics** cases V6, V6G, V10, V11, V14, V16, V17, V18 exercise verified
 functionality on harder flows: they are judged on the references and the body-fitted runs, the regression
@@ -1718,6 +1719,40 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
      Zones on the current meshes: V16 C-grids 76 000-189 000 faces (largest group 2-4 % of a share),
      V16 immersed h133 69 000; V5, V10, V14 and the V17 channels none, so their decomposition is
      unchanged. G8 and G11 (decomposition gates), V6G and V13 keep their own dictionaries.
+
+53. **Adaptive mesh refinement: four defects found by the new gate G12** (2026-12-20,
+   `doc/amrTier2Plan.md`, runs `~/runs/amrgate`). The AMR library had been exercised by no gate since
+   its merge (b2fac56, 2026-11-07); G12 runs it with the current defaults. None of the fixes acts
+   without a topology change, so no accepted result moves.
+   - Old-old flux not rebuilt at the first refinement (`ibmRefineFvMesh::correctFluxes`): the flux
+     of every stored level is rebuilt on the changed faces from the velocity of the same level, and
+     the loop stopped where the velocity had no older level. At the first step the solver keeps the
+     flux two steps back (backward `ddtCorr`), the velocity only one: that flux stayed as mapped.
+     The AMR tutorial (backward, as the README recommends) ended in an FPE in its first step;
+     Euler and backward without `ddtCorr` ran; G12 c) had 2.7e-2 instead of round-off. Now the
+     deepest stored velocity serves the deeper flux levels (the start-up state). c) 5.8e-13.
+   - Wall distance computed before the geometry: `wallDist::updateMesh` recomputes during the
+     topology change, before `cutCellGeometry::updateMesh`, and clears its request, so the later
+     `movePoints()` of `ibmRefineFvMesh` did nothing. `ibmLevelSet` now skips a call while the
+     geometry has the old size, and `updateWallDistance` requests the recompute through
+     `wallDist::updateMesh` with an identity map.
+   - The wall-distance fields are not mapped: OpenFOAM's `wallDist` constructs y and n with
+     `NO_REGISTER` (stock OpenFOAM does not resize them on topology changes either), so after a
+     refinement they kept the old size and SA read past them (NaN in nuTilda in the first step).
+     `ibmLevelSet::correct` brings y to the current mesh; n follows from grad(y). G12 g) (IDDES) now
+     bit-identical to the static run.
+   - Force jumps at adaptation steps: the fluxes rebuilt on the changed faces are not divergence
+     free on the new mesh, and ddtCorr carries the old levels into the pressure equation as an
+     impulse of order 1/Δt (C_D jumps up to 0.19 with backward, 0.03 with Euler; the zero-crossing
+     St doubled). `ibmPimpleFoam/correctPhi.H` (static bodies) projects every stored flux level onto
+     div(phi) = 0 after a topology change with the operator of the pressure equation (unit mobility,
+     linked groups merged), the pressure unchanged. Median change at adaptation steps 2.8e-3 → 2.5e-4
+     (ordinary step 2.2e-4), largest 0.19 → 3.2e-3.
+   The AMR tutorial moved to backward, `consistent yes` and PBiCGStab with `linkedGroup` for U
+   (README; Gauss-Seidel stalled at its sweep cap on linked cells). G12 PASS (d6b51ef-dirty, hydra,
+   21 min on 8 cores): a), g) bit-identical; b) St 0.63 %, C_D 0.32 %, C_L amplitude 0.99 %, change
+   ratio 2.4; c) 5.8e-13; d) 0.63 %; e) 8.5e-11; f) ≤ 7.8e-11. Tolerances of b) and d) set by the user
+   from these runs (St 1 %, C_D 0.5 %, C_L amplitude 3 %, ratio 5, d) 1 %).
 
 ### Decisions (2026-11-07)
 

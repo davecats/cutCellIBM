@@ -96,5 +96,9 @@ fixed meshes cannot do. The same-host cost benchmark of immersed against body-fi
 - 2026-12-20 (user): wake region as a new general `box` region type of `ibmRefineFvMesh` to start
   with; refinement driven by fields (indicator or solution fields, the existing `field` type) will
   be needed later too (step 3). G12 check a) covers the `box` type.
-- Next: implement the `box` region and `g12.py`, run G12 locally, set the provisional tolerances
-  with the user.
+- 2026-12-20: `box` region and `g12.py` implemented. G12 found four AMR defects, all fixed (finding
+  53: old-old flux at the first refinement, wall distance before the geometry, unmapped wall-distance
+  fields, force jumps at adaptations → flux projection `correctPhi.H`). G12 PASS; tolerances of b)
+  and d) set by the user (St 1 %, C_D 0.5 %, C_L amplitude 3 %, ratio 5, d) 1 %). The AMR tutorial
+  follows the README (backward, `consistent yes`, PBiCGStab with `linkedGroup`).
+- Next: step 2, the V10 pilot on fixed AMR meshes.
