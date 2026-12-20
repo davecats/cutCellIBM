@@ -130,7 +130,6 @@ def setup(d, dh, Re, unsteady=False, lateral=None, full=False, wall="noSlip", am
                    "lateral": ("patch", ["ymin", "ymax", "zmin", "zmax"])}
         boxes = [((a[0], a[1], -b[2]), b) for a, b in BOXES]
     ncells = meshes.refined(d, lo, hi, h0, [] if amr else boxes, patches, two_d=False)
-    meshes.face_centres(d)
     geometry.ibm_properties(d, {"sphere": {"type": "sphere", "centre": (0, 0, 0), "radius": R,
                                            "wallType": wall}}, **ibm)
     for x in ("transportProperties", "turbulenceProperties"):
@@ -170,7 +169,7 @@ relaxationFactors { equations { U 0.9; } fields { p 1.0; } }
         geometry.control_dict(d, "ibmSimpleFoam", endTime=20000, deltaT=1, writeInterval=20000)
     if amr:
         ncells = meshes.amr(d, amr_regions(boxes, wake=unsteady), len(BOXES))
-        meshes.face_centres(d)   # 0/C of the refined mesh
+    meshes.face_centres(d)   # 0/C of the final mesh, once (--reuse skips a command whose log ended)
     return ncells
 
 
