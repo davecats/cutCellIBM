@@ -12,10 +12,10 @@ Description
       - the cut cells and nCutCellLayers layers of cells around them (the
         cells closer to a body than their own half diagonal plus
         nCutCellLayers finest cell sizes) are at maxLevel, the finest level;
-      - optional refinement regions raise the level elsewhere, either by
-        the distance from the bodies or by the value of a solution field
-        (a vector or tensor field by its magnitude); a region's level is at
-        most maxLevel;
+      - optional refinement regions raise the level elsewhere: by the
+        distance from the bodies, inside a box fixed in space, or by the
+        value of a solution field (a vector or tensor field by its
+        magnitude); a region's level is at most maxLevel;
       - everything else may be coarsened back towards level 0.
 
     The refinement engine (hexRef3D in 3-D, hexRef4 in 2-D, with the 2:1
@@ -65,6 +65,13 @@ Description
             {
                 type        distance;   // |distance to the bodies| < distance
                 distance    0.1;
+                level       2;
+            }
+            box
+            {
+                type        box;        // centre within the cell radius
+                min         (-1 -1 -1); // of the box (solved directions)
+                max         (3 1 1);
                 level       2;
             }
             wake

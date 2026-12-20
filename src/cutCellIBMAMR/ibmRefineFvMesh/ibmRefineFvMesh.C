@@ -210,6 +210,36 @@ bool Foam::ibmRefineFvMesh::targetLevels
                 }
             }
         }
+        else if (type == "box")
+        {
+            // Cells whose centre lies within their radius of the box (3
+            // radii for keeping), in the solved directions only
+            const boundBox bb(rd.get<point>("min"), rd.get<point>("max"));
+            const Vector<label>& solD = solutionD();
+            const vectorField& C = cellCentres();
+            forAll(r, celli)
+            {
+                scalar gap = 0;
+                for (direction cmpt = 0; cmpt < vector::nComponents; ++cmpt)
+                {
+                    if (solD[cmpt] == -1) continue;
+                    const scalar x = C[celli][cmpt];
+                    gap = max
+                    (
+                        gap,
+                        max(bb.min()[cmpt] - x, x - bb.max()[cmpt])
+                    );
+                }
+                if (gap < r[celli])
+                {
+                    refineLevel[celli] = max(refineLevel[celli], level);
+                }
+                if (gap < 3*r[celli])
+                {
+                    keepLevel[celli] = max(keepLevel[celli], level);
+                }
+            }
+        }
         else if (type == "field")
         {
             if (!solution) continue;
@@ -238,7 +268,7 @@ bool Foam::ibmRefineFvMesh::targetLevels
         {
             FatalIOErrorInFunction(rd)
                 << "Unknown region type " << type << " of region "
-                << e.keyword() << ", expected distance or field"
+                << e.keyword() << ", expected distance, box or field"
                 << exit(FatalIOError);
         }
     }
