@@ -67,6 +67,19 @@ BOXES = [((-5.2, -5.4, 0.0), (11.0, 5.4, 5.4)),     # level 1
          ((-2.8, -3.0, 0.0), (6.5, 3.0, 3.0)),      # level 2
          ((-1.6, -1.8, 0.0), (4.2, 1.8, 1.8)),      # level 3
          ((-1.0, -1.2, 0.0), (3.0, 1.2, 1.2))]      # level 4, D/h at the sphere
+# AMR pilot (--amr; doc/amrTier2Plan.md step 2, user 2026-12-20): the same background and finest h at
+# the sphere; the finest level only in a 0.25 D shell around the sphere (and the cut-cell band), the
+# bubble and near wake (the level-4 box) one level coarser, the outer boxes as before
+AMR_SHELL = 0.25
+
+
+def amr_regions(boxes):
+    """the regions of ibmRefineFvMesh for the AMR meshes: boxes 1-3 at levels 1-3, the shell at 4"""
+    r = " ".join("box%d { type box; min (%r %r %r); max (%r %r %r); level %d; }" % (i + 1, *lo, *hi, i + 1)
+                 for i, (lo, hi) in enumerate(boxes[:-1]))
+    return r + " shell { type distance; distance %r; level %d; }" % (AMR_SHELL, len(boxes))
+
+
 NP = {16: 8, 24: 16, 32: 32, 48: 64, 64: 128}          # ranks (0.27, 0.64, 2.2, 5.1 M cells)
 LOW, HIGH = [24, 32, 48], [32, 48, 64]
 RES_LOW, RES_HIGH = [20, 50, 100], [150, 200]
@@ -92,10 +105,11 @@ def steady_ref(Re, q):
     return "Johnson & Patel 1999, figure", v, CD_TOL_FIGURE if q == "C_D" else tol[q]
 
 
-def setup(d, dh, Re, unsteady=False, lateral=None, full=False, wall="noSlip", **ibm):
+def setup(d, dh, Re, unsteady=False, lateral=None, full=False, wall="noSlip", amr=False, **ibm):
     """case d at D/h = dh; lateral: the half width of the domain (default 10, the outer-boundary
     check 15); full: the whole domain z in [-10, 10] (no symmetry plane, the boxes mirrored);
-    wall: the wallType of the sphere (V11: freeSlip); ibm: extra top-level ibmProperties entries
+    wall: the wallType of the sphere (V11: freeSlip); amr: the mesh refined once by ibmRefineFvMesh
+    instead of the nested boxes (AMR_REGIONS); ibm: extra top-level ibmProperties entries
     (ibmConvection, mergeAlpha, zeroShear)"""
     lo, hi = np.array(DOM[0]), np.array(DOM[1])
     if lateral:
@@ -109,7 +123,7 @@ def setup(d, dh, Re, unsteady=False, lateral=None, full=False, wall="noSlip", **
         patches = {"inlet": ("patch", ["xmin"]), "outlet": ("patch", ["xmax"]),
                    "lateral": ("patch", ["ymin", "ymax", "zmin", "zmax"])}
         boxes = [((a[0], a[1], -b[2]), b) for a, b in BOXES]
-    ncells = meshes.refined(d, lo, hi, h0, boxes, patches, two_d=False)
+    ncells = meshes.refined(d, lo, hi, h0, [] if amr else boxes, patches, two_d=False)
     meshes.face_centres(d)
     geometry.ibm_properties(d, {"sphere": {"type": "sphere", "centre": (0, 0, 0), "radius": R,
                                            "wallType": wall}}, **ibm)
@@ -148,6 +162,9 @@ SIMPLE { nNonOrthogonalCorrectors 0; consistent yes; residualControl { p 1e-9; U
 relaxationFactors { equations { U 0.9; } fields { p 1.0; } }
 """)
         geometry.control_dict(d, "ibmSimpleFoam", endTime=20000, deltaT=1, writeInterval=20000)
+    if amr:
+        ncells = meshes.amr(d, amr_regions(boxes), len(BOXES))
+        meshes.face_centres(d)   # 0/C of the refined mesh
     return ncells
 
 
@@ -294,7 +311,7 @@ def forces(d, full=False):
 
 def steady(ctx, dh, Re, tag="", src=None, perturb=0.0, **opts):
     d = ctx.root / ("re%d_dh%d%s" % (Re, dh, tag))
-    ncells = setup(d, dh, Re, **opts)
+    ncells = setup(d, dh, Re, amr=ctx.amr, **opts)
     if src is not None:
         start_from(d, ctx.root / src, perturb)
     decomposed(d, "ibmSimpleFoam", NP[dh]*(2 if opts.get("full") else 1))
@@ -319,7 +336,7 @@ def unsteady(ctx, dh, Re=300, dtfactor=1.0, src=None, mapped=None):
     """Re 300 from the Re 250 solution src on the same mesh to t = 300, or from the Re 300 run mapped
     on a coarser mesh to t = END_MAPPED (D5)"""
     d = ctx.root / ("re%d_dh%d_dt%g" % (Re, dh, dtfactor))
-    ncells = setup(d, dh, Re, unsteady=True)
+    ncells = setup(d, dh, Re, unsteady=True, amr=ctx.amr)
     dt = DT*dtfactor
     end = END_MAPPED if mapped else END300
     steps = int(round(end/dt))

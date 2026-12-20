@@ -1,6 +1,8 @@
 """Cartesian background meshes with static refinement in nested boxes (topoSet + refineMesh,
 hanging nodes), boundary data from patch face centres, sampling helpers."""
 import os
+import re
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -48,6 +50,31 @@ actions ( { name refine; type cellSet; action new; source boxToCell; box %s %s; 
         common.sh("refineMesh -overwrite -dict system/refineMeshDict", d, "log.refineMesh.%d" % i)
     common.sh("checkMesh -constant", d, "log.checkMesh")
     return common.last_match((d / "log.checkMesh").read_text(), r"cells:\s+(\d+)", cast=int)
+
+
+def amr(d, regions, max_level, n_cut=2):
+    """refine the blockMesh of case d once with ibmRefineFvMesh (refineInterval 0: the cut cells and
+    n_cut cell layers at max_level, raised by the given regions) and make the result the mesh of d:
+    one ibmSimpleFoam iteration in d/amrMesh with the case's ibmProperties and fields, its mesh then
+    in d/constant/polyMesh (the background kept as polyMesh.background). A mesh refined once runs as
+    a static case (gate G12 a: bit-identical), so the case continues as with any other mesh.
+    Returns the number of cells (doc/amrTier2Plan.md step 2)."""
+    d, m = Path(d), Path(d) / "amrMesh"
+    if not (m / "1" / "polyMesh").exists():
+        for x in ("0", "constant", "system"):
+            shutil.copytree(d / x, m / x, dirs_exist_ok=True)
+        for f in ("fvSchemes", "fvSolution"):
+            (m / "system" / f).write_text((common.TUTORIALS / "cylinderRe1" / "system" / f).read_text())
+        geometry.control_dict(m, "ibmSimpleFoam", endTime=1, deltaT=1, writeInterval=1)
+        write_dict(m / "constant" / "dynamicMeshDict", "dictionary", "dynamicMeshDict",
+                   "dynamicFvMesh ibmRefineFvMesh;\nibmRefineFvMeshCoeffs\n{\n    maxLevel %d;\n"
+                   "    nCutCellLayers %d;\n    refineInterval 0;\n    regions { %s }\n}\n"
+                   % (max_level, n_cut, regions))
+        common.sh("ibmSimpleFoam", m, "log.ibmSimpleFoam")
+    if not (d / "constant" / "polyMesh.background").exists():
+        (d / "constant" / "polyMesh").rename(d / "constant" / "polyMesh.background")
+        shutil.copytree(m / "1" / "polyMesh", d / "constant" / "polyMesh")
+    return int(re.findall(r"refined from \d+ to (\d+)", (m / "log.ibmSimpleFoam").read_text())[-1])
 
 
 def face_centres(d):

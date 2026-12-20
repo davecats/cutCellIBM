@@ -101,4 +101,8 @@ fixed meshes cannot do. The same-host cost benchmark of immersed against body-fi
   fields, force jumps at adaptations → flux projection `correctPhi.H`). G12 PASS; tolerances of b)
   and d) set by the user (St 1 %, C_D 0.5 %, C_L amplitude 3 %, ratio 5, d) 1 %). The AMR tutorial
   follows the README (backward, `consistent yes`, PBiCGStab with `linkedGroup`).
-- Next: step 2, the V10 pilot on fixed AMR meshes.
+- 2026-12-20: G12 PASS at 9072bc9 with all gates; G12 baseline accepted (user, 744f9d7).
+- V10 pilot layout (user, 2026-12-20): same background h0 = 16/(D/h) and finest h at the sphere;
+  level 4 only in a 0.25 D shell around the sphere (cut-cell band plus a distance region); the
+  former level-4 box (bubble and near wake) at level 3; the outer boxes as box regions at levels 1-3.
+  The comparison with the nested-box runs (d6b51ef) shows what the coarser wake costs.

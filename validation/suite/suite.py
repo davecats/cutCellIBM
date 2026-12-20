@@ -48,6 +48,7 @@ class Ctx:
         self.quick = args.quick
         self.tier2 = getattr(args, "tier2", False)
         self.finest = getattr(args, "finest", False)   # the finest meshes of the physics cases (milestones, D6)
+        self.amr = getattr(args, "amr", False)   # V10 on meshes refined once by AMR (pilot)
         self.root.mkdir(parents=True, exist_ok=True)
         self.figdir = common.SUITE / "results" / self.commit / "figures"
         self.figdir.mkdir(parents=True, exist_ok=True)
@@ -127,6 +128,8 @@ def main():
     ap.add_argument("--jobs", type=int, default=8, help="concurrent OpenFOAM processes")
     ap.add_argument("--quick", action="store_true", help="coarse meshes only (driver test)")
     ap.add_argument("--tier2", action="store_true", help="tier-1 modules with their tier-2 runs as well")
+    ap.add_argument("--amr", action="store_true", help="V10: meshes refined once by ibmRefineFvMesh instead "
+                    "of the nested boxes (pilot, doc/amrTier2Plan.md step 2)")
     ap.add_argument("--finest", action="store_true", help="physics cases with their finest meshes (milestones; "
                     "without it the checks judged on the finest mesh are reported)")
     ap.add_argument("--commit", default=None)
