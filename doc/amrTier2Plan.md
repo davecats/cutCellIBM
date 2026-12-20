@@ -93,5 +93,8 @@ fixed meshes cannot do. The same-host cost benchmark of immersed against body-fi
 ## 5. Status
 
 - 2026-12-20: plan written; decisions G12 strict, fixed refinement first (user). Nothing run.
-- Next decision: the wake region (`box` type or field indicator), then G12 is implemented and
-  run locally.
+- 2026-12-20 (user): wake region as a new general `box` region type of `ibmRefineFvMesh` to start
+  with; refinement driven by fields (indicator or solution fields, the existing `field` type) will
+  be needed later too (step 3). G12 check a) covers the `box` type.
+- Next: implement the `box` region and `g12.py`, run G12 locally, set the provisional tolerances
+  with the user.
