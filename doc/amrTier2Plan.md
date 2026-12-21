@@ -152,7 +152,7 @@ fixed meshes cannot do. The same-host cost benchmark of immersed against body-fi
   (upstream, lateral, x > 2.5) does not matter. Same ranks per run, so the solver times compare
   core-hours: 0.61–0.77 of the nested boxes at Re 300, about 0.5 for the steady runs (pilot).
 - 2026-12-21: AMR meshes are the V10 default (user); `suite.py --mesh nested` runs the former nested boxes
-  (`--mesh amr|nested`, each case with its own default).
+  (`--mesh amr|nested`).
   Next: V11 with the same layout, one comparison run against its nested-box result.
 - 2026-12-21: V11 on the V10 AMR meshes (`suite.py run V11 --mesh amr`, hydra, 53c6e01, key 9072bc9;
   `validation/suite/results/9072bc9_amr/V11.json`) against its baseline (nested boxes, 33fd1a6,
@@ -163,3 +163,5 @@ fixed meshes cannot do. The same-host cost benchmark of immersed against body-fi
   1.5e-4. Regression 33 units (REPORT). A clean bubble does not separate, so the coarser near wake does
   not matter; the code change between the two keys is not separated (the differences are within the
   V10 mesh effect, so no nested rerun).
+- 2026-12-21: AMR meshes are the V11 default and its baseline is accepted from
+  `results/9072bc9_amr/V11.json` (user). Next: V6/V6G and V14, each after one comparison run.

@@ -129,7 +129,7 @@ def main():
     ap.add_argument("--quick", action="store_true", help="coarse meshes only (driver test)")
     ap.add_argument("--tier2", action="store_true", help="tier-1 modules with their tier-2 runs as well")
     ap.add_argument("--mesh", choices=["amr", "nested"], default=None, help="V10, V11: meshes refined once by "
-                    "ibmRefineFvMesh or the nested boxes of refineMesh (default: V10 amr since 2026-12-21, V11 nested)")
+                    "ibmRefineFvMesh or the nested boxes of refineMesh (default amr since 2026-12-21)")
     ap.add_argument("--finest", action="store_true", help="physics cases with their finest meshes (milestones; "
                     "without it the checks judged on the finest mesh are reported)")
     ap.add_argument("--commit", default=None)

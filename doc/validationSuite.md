@@ -1832,5 +1832,7 @@ D/h 48) at 0.56–0.67 of the cells and about half the time; at Re 300 the coars
 shedding (C_Lrms −5.5 %, St −0.75 % at D/h 48). With the near wake at the finest level for Re 300 (user)
 St, mean C_D, C_Lrms, |C_L| and C_Drms equal the nested boxes within 0.4 % at 0.70–0.78 of the cells and
 0.61–0.77 of the solver time. The AMR meshes are the V10 default (user, 2026-12-21; `--mesh nested` for
-the former mesh); V11 (same geometry), V6/V6G and V14 follow, each after one comparison run.
+the former mesh); V6/V6G and V14 follow, each after one comparison run.
+V11 on the same meshes (user, 2026-12-21: default and baseline): Richardson-extrapolated C_D within
+0.03 % of the nested boxes at every Re, observed orders within 0.003, at 0.56–0.67 of the cells.
 

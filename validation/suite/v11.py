@@ -2,9 +2,9 @@
 U = 1, Re = 50 ... 300 (Blanco & Magnaudet 1995 table I, Moore 1963; references in
 validation/reference_bubble.py, specification doc/validationSuite.md §10).
 
-Mesh, domain and solver of V10 SPH (v10.setup: half domain with a symmetry plane, four nested
-boxes, or with --mesh amr the AMR meshes of V10, under comparison since 2026-12-21; steady
-ibmSimpleFoam SIMPLEC), the sphere `freeSlip` with the zero-shear condition (the
+Mesh, domain and solver of V10 SPH (v10.setup: half domain with a symmetry plane, the AMR meshes
+of V10 since 2026-12-21 (user; --mesh nested: the four nested boxes before), steady ibmSimpleFoam
+SIMPLEC), the sphere `freeSlip` with the zero-shear condition (the
 default since 2190505). The flow is steady and axisymmetric at every Re (no separation on a clean
 sphere), so D/h = 24, 32, 48 serve all Re = 50, 100, 200, 300; ranks 8, 16, 32 (68k cells each).
 
@@ -72,7 +72,7 @@ def zs_info(d):
 
 def steady(ctx, dh, Re, tag="", **opts):
     d = ctx.root / ("re%d_dh%d%s" % (Re, dh, tag))
-    ncells = v10.setup(d, dh, Re, wall="freeSlip", amr=ctx.mesh == "amr", **opts)
+    ncells = v10.setup(d, dh, Re, wall="freeSlip", amr=ctx.mesh != "nested", **opts)
     v10.decomposed(d, "ibmSimpleFoam", NP[dh])
     t, cd, cl, log = v10.forces(d)
     h = 1.0/dh
