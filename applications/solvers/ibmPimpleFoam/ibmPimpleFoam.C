@@ -51,6 +51,7 @@ Description
 #include "ibmScalarTransportList.H"
 #include "zeroGradientFvPatchFields.H"
 #include "fixedValueFvPatchFields.H"
+#include "syncTools.H"
 
 int main(int argc, char *argv[])
 {
@@ -114,33 +115,8 @@ int main(int argc, char *argv[])
         // the fields and the flux have been mapped, the flux rebuilt on the
         // changed faces and the cut-cell geometry rebuilt. The reference cell
         // is found again; with static bodies the cells that have become solid
-        // are blanked. Every stored flux level is projected back onto the
-        // divergence it had before the change (correctPhi.H), registered here
-        // so that the change maps it
-        PtrList<volScalarField> divPhi0;
-        if (mesh.dynamic())
-        {
-            for (const surfaceScalarField* phik = &phi; phik; )
-            {
-                divPhi0.append
-                (
-                    new volScalarField
-                    (
-                        IOobject
-                        (
-                            "divPhi0_" + Foam::name(divPhi0.size()),
-                            runTime.timeName(),
-                            mesh,
-                            IOobject::NO_READ,
-                            IOobject::NO_WRITE,
-                            true
-                        ),
-                        fvc::div(*phik)
-                    )
-                );
-                phik = phik->nOldTimes() ? &phik->oldTime() : nullptr;
-            }
-        }
+        // are blanked. Every stored flux level is projected back onto
+        // div(phi) = 0 away from the walls (correctPhi.H)
         mesh.update();
         if (mesh.topoChanging())
         {
@@ -156,7 +132,6 @@ int main(int argc, char *argv[])
             }
             #include "correctPhi.H"
         }
-        divPhi0.clear();
 
         // Free bodies: the state at the new time from the loads at the old
         if (ibm.freeBodies())
