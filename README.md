@@ -31,6 +31,9 @@ and V14 were re-accepted on 2026-12-19 from their first runs with the budget set
 Adaptive mesh refinement is gated by G12 (findings 53, 54: fixed with the current defaults and with
 moving and free bodies); V10 and V11 run on meshes refined once by `ibmRefineFvMesh` by default, at
 about half the core-hours of the nested boxes (`doc/amrTier2Plan.md`, baselines re-accepted 2026-12-21).
+Refinement at cyclic patches works since finding 55 (39728b8; G12 c) checks it). The unsteady pressure
+solves of V14 (GAMG instead of DIC) and V10 (`algebraicPair` agglomeration) are 3.9 and 2.5× cheaper per
+step (user, 2026-12-21, `doc/hpcBudgetPlan.md` §5); their baselines change at the next run.
 Branch `feature_sa_iddes` adds the hybrid RANS–LES models: gate G11 passes; V17 (IDDES channel,
 Re_τ 2000) passes; V18 (shielding on a NACA 0012 at 10°) is closed as PASS, with `shielding ZDES2020`
 recommended for hybrid runs. The overview at the start of the report lists the newest run of every

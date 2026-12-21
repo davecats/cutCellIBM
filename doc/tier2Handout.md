@@ -4,11 +4,27 @@ Branch `feature_iddes_from_scalar_secondOrder`, pushed to origin at 690bd53 (thi
 after). Main tree `~/Codes/openFoam.ibm`, built with OpenFOAM v2412 at 2190505 (2026-11-15; the last
 commit touching src, applications or tutorials, so it is the suite key). Nothing is running.
 
-## Status 2026-12-21 (latest; the sections below are the history)
+## Status 2026-12-21, afternoon (latest; the sections below are the history)
+
+- **Branch `feature_sa_iddes`** pushed to origin (1e27b43; the report commit follows). Library
+  `src/cutCellIBMAMR` rebuilt at 39728b8 (`wmake libso` there; the rest of the tree unchanged since 65016a7).
+- **Finding 55** (39728b8): a first refinement that reached a cyclic patch crashed, also with stock
+  `dynamicRefineFvMesh`: the refinement engine was built in the mesh constructor and cached the global
+  coupling data before `polyMesh::init` computed the cyclic transforms. Now built in `init()`. G12 c) has a
+  second free stream with boxes across both cyclic pairs (user, 1111a44): 4.1e-13; G12 at 39728b8 PASS,
+  regression 0 (`~/runs/suite/39728b8/G12.1`). Probes: `~/runs/cyclicamr`.
+- **GAMG leads** (`doc/hpcBudgetPlan.md` §5, probes `~/runs/gamg`): V14 3D-3Z p GAMG `algebraicPair` instead
+  of DIC (ae4d6b8; 370 → 3 iterations, 3.9× per step at n48), V10 unsteady p `algebraicPair` at all
+  resolutions (d2c108a; dh64 AMR 15 → 2, 2.5×); user decisions, baselines change at the next run. V18
+  body-fitted: every GAMG variant stalls on the first step, negligible, not pursued.
+- Next: HoreKa 2 records (V17 161329, V18 153312) once it is back; the same-host cost benchmark on the AMR
+  meshes; V10/V14 next runs with the new pressure solver.
+
+## Status 2026-12-21
 
 - **Branch `feature_sa_iddes`** (worktree `~/Codes/openFoam.ibm.docs/iddes`, built with v2412 at 65016a7 on
   draco: `~/Codes/tools/buildtree_of.sh <tree> v2412`, not `buildtree.sh`, which sources v2106). Commits
-  since f613bc7 are local (not pushed).
+  since f613bc7 were local at the time (pushed later the same day).
 - **AMR for tier 2** (`doc/amrTier2Plan.md`, user 2026-12-20): new strict gate G12 (2-D, 17 min on draco):
   refined once, adaptive wake, moving body, decomposition, restart, IDDES, and h) a free cylinder (user
   tolerances 1 %, 0.5 %). Findings 53 (old-old flux, wall distance timing and size, flux projection after a
@@ -21,7 +37,7 @@ commit touching src, applications or tutorials, so it is the suite key). Nothing
   (V10 from `results/9072bc9_amrwake`, V11 from `results/9072bc9_amr`; runs `~/runs/suite/9072bc9_amr*`).
 - **V6G adaptive**: paused (user, 2026-12-21): cost set by the steps to settle; the pipe wall would be at the
   finest level (a per-body level would be needed). V6, V14 stay on their meshes.
-- Side finding, not pursued: a box region ending at cyclic patches crashed (mismatched cyclic faces).
+- Side finding: a box region ending at cyclic patches crashed (fixed later the same day, finding 55).
 - Diagnostics in `~/runs/amrgate` (pilot logs `~/runs/amrpilot`).
 - **Report** regenerated 2026-12-21 (G12 chapter, V10/V11 chapters on AMR meshes, findings 53/54, cost).
 - Next: unchanged below (HoreKa 2 records, open GAMG leads); the same-host cost benchmark on the AMR meshes.

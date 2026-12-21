@@ -1718,7 +1718,9 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
      iterations; 268 glued groups, largest 3 % of a processor's share, cells per processor within 2 %.
      V18 bf (stock pimpleFoam): DIC 4259 (serial 4243, unconstrained 6684).
    - Not this cause: GAMG-PCG stalls on the body-fitted V18 C-grid also in serial (0.19 after 3000 at
-     the first step; the HoreKa 2 runs average 7 iterations later). Left open.
+     the first step; the HoreKa 2 runs average 7 iterations later). Probed 2026-12-21 (every
+     agglomeration, smoother and coarsest-level variant stalls, DIC converges; `doc/hpcBudgetPlan.md`
+     §5): negligible in cost, not pursued.
    - Suite (user: suite-wide): `common.LINK_CONSTRAINT` names both zones, `common.link_zone` also writes
      stiffFaces, `common.STIFF_CONSTRAINT` and `common.stiff_zone` for the body-fitted cases (V16, V17,
      `bodyfitted.py`); the NACA generator and the V18 snappy Allrun write the zone before decomposePar.
@@ -1898,3 +1900,12 @@ the former mesh); V6/V6G and V14 follow, each after one comparison run.
 V11 on the same meshes (user, 2026-12-21: default and baseline): Richardson-extrapolated C_D within
 0.03 % of the nested boxes at every Re, observed orders within 0.003, at 0.56–0.67 of the cells.
 
+### Decisions (2026-12-21): pressure solver of the unsteady V10 and V14 runs (`doc/hpcBudgetPlan.md` §5)
+
+Probes on 128 ranks (HoreKa 2 down): V10 dh64 AMR needed 15 iterations per pFinal with the GAMG base of
+`linkedGroup` (faceAreaPair agglomeration; factor 0.71 per iteration, 3 at dh48); `agglomerator
+algebraicPair` needs 2 (5.3 → 2.1 s per step), masterCoarsest or nCellsInCoarsestLevel 1000 do not help.
+V14 n48 3D-3Z: DIC 370 iterations per solve, GAMG 6, GAMG algebraicPair 3 (20.3 → 5.2 s per step). Forces
+equal within 3e-8. User: V14 3D-3Z p uses GAMG algebraicPair (ae4d6b8), V10 unsteady p algebraicPair at
+all resolutions (d2c108a; the steady solve unchanged). Physics class: the baselines change at the next
+run. G12 c) also refines across the cyclic patches (finding 55, user, 1111a44).
