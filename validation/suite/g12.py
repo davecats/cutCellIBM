@@ -41,7 +41,7 @@ TOL_PAR = 1e-8         # e), as G8
 TOL_RESTART = 1e-9     # f), as G10
 TOL_B = {"St": 0.01, "C_D": 0.005, "C_Lamp": 0.03, "kick": 5.0}
 TOL_D = 0.01
-TOL_H = {"V": 0.01, "taken": 0.005}   # provisional, set with the user after the first run
+TOL_H = {"V": 0.01, "taken": 0.005}   # user, 2026-12-21, from the first run (0.26 %, 0.20 %)
 H_FORCE, H_NU, H_END, H_RESTART = 0.75, 0.05, 20.0, 10.0   # force per unit depth; Re = V D/nu ~ 20
 WAKE_END, WINDOW = 100.0, 40.0
 

@@ -170,6 +170,6 @@ fixed meshes cannot do. The same-host cost benchmark of immersed against body-fi
   (1) flux projection for moving bodies, (2) a G12 check with a free body, (3) the V6G reference on
   an adaptive mesh (user decision). (1) and (2) done (finding 54): linear prolongation of U at
   refinement, the projection one layer from the walls for all bodies, restart-consistent schedule;
-  G12 h) (free cylinder) PASS at 65016a7, tolerances provisional. Side finding, not followed: a
+  G12 h) (free cylinder) PASS at 65016a7; tolerances 1 %, 0.5 % (user). Side finding, not followed: a
   box region ending at cyclic patches crashed with mismatched cyclic faces
   (`~/runs/amrgate/free_failed1/strip_cyclic_crash`).
