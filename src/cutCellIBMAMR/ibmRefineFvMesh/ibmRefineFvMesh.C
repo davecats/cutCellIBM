@@ -1075,11 +1075,27 @@ void Foam::ibmRefineFvMesh::checkCutCells(const label maxLevel) const
 Foam::ibmRefineFvMesh::ibmRefineFvMesh(const IOobject& io, const bool doInit)
 :
     dynamicFvMesh(io, doInit),
-    meshCutter_(hexRef::New(*this)),
+    meshCutter_(nullptr),
     nAdapt_(0),
     changedFaces_(),
     distributing_(false)
 {
+    if (doInit)
+    {
+        init(false);    // the base is initialised already
+    }
+}
+
+
+bool Foam::ibmRefineFvMesh::init(const bool doInit)
+{
+    if (doInit)
+    {
+        dynamicFvMesh::init(doInit);
+    }
+
+    meshCutter_ = hexRef::New(*this);
+
     // The engine splits hexahedra: a cell of the background mesh must have
     // six faces of four points each, and a cell refined before (restart)
     // must still have its eight anchor points
@@ -1121,6 +1137,8 @@ Foam::ibmRefineFvMesh::ibmRefineFvMesh(const IOobject& io, const bool doInit)
         << dict.getOrDefault<scalar>("nCutCellLayers", 2)
         << " finest cell layers around the walls, level up to "
         << gMax(cellLevel) << " now" << endl;
+
+    return true;
 }
 
 

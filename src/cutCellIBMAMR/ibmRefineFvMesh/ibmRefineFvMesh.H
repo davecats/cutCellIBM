@@ -275,6 +275,12 @@ public:
 
     // Member Functions
 
+        //- Initialise the base mesh, then the refinement engine. The engine
+        //  syncs over coupled patches, which caches the global coupling data:
+        //  built before polyMesh::init it has no cyclic transforms, and the
+        //  first refinement puts the new points of a cyclic on its other side
+        virtual bool init(const bool doInit);
+
         const hexRef& meshCutter() const { return meshCutter_(); }
 
         //- Adapt the mesh. Returns true if the topology changed.
