@@ -4,7 +4,29 @@ Branch `feature_iddes_from_scalar_secondOrder`, pushed to origin at 690bd53 (thi
 after). Main tree `~/Codes/openFoam.ibm`, built with OpenFOAM v2412 at 2190505 (2026-11-15; the last
 commit touching src, applications or tutorials, so it is the suite key). Nothing is running.
 
-## Status 2026-12-20 (latest; the sections below are the history)
+## Status 2026-12-21 (latest; the sections below are the history)
+
+- **Branch `feature_sa_iddes`** (worktree `~/Codes/openFoam.ibm.docs/iddes`, built with v2412 at 65016a7 on
+  draco: `~/Codes/tools/buildtree_of.sh <tree> v2412`, not `buildtree.sh`, which sources v2106). Commits
+  since f613bc7 are local (not pushed).
+- **AMR for tier 2** (`doc/amrTier2Plan.md`, user 2026-12-20): new strict gate G12 (2-D, 17 min on draco):
+  refined once, adaptive wake, moving body, decomposition, restart, IDDES, and h) a free cylinder (user
+  tolerances 1 %, 0.5 %). Findings 53 (old-old flux, wall distance timing and size, flux projection after a
+  change; 9072bc9) and 54 (moving bodies: linear prolongation `prolongate (U)`, projection one layer from
+  the walls, restart-consistent schedule; aa6beb7, 65016a7). G12 baseline accepted from 65016a7; G1–G11
+  unaffected (no topology change).
+- **V10/V11 on AMR meshes** (refined once by `ibmRefineFvMesh`, `suite.py --mesh amr|nested`, default amr):
+  V10 with the near wake at level 4 for Re 300 equals the nested boxes within 0.4 % at Re 300 and 0.2 % in
+  steady C_D, 217 instead of 397 core-hours; V11 extrapolated C_D within 0.03 %. Baselines re-accepted
+  (V10 from `results/9072bc9_amrwake`, V11 from `results/9072bc9_amr`; runs `~/runs/suite/9072bc9_amr*`).
+- **V6G adaptive**: paused (user, 2026-12-21): cost set by the steps to settle; the pipe wall would be at the
+  finest level (a per-body level would be needed). V6, V14 stay on their meshes.
+- Side finding, not pursued: a box region ending at cyclic patches crashed (mismatched cyclic faces).
+- Diagnostics in `~/runs/amrgate` (pilot logs `~/runs/amrpilot`).
+- **Report** regenerated 2026-12-21 (G12 chapter, V10/V11 chapters on AMR meshes, findings 53/54, cost).
+- Next: unchanged below (HoreKa 2 records, open GAMG leads); the same-host cost benchmark on the AMR meshes.
+
+## Status 2026-12-20
 
 - **Branch `feature_sa_iddes`** (worktree `~/Codes/openFoam.ibm.docs/iddes`, built with v2412 at
   f2fca63 + `stiffFaceZone` 9069ee8; suite key d6b51ef), pushed to origin with this handout. Not merged

@@ -18,7 +18,7 @@ Development principles (numerical correctness first, no case-specific fixes, val
 stresses one component at a time): `doc/developerNotes.md`. Validation suite design:
 `doc/validationSuite.md`.
 
-**Validation report: [`doc/validationReport.pdf`](doc/validationReport.pdf)** (status 2026-12-20).
+**Validation report: [`doc/validationReport.pdf`](doc/validationReport.pdf)** (status 2026-12-21).
 Every case has a flow description, a picture of the flow with the immersed wall, its checks against
 the reference and the findings and decisions. Gates G1–G12 and the verification cases (V1–V5, V7, V12,
 V13, V15) are strict: tight tolerances, regression against the baseline gated. The physics cases (V6,
@@ -28,6 +28,9 @@ rerun on HoreKa 2 (OpenFOAM v2506) after findings 43–45 and the baselines re-a
 (2026-12-13). With backward and `ddtCorr` the default is now second order in time and stable on 2:1
 grids (finding 51, f2fca63); V5, V12, G7, V14 and V10 were re-validated with it and re-accepted. V10
 and V14 were re-accepted on 2026-12-19 from their first runs with the budget settings (key d6b51ef).
+Adaptive mesh refinement is gated by G12 (findings 53, 54: fixed with the current defaults and with
+moving and free bodies); V10 and V11 run on meshes refined once by `ibmRefineFvMesh` by default, at
+about half the core-hours of the nested boxes (`doc/amrTier2Plan.md`, baselines re-accepted 2026-12-21).
 Branch `feature_sa_iddes` adds the hybrid RANS–LES models: gate G11 passes; V17 (IDDES channel,
 Re_τ 2000) passes; V18 (shielding on a NACA 0012 at 10°) is closed as PASS, with `shielding ZDES2020`
 recommended for hybrid runs. The overview at the start of the report lists the newest run of every
@@ -65,7 +68,7 @@ main ── movingBody ── scalar ── scalar_secondOrder ── fouling
 | `feature_sa_iddes` | hybrid RANS–LES (`ibmSpalartAllmarasDDES`, `ibmSpalartAllmarasIDDES`, OpenFOAM v2112 and later) with immersed walls supplying the wall distance, its normal and the filter width; enhanced shielding `shielding ZDES2020` (Deck & Renard 2020); relaxation-independent Rhie–Chow flux (finding 43); pressure residual normalisation without the solid rows (44); backward + `ddtCorr` second order and stable on 2:1 grids (51); `stiffFaceZone` decomposition constraint for stretched cells (52) | G11 (RANS limit = SA to the bit, immersed = body-fitted length scale, decomposition, restart, ZDES2020 = stock OpenFOAM); V17 IDDES channel Re_τ 2000 against body-fitted and DNS; V18 NACA 0012 shielding (ZDES2020 gated against SA) |
 | `feature_free_motion` (merged) | free rigid bodies (`motion { type free; }`, up to six degrees of freedom, implicit coupling with a secant added mass, or explicit), `couplingTolerance`, hierarchical sub-sampling and static-body geometry cache, `ibmFreeMotionTest` | V6G: a free sphere in a still pipe reproduces the steady sphere-frame balance (V within 0.06 %, Ω 0.02 % at Re 2); terminal velocity of a sphere within 0.02 % for ρ_s/ρ 0.1–10 |
 | `feature_bdf2` (merged) | backward (BDF2) for moving bodies: second old fluid fraction from the wall flux, `ddtCorr` in backward form (`ddtPhiCoeff` 1 until 2026-12-04, −1 after finding 45; since f2fca63 again 1, with `ddtCorrDiag positive` and `ddtCorrPressure`: finding 51), free bodies with BDF2, exact restart | oscillating cylinder about second order down to the linking floor; V6G Re 128 Ω +3.8, +0.5, +0.07 % at Δt, Δt/2, Δt/4 (Euler −7.1, −3.4 %) |
-| `feature_amr` | adaptive mesh refinement (`dynamicFvMesh ibmRefineFvMesh`, 2-D and 3-D): cut cells and `nCutCellLayers` layers around them at `maxLevel`, optional distance and solution-field regions, steady and transient, static and moving bodies, serial and parallel, optional dynamic load balancing (`enableBalancing`) (`doc/amr.md`) | byte-identical without `dynamicMeshDict`; moving cylinder within 1 % of the uniform mesh; Re 100 cylinder with 7× fewer cells than a fixed refined mesh: St equal, C_d −0.5 % (`doc/amr.md`) |
+| `feature_amr` | adaptive mesh refinement (`dynamicFvMesh ibmRefineFvMesh`, 2-D and 3-D): cut cells and `nCutCellLayers` layers around them at `maxLevel`, optional distance, box and solution-field regions, steady and transient, static and moving bodies, serial and parallel, optional dynamic load balancing (`enableBalancing`) (`doc/amr.md`) | byte-identical without `dynamicMeshDict`; moving cylinder within 1 % of the uniform mesh; Re 100 cylinder with 7× fewer cells than a fixed refined mesh: St equal, C_d −0.5 % (`doc/amr.md`) |
 
 **`main`** — static bodies
 - Geometry from a level set: face fractions θ from edge crossings found by bisection, cell
