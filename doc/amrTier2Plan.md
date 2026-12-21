@@ -151,3 +151,5 @@ fixed meshes cannot do. The same-host cost benchmark of immersed against body-fi
   the pilot's differences came from the coarser near wake alone. The rest of the former level-4 box
   (upstream, lateral, x > 2.5) does not matter. Same ranks per run, so the solver times compare
   core-hours: 0.61–0.77 of the nested boxes at Re 300, about 0.5 for the steady runs (pilot).
+- 2026-12-21: AMR meshes are the V10 default (user); `suite.py --nested` runs the former nested boxes.
+  Next: V11 with the same layout, one comparison run against its nested-box result.

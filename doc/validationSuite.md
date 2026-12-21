@@ -426,6 +426,12 @@ Masliyah & Epstein 1970 for C_D at Re = 1–100 (table II of Blanco & Magnaudet)
   not converge. Re 50, 100 at D/h 48: θ_s 139.20°, 126.90° (J&P 139.39°, 127.03°).
 - Cost: 5.1 M cells at D/h 64; the D/h 64 chain on HoreKa (4 nodes: SIMPLE 0.46 s per iteration,
   Re 250 converged in 4036 iterations; Re 300 4 s per step), D/h ≤ 48 on hydra.
+- Mesh since 2026-12-21 (user; `doc/amrTier2Plan.md` step 2): the same background refined once by
+  `ibmRefineFvMesh` (`refineInterval 0`): the three outer boxes as `box` regions at levels 1–3, the
+  finest level in a 0.25 D shell around the sphere (cut-cell band plus a distance region) and, for
+  Re 300 only, in the near wake x ∈ [0, 2.5], |y|, z ≤ 0.8 (Re 300 then starts from the Re 250
+  solution mapped). 0.18, 0.39, 1.24 M cells at D/h 24, 32, 48 (Re 300: 0.49, 1.53 M). The nested
+  boxes stay available with `--nested`.
 - References amended (user, 2026-11-18, finding 20): J&P give the steady C_D and wake only as
   figures, and read off them they run 2–3 % above the tabulated values at Re 150–200. Tabulated
   values first: C_D from Magnaudet et al. (Re 20–100) and Fornberg 1988 (JFM 190, tables 2 and 4,
@@ -1815,4 +1821,16 @@ runs and the sign of the Re 300 dh48 mean C_L, which follows the dh32 state it i
 −0.03 %). Baselines re-accepted by the user: V14 2002a5e, V10 37386c8 (2026-12-19). The NeoN port agrees
 with both (V14 n16 C_Dmax 3.5039367 against 3.503939; V10 dh48 C_D 0.667400, St 0.133605). The other
 physics cases keep their baselines and get the budget settings when they next run (user, 2026-12-20).
+
+### Decisions (2026-12-21): AMR meshes for V10 (`doc/amrTier2Plan.md`)
+
+User, 2026-12-20: "The tier 2 cases could profit from proper AMR". The AMR library is gated first
+(G12, strict, finding 53); the tier-2 cases get meshes refined once at the first step, solution-adaptive
+refinement later. V10 pilot (hydra, key 9072bc9) against the nested boxes (d6b51ef, same host and
+settings): the steady runs equal them within the mesh effect (C_D ≤ 0.2 %, θ_s ≤ 0.1°, x_s −1 % at
+D/h 48) at 0.56–0.67 of the cells and about half the time; at Re 300 the coarser near wake weakened the
+shedding (C_Lrms −5.5 %, St −0.75 % at D/h 48). With the near wake at the finest level for Re 300 (user)
+St, mean C_D, C_Lrms, |C_L| and C_Drms equal the nested boxes within 0.4 % at 0.70–0.78 of the cells and
+0.61–0.77 of the solver time. The AMR meshes are the V10 default (user, 2026-12-21; `--nested` for the
+former mesh); V11 (same geometry), V6/V6G and V14 follow, each after one comparison run.
 

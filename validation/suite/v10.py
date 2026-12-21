@@ -5,9 +5,11 @@ doc/validationSuite.md §10).
 Half domain [-10, 20] x [-10, 10] x [0, 10], sphere centre at the origin, symmetry plane z = 0
 through it (the plane of the Re 250/300 wake: the lateral force is along y), lateral boundaries
 slip, inflow U e_x, outflow zero gradient / p = 0. Mesh family D/h = 24, 32, 48, 64: background
-h0 = 16/(D/h) (cubic cells), four nested boxes fixed in space, one level each, the finest the box
-[-1, 3] x [-1.2, 1.2] x [0, 1.2] of the spec; each box ~7 cells of its coarser level inside the
-next (D/h 24), so the family is geometrically similar.
+h0 = 16/(D/h) (cubic cells), refined once by ibmRefineFvMesh (default since 2026-12-21, user;
+doc/amrTier2Plan.md step 2): boxes at levels 1-3, the finest level in a 0.25 D shell around the
+sphere and, for Re 300, in the near wake. With --nested the former mesh: four nested boxes fixed in
+space, one level each, the finest the box [-1, 3] x [-1.2, 1.2] x [0, 1.2] of the spec; each box
+~7 cells of its coarser level inside the next (D/h 24). Both families are geometrically similar.
 
 Steady ibmSimpleFoam (SIMPLEC as V5 2D-1) for Re 20, 50, 100 on D/h 24, 32, 48 and Re 150, 200
 on 32, 48, 64; Re 250 (steady, not axisymmetric) on 32, 48, 64 from the Re 200 solution with a
@@ -67,9 +69,9 @@ BOXES = [((-5.2, -5.4, 0.0), (11.0, 5.4, 5.4)),     # level 1
          ((-2.8, -3.0, 0.0), (6.5, 3.0, 3.0)),      # level 2
          ((-1.6, -1.8, 0.0), (4.2, 1.8, 1.8)),      # level 3
          ((-1.0, -1.2, 0.0), (3.0, 1.2, 1.2))]      # level 4, D/h at the sphere
-# AMR pilot (--amr; doc/amrTier2Plan.md step 2, user 2026-12-20): the same background and finest h at
-# the sphere; the finest level only in a 0.25 D shell around the sphere (and the cut-cell band), the
-# bubble and near wake (the level-4 box) one level coarser, the outer boxes as before
+# AMR meshes (default; doc/amrTier2Plan.md step 2, user 2026-12-20/21): the same background and finest
+# h at the sphere; the finest level only in a 0.25 D shell around the sphere (and the cut-cell band),
+# the bubble one level coarser (steady runs), the outer boxes as before
 AMR_SHELL = 0.25
 # Re 300 (user, 2026-12-20, after the pilot: the shedding needs the near wake at the finest level): the
 # recirculation (to x = 2.1 at Re 250) and the roll-up at level 4 as well
