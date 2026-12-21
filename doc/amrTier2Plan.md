@@ -170,6 +170,10 @@ fixed meshes cannot do. The same-host cost benchmark of immersed against body-fi
   (1) flux projection for moving bodies, (2) a G12 check with a free body, (3) the V6G reference on
   an adaptive mesh (user decision). (1) and (2) done (finding 54): linear prolongation of U at
   refinement, the projection one layer from the walls for all bodies, restart-consistent schedule;
-  G12 h) (free cylinder) PASS at 65016a7; tolerances 1 %, 0.5 % (user). Side finding, not followed: a
-  box region ending at cyclic patches crashed with mismatched cyclic faces
+  G12 h) (free cylinder) PASS at 65016a7; tolerances 1 %, 0.5 % (user). Side finding: a box region
+  ending at cyclic patches crashed with mismatched cyclic faces
   (`~/runs/amrgate/free_failed1/strip_cyclic_crash`).
+- 2026-12-21 (user: go after the crash): finding 55, fixed in 39728b8 (`ibmRefineFvMesh` builds its
+  engine after the base mesh). Any first refinement that reached a cyclic patch crashed, 2-D and
+  3-D, stock `dynamicRefineFvMesh` too. Runs `~/runs/cyclicamr`; G12 at 39728b8 PASS, regression 0
+  against 65016a7.

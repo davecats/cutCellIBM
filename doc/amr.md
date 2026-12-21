@@ -218,6 +218,11 @@ redistribution.
   the geometry of the old time, and `cutCellGeometry::update()` then moves them as
   before. The refined band must contain the body's motion over `refineInterval` steps
   (`nCutCellLayers` finest cells). The check after every change reports otherwise.
+- **Cyclic patches (finding 55).** The refinement engine is built in `init()`, after the base
+  mesh. `dynamicFvMesh::New` constructs a mesh in two steps, and only `polyMesh::init`
+  computes the cyclic transforms; an engine built in the constructor cached the global
+  coupling data without them, and a first refinement reaching a cyclic patch placed the new
+  points of one side on the other (stock `dynamicRefineFvMesh` of v2412 fails the same way).
 
 ## 4. Code changes outside the new library
 

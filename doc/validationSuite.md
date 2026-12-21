@@ -1797,6 +1797,28 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
    change ratio 1.40 (from 2.4); c) 5.4e-13; d) 0.64 %; f) ≤ 1.8e-11; h) 0.26 %, 0.20 %, restart
    ≤ 2.2e-11; e) 1.0e-10. The regression against the 9072bc9 baseline moves with b), d) (intended).
 
+55. **Adaptive refinement: a first refinement at a cyclic patch crashed** (2026-12-21, runs
+   `~/runs/cyclicamr`). A box region crossing the cyclic patches of the free-cylinder box stopped
+   at the first adaptation in the cyclic face ordering (`cyclicPolyPatch::order`: faces do not
+   match).
+   - Scope: every refinement that reached a cyclic patch at the first topology change, a strip, a
+     box touching one side, the whole box; 2-D (hexRef4) and 3-D (hexRef3D); transform `unknown` or
+     `translational`; one cyclic pair or two. Stock `dynamicRefineFvMesh` (hexRef8) of v2412
+     with `pimpleFoam` crashes the same way, also when its first refinement is at step 3. G12 h)
+     never hit it: its first refinement is away from the cyclics, the later ones cross them.
+   - Cause: `dynamicFvMesh::New` builds a mesh registered with `doInit` in two steps, the
+     constructor, then `init()`; only `polyMesh::init` computes the cyclic transforms. The
+     refinement engine, built in the constructor, syncs over coupled patches and so cached the
+     global coupling data with no transforms. Until the first topology change rebuilt it, positions
+     synced over a cyclic took the other side's untransformed value: the midpoint of an edge of the
+     patch at x = 0 came out at x = 10 (84 edges of the 21² box). A standalone sync on the read mesh
+     moves no edge.
+   - Fix (39728b8): `ibmRefineFvMesh` builds the engine in `init()`, after the base mesh. The
+     transforms are there at the first adaptation, the sync moves no edge, and all the crash cases
+     run. Free stream of G12 c) with a strip across both cyclic pairs and with crossing boxes:
+     4.2e-13, 4.1e-13. G12 at 39728b8 (draco, 18 min): every check PASS, regression 0 against
+     65016a7 (the fix acts only where the run crashed before).
+
 ### Decisions (2026-11-07)
 
 - **D1** Tier-1 baseline accepted from 5008932 (`validation/suite/baseline/`), V12 with its FAIL;
