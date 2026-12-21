@@ -14,12 +14,12 @@
  ],
  "KIND": "gate",
  "TIER": 0,
- "commit": "9072bc9",
- "suite": "5e570e1",
- "status": "PASS",
- "started": "2026-12-20 11:35:46",
- "seconds": 1026.2,
- "cases": "/home/ws/xt8786/runs/suite/9072bc9/G12",
+ "commit": "65016a7",
+ "suite": "65016a7",
+ "status": "FAIL",
+ "started": "2026-12-21 04:25:02",
+ "seconds": 1035.7,
+ "cases": "/home/ws/xt8786/runs/suite/65016a7/G12",
  "checks": [
   {
    "name": "a) refined once, steady cylinderRe1, 200 iterations: max |adaptive - static| / max |U|",
@@ -88,31 +88,31 @@
   {
    "name": "b) adaptive wake against the fixed mesh: |St/St_fixed - 1|",
    "status": "PASS",
-   "value": 0.006296888957358693,
+   "value": 0.00611965866117159,
    "ref": null,
    "tol": "<= 0.01",
-   "note": "adaptive 0.169489, fixed 0.170563, t 60-100"
+   "note": "adaptive 0.16952, fixed 0.170563, t 60-100"
   },
   {
    "name": "b) adaptive wake against the fixed mesh: |C_D/C_D_fixed - 1|",
    "status": "PASS",
-   "value": 0.003239984999055978,
+   "value": 0.00276884339452399,
    "ref": null,
    "tol": "<= 0.005",
-   "note": "adaptive 1.50697, fixed 1.51187, t 60-100"
+   "note": "adaptive 1.50768, fixed 1.51187, t 60-100"
   },
   {
    "name": "b) adaptive wake against the fixed mesh: |C_Lamp/C_Lamp_fixed - 1|",
    "status": "PASS",
-   "value": 0.009897191092608448,
+   "value": 0.008733713120872122,
    "ref": null,
    "tol": "<= 0.03",
-   "note": "adaptive 0.315597, fixed 0.318752, t 60-100"
+   "note": "adaptive 0.315973, fixed 0.318757, t 60-100"
   },
   {
    "name": "b) median |dC_D| per step: adaptation steps / ordinary steps",
    "status": "PASS",
-   "value": 2.3873481796646767,
+   "value": 1.3970373437452663,
    "ref": null,
    "tol": "<= 5",
    "note": "before the flux projection after a change (finding 53): 32"
@@ -120,7 +120,7 @@
   {
    "name": "c) free stream, translating cylinder with adaptation every 5 steps: max |U - u_b|",
    "status": "PASS",
-   "value": 5.844214001626824e-13,
+   "value": 5.399569680264449e-13,
    "ref": null,
    "tol": "<= 1e-10",
    "note": "22 refinements, 15 coarsenings"
@@ -136,7 +136,7 @@
   {
    "name": "d) oscillating cylinder, AMR against the uniform mesh at the finest level: rms(dF_x)/rms(F_x)",
    "status": "PASS",
-   "value": 0.006265519792653587,
+   "value": 0.006387767094335375,
    "ref": null,
    "tol": "<= 0.01",
    "note": "31 refinements, 29 coarsenings"
@@ -144,7 +144,7 @@
   {
    "name": "f) oscillating cylinder, restart at t 5 against the continuous run: U",
    "status": "PASS",
-   "value": 9.504557573106808e-13,
+   "value": 9.064580842171022e-13,
    "ref": null,
    "tol": "<= 1e-09",
    "note": ""
@@ -152,7 +152,7 @@
   {
    "name": "f) oscillating cylinder, restart at t 5 against the continuous run: p",
    "status": "PASS",
-   "value": 7.784562718860701e-11,
+   "value": 1.7941116797946036e-11,
    "ref": null,
    "tol": "<= 1e-09",
    "note": ""
@@ -160,7 +160,47 @@
   {
    "name": "f) oscillating cylinder, restart at t 5 against the continuous run: F",
    "status": "PASS",
-   "value": 5.054360366779005e-12,
+   "value": 4.490526651502699e-12,
+   "ref": null,
+   "tol": "<= 1e-09",
+   "note": ""
+  },
+  {
+   "name": "h) free cylinder, adaptive against the uniform mesh: |V/V_uniform - 1| at t 20",
+   "status": "PASS",
+   "value": 0.0025660204724229363,
+   "ref": null,
+   "tol": "<= 0.01",
+   "note": "V 0.478011, uniform 0.479241; 143 adaptations"
+  },
+  {
+   "name": "h) velocity change of the free cylinder over the adaptation steps (rel., sum)",
+   "status": "PASS",
+   "value": 0.001978928942063338,
+   "ref": null,
+   "tol": "<= 0.005",
+   "note": "ordinary steps -4.53e-03; before the prolongation (finding 54) -2.1e-2"
+  },
+  {
+   "name": "h) free cylinder, restart at t 10 against the continuous run: U",
+   "status": "PASS",
+   "value": 2.1215696951194155e-12,
+   "ref": null,
+   "tol": "<= 1e-09",
+   "note": ""
+  },
+  {
+   "name": "h) free cylinder, restart at t 10 against the continuous run: p",
+   "status": "PASS",
+   "value": 2.201965712651895e-11,
+   "ref": null,
+   "tol": "<= 1e-09",
+   "note": ""
+  },
+  {
+   "name": "h) free cylinder, restart at t 10 against the continuous run: V",
+   "status": "PASS",
+   "value": 4.692788054779324e-13,
    "ref": null,
    "tol": "<= 1e-09",
    "note": ""
@@ -168,7 +208,7 @@
   {
    "name": "e) 4 ranks with load balancing against serial, 30 steps: max |dF|/|F|",
    "status": "PASS",
-   "value": 8.462544368515858e-11,
+   "value": 1.0264996921028939e-10,
    "ref": null,
    "tol": "<= 1e-08",
    "note": "1 redistributions; cells 1530 / 1530"
@@ -190,12 +230,12 @@
    "note": ""
   },
   {
-   "name": "baseline",
-   "status": "REPORT",
-   "value": 7,
+   "name": "regression against baseline 9072bc9 (8 metrics)",
+   "status": "FAIL",
+   "value": 19511.11890590873,
    "ref": null,
-   "tol": null,
-   "note": "no stored baseline: this run can be accepted as one"
+   "tol": "<= 1 (in units of the tolerance)",
+   "note": "rtol 1e-06, atol 0; worst d_rms; not in baseline: h_dV"
   }
  ],
  "data": {
@@ -215,24 +255,37 @@
   },
   "b": {
    "adaptive": {
-    "St": 0.16948919085202727,
-    "C_D": 1.5069692290476777,
-    "C_Lamp": 0.3155970957779974
+    "St": 0.1695196659219941,
+    "C_D": 1.5076842100389318,
+    "C_Lamp": 0.3159726145683353
    },
    "fixed": {
-    "St": 0.17056320843575806,
-    "C_D": 1.5118676575787908,
-    "C_Lamp": 0.3187518436860798
+    "St": 0.17056345605310888,
+    "C_D": 1.511870342249446,
+    "C_Lamp": 0.3187565427682744
    },
-   "kick": 2.3873481796646767
+   "kick": 1.3970373437452663
   },
   "f": {
-   "U": 9.504557573106808e-13,
-   "p": 7.784562718860701e-11,
-   "F": 5.054360366779005e-12
+   "U": 9.064580842171022e-13,
+   "p": 1.7941116797946036e-11,
+   "F": 4.490526651502699e-12
+  },
+  "h": {
+   "V": 0.4780112792374158,
+   "V_uniform": 0.47924102150983494,
+   "dV": -0.0025660204724229363,
+   "taken": 0.001978928942063338,
+   "ordinary": -0.004534837410278746,
+   "adaptations": 143
+  },
+  "h_restart": {
+   "U": 2.1215696951194155e-12,
+   "p": 2.201965712651895e-11,
+   "V": 4.692788054779324e-13
   },
   "e": {
-   "F": 8.462544368515858e-11,
+   "F": 1.0264996921028939e-10,
    "redistributions": 1,
    "cells": [
     1530,
@@ -240,14 +293,16 @@
    ]
   },
   "metrics": {
-   "b_adaptive_St": 0.16948919085202727,
-   "b_adaptive_C_D": 1.5069692290476777,
-   "b_adaptive_C_Lamp": 0.3155970957779974,
-   "b_fixed_St": 0.17056320843575806,
-   "b_fixed_C_D": 1.5118676575787908,
-   "b_fixed_C_Lamp": 0.3187518436860798,
-   "d_rms": 0.006265519792653587
+   "b_adaptive_St": 0.1695196659219941,
+   "b_adaptive_C_D": 1.5076842100389318,
+   "b_adaptive_C_Lamp": 0.3159726145683353,
+   "b_fixed_St": 0.17056345605310888,
+   "b_fixed_C_D": 1.511870342249446,
+   "b_fixed_C_Lamp": 0.3187565427682744,
+   "d_rms": 0.006387767094335375,
+   "h_dV": -0.0025660204724229363
   }
  },
- "figures": []
+ "figures": [],
+ "accepted_from": "65016a7"
 }
