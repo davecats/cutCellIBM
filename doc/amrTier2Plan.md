@@ -154,3 +154,12 @@ fixed meshes cannot do. The same-host cost benchmark of immersed against body-fi
 - 2026-12-21: AMR meshes are the V10 default (user); `suite.py --mesh nested` runs the former nested boxes
   (`--mesh amr|nested`, each case with its own default).
   Next: V11 with the same layout, one comparison run against its nested-box result.
+- 2026-12-21: V11 on the V10 AMR meshes (`suite.py run V11 --mesh amr`, hydra, 53c6e01, key 9072bc9;
+  `validation/suite/results/9072bc9_amr/V11.json`) against its baseline (nested boxes, 33fd1a6,
+  HoreKa 2). PASS in 1166 s. Cells 0.56–0.67 of the nested boxes, iterations 0.69–0.84.
+  Richardson-extrapolated C_D (the judged quantity) within 0.03 % at every Re (Re 300 0.136182 against
+  0.136205), observed orders within 0.003 (2.99, 2.45, 2.12, 1.96); finest-mesh C_D +0.02 to +0.10 %,
+  D/h 24 up to +0.33 % (Re 300); maximum tangential stress and surface vorticity within 0.3 % and
+  1.5e-4. Regression 33 units (REPORT). A clean bubble does not separate, so the coarser near wake does
+  not matter; the code change between the two keys is not separated (the differences are within the
+  V10 mesh effect, so no nested rerun).
