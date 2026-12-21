@@ -788,10 +788,45 @@ def g11(out, r):
     out.save(fig, "G11_flow")
 
 
+def g12(out, r):
+    """G12 h): the free cylinder driven by a constant force. Left: the adaptive mesh and |U| at the last
+    time; right: its velocity against the uniform mesh at the finest level, at the gate commit and before
+    the fix of finding 54 (run ~/runs/amrgate/free/amr, if present)"""
+    from v6g import free_lines
+    root = Path(r["cases"]) / "h"
+    m = Case2D(root / "amr")
+    fig, ax = plt.subplots(1, 2, figsize=(6.6, 2.8), layout="constrained")
+    pc = m.draw(ax[0], mag(m.field("U")), cmap=SEQ, edges=True)
+    tidy(ax[0], "adaptive mesh, levels 0-2, t = %s" % m.time)
+    colorbar(fig, pc, ax[0], "$|U|$")
+
+    def lag(a, u):
+        ha = free_lines((a / "log.ibmPimpleFoam").read_text(), "cylinder")
+        hu = free_lines((u / "log.ibmPimpleFoam").read_text(), "cylinder")
+        return ha["t"], 100*(ha["U"][:, 0]/hu["U"][:, 0] - 1)
+
+    t, d = lag(root / "amr", root / "uniform")
+    ax[1].plot(t, d, color=CAT[0], lw=1.0, label="with the fix of finding 54")
+    old = Path.home() / "runs" / "amrgate" / "free"
+    try:
+        t, d = lag(old / "amr", old / "uniform")
+        ax[1].plot(t, d, color=CAT[1], lw=1.0, label="before the fix (9072bc9)")
+    except (OSError, IndexError, ValueError):
+        pass
+    ax[1].axhline(0, color=WALL, lw=0.5)
+    for s_ in (-1, 1):
+        ax[1].axhline(s_, color=WALL, lw=0.6, ls=":")
+    tidy(ax[1], "h) velocity against the uniform mesh", xlabel=False, ylabel=False)
+    ax[1].set_xlabel("t")
+    ax[1].set_ylabel("$V/V_{uniform} - 1$ [%]")
+    ax[1].legend(fontsize=6)
+    out.save(fig, "G12_flow")
+
+
 C1 = "#eb6834"
 CAT = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
 FIGURES = {"G1": g1, "G2": g2, "G3": g3, "G4": g4, "G5": g5, "G6": g6, "G7": g7, "G8": g8, "G9": g9, "G10": g10,
-           "G11": g11,
+           "G11": g11, "G12": g12,
            "V1": v1, "V2": v2, "V3": v3, "V4": v4, "V5": v5, "V7": v7, "V12": v12, "V13": v13, "V15": v15}
 
 
