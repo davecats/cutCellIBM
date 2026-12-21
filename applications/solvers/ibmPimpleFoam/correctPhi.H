@@ -4,12 +4,15 @@
 // into the pressure equation, where their divergence acts as a pressure
 // impulse of order 1/deltaT: the forces jumped at every adaptation (gate G12
 // b, finding 53). Each level is projected back onto div(phi) = 0 in the fluid
-// cells at least two layers away from any cut or solid cell, with the operator
-// of the pressure equation (unit mobility, the linked groups merged); the
-// pressure itself is not changed. Nearer the walls every level keeps its
+// cells that are not next to a cut or solid cell, with the operator of the
+// pressure equation (unit mobility, the linked groups merged); the pressure
+// itself is not changed. In and next to the cut cells every level keeps its
 // divergence: a moving wall puts its mass source of that time level into the
-// cut cells (the body moves less than a cell per step), and a refined cut
-// cell has no mapped value of it per child.
+// cells it cut then, which the layer covers while the body moves less than
+// half a cell per step (two stored levels), and a refined cut cell has no
+// mapped value of it per child. The layer matters: none (the neighbours of
+// the cut cells projected too) or two (the cells refined ahead of a moving
+// body left out) kept a force jump at every adaptation (G12).
 {
     wordList pcorrTypes
     (
@@ -62,9 +65,8 @@
         )
     );
 
-    // 1 in the fluid cells two layers away from the walls, else 0
+    // 1 in the fluid cells not next to a cut or solid cell, else 0
     scalarField interior(pos(ibm.alpha().primitiveField() - (1 - 1e-9)));
-    for (label layer = 0; layer < 2; ++layer)
     {
         scalarField nbr(mesh.nBoundaryFaces(), 1);
         forAll(mesh.boundaryMesh(), patchi)

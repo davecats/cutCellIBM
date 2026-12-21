@@ -12,6 +12,8 @@
 #include "fvMeshDistribute.H"
 #include "mapDistributePolyMesh.H"
 #include "fvMeshTools.H"
+#include "gradScheme.H"
+#include "StringStream.H"
 #include "addToRunTimeSelectionTable.H"
 
 namespace Foam
@@ -295,7 +297,10 @@ bool Foam::ibmRefineFvMesh::targetLevels
 }
 
 
-Foam::label Foam::ibmRefineFvMesh::changeTopology(polyTopoChange& meshMod)
+Foam::autoPtr<Foam::mapPolyMesh> Foam::ibmRefineFvMesh::changeTopology
+(
+    polyTopoChange& meshMod
+)
 {
     const vectorField SfOld(faceAreas());
 
@@ -332,18 +337,171 @@ Foam::label Foam::ibmRefineFvMesh::changeTopology(polyTopoChange& meshMod)
         checkProcessorPatches();
     }
 
-    return returnReduce(map().nOldCells(), sumOp<label>());
+    return map;
 }
 
 
-void Foam::ibmRefineFvMesh::refine(const labelList& cells)
+Foam::wordList Foam::ibmRefineFvMesh::prolongNames(const dictionary& dict)
 {
+    return dict.getOrDefault<wordList>("prolongate", wordList({"U"}));
+}
+
+
+template<class Type>
+void Foam::ibmRefineFvMesh::storeGradients
+(
+    const wordList& names,
+    HashTable<PtrList<Field<typename outerProduct<vector, Type>::type>>>& grads
+) const
+{
+    typedef GeometricField<Type, fvPatchField, volMesh> FieldType;
+    typedef typename outerProduct<vector, Type>::type GradType;
+
+    IStringStream schemeData("cellLimited Gauss linear 1");
+    const tmp<fv::gradScheme<Type>> scheme
+    (
+        fv::gradScheme<Type>::New(*this, schemeData)
+    );
+
+    for (const word& name : names)
+    {
+        const FieldType* fld = cfindObject<FieldType>(name);
+        if (!fld) continue;
+
+        PtrList<Field<GradType>>& g = grads(name);
+        while (true)
+        {
+            g.append
+            (
+                new Field<GradType>
+                (
+                    scheme().calcGrad(*fld, "grad(" + fld->name() + ')')()
+                   .primitiveField()
+                )
+            );
+            if (!fld->nOldTimes()) break;
+            fld = &fld->oldTime();
+        }
+    }
+}
+
+
+template<class Type>
+void Foam::ibmRefineFvMesh::prolong
+(
+    const HashTable
+    <
+        PtrList<Field<typename outerProduct<vector, Type>::type>>
+    >& grads,
+    const labelList& cellMap,
+    const bitSet& linear,
+    const vectorField& Cold
+)
+{
+    typedef GeometricField<Type, fvPatchField, volMesh> FieldType;
+
+    const vectorField& C = cellCentres();
+    forAllConstIters(grads, iter)
+    {
+        FieldType* fld = getObjectPtr<FieldType>(iter.key());
+        const auto& g = iter.val();
+        forAll(g, k)
+        {
+            Field<Type>& f = fld->primitiveFieldRef();
+            forAll(cellMap, celli)
+            {
+                const label oldCelli = cellMap[celli];
+                if (oldCelli >= 0 && linear.test(oldCelli))
+                {
+                    f[celli] += (C[celli] - Cold[oldCelli]) & g[k][oldCelli];
+                }
+            }
+            if (k + 1 < g.size()) fld = &fld->oldTime();
+        }
+    }
+}
+
+
+void Foam::ibmRefineFvMesh::refine
+(
+    const labelList& cells,
+    const wordList& prolongate
+)
+{
+    // Linear prolongation from the cells to refine that are fluid and whose
+    // face neighbours are fluid (the gradient of a wall cell mixes in the
+    // solid values); the cut-cell fraction is that of the old mesh (mapped
+    // by value at earlier passes: a child of a cut cell stays marked cut)
+    bitSet linear(nCells());
+    const scalarField& alpha = ibm().alpha();
+    if (prolongate.size() && alpha.size() == nCells())
+    {
+        const scalar fluid = 1 - 1e-9;
+        boolList wet(nCells());
+        forAll(wet, celli) wet[celli] = alpha[celli] > fluid;
+
+        boolList wetNbr(nBoundaryFaces(), true);
+        for (const polyPatch& pp : boundaryMesh())
+        {
+            if (pp.coupled())
+            {
+                forAll(pp, i)
+                {
+                    wetNbr[pp.start() + i - nInternalFaces()] =
+                        wet[pp.faceCells()[i]];
+                }
+            }
+        }
+        syncTools::swapBoundaryFaceList(*this, wetNbr);
+
+        boolList wetAround(wet);
+        for (label facei = 0; facei < nInternalFaces(); ++facei)
+        {
+            const label own = faceOwner()[facei];
+            const label nei = faceNeighbour()[facei];
+            const bool both = wet[own] && wet[nei];
+            wetAround[own] = wetAround[own] && both;
+            wetAround[nei] = wetAround[nei] && both;
+        }
+        for (label facei = nInternalFaces(); facei < nFaces(); ++facei)
+        {
+            const label own = faceOwner()[facei];
+            wetAround[own] = wetAround[own] && wetNbr[facei - nInternalFaces()];
+        }
+
+        for (const label celli : cells)
+        {
+            if (wetAround[celli]) linear.set(celli);
+        }
+    }
+
+    HashTable<PtrList<vectorField>> gradScalar;
+    HashTable<PtrList<tensorField>> gradVector;
+    const bool any = returnReduce(linear.any(), orOp<bool>());
+    if (any)
+    {
+        storeGradients<scalar>(prolongate, gradScalar);
+        storeGradients<vector>(prolongate, gradVector);
+    }
+    const vectorField Cold(cellCentres());
+
     polyTopoChange meshMod(*this);
     meshCutter_->setRefinement(cells, meshMod);
-    const label nOld = changeTopology(meshMod);
+    autoPtr<mapPolyMesh> map = changeTopology(meshMod);
 
-    Info<< "    refined from " << nOld << " to "
-        << globalData().nTotalCells() << " cells" << endl;
+    if (any)
+    {
+        prolong<scalar>(gradScalar, map().cellMap(), linear, Cold);
+        prolong<vector>(gradVector, map().cellMap(), linear, Cold);
+        if (Pstream::parRun())
+        {
+            correctCoupledPatches<scalar>();
+            correctCoupledPatches<vector>();
+        }
+    }
+
+    Info<< "    refined from " << returnReduce(map().nOldCells(), sumOp<label>())
+        << " to " << globalData().nTotalCells() << " cells" << endl;
 }
 
 
@@ -351,10 +509,11 @@ void Foam::ibmRefineFvMesh::unrefine(const labelList& splitElems)
 {
     polyTopoChange meshMod(*this);
     meshCutter_->setUnrefinement(splitElems, meshMod);
-    const label nOld = changeTopology(meshMod);
+    autoPtr<mapPolyMesh> map = changeTopology(meshMod);
 
-    Info<< "    unrefined from " << nOld << " to "
-        << globalData().nTotalCells() << " cells" << endl;
+    Info<< "    unrefined from "
+        << returnReduce(map().nOldCells(), sumOp<label>())
+        << " to " << globalData().nTotalCells() << " cells" << endl;
 }
 
 
@@ -1028,7 +1187,7 @@ bool Foam::ibmRefineFvMesh::update()
             break;
         }
 
-        refine(cellsToRefine);
+        refine(cellsToRefine, prolongNames(dict));
         changed = true;
     }
 

@@ -30,6 +30,17 @@ Description
     cut-cell geometry and the wall distance are rebuilt, and the solver
     recomputes the flux (mesh.topoChanging()).
 
+    Mapping: a coarsened cell takes the mean of its children (equal
+    volumes: conservative). A refined cell passes its value to its
+    children, for the fields listed in prolongate (default U, every stored
+    time level) plus its gradient (cellLimited Gauss linear 1) times the
+    offset of the child centre: conservative and without new extrema. The
+    copy left a step in the velocity where the band is refined ahead of a
+    moving body, in the boundary layer: the drag jumped at every adaptation
+    and a free body lost momentum (gate G12). Cells at the walls (cut, or
+    next to a cut or solid cell) keep the copy. The pressure needs none (it
+    is solved again).
+
     Load balancing (parallel runs, enableBalancing true): after an
     adaptation that changed the mesh, if the number of cells per processor
     exceeds its mean by more than allowedImbalance, the mesh and all fields
@@ -55,6 +66,7 @@ Description
         unrefine        true;   // coarsen where the targets have dropped
         nBufferLayers   1;      // around the solution-based regions
 
+        prolongate      (U);    // optional (default (U)); () copies
         enableBalancing  true;  // optional (default false)
         allowedImbalance 0.2;   // max/mean cells per processor - 1
         balanceMethod    scotch;// optional (default scotch)
@@ -160,12 +172,38 @@ class ibmRefineFvMesh
             labelList& keepLevel
         ) const;
 
-        //- Apply a topology change, map the fields, mark the changed faces;
-        //  returns the old number of cells
-        label changeTopology(polyTopoChange& meshMod);
+        //- Apply a topology change, map the fields, mark the changed faces
+        autoPtr<mapPolyMesh> changeTopology(polyTopoChange& meshMod);
 
-        //- Split the cells, map the fields
-        void refine(const labelList& cells);
+        //- The fields prolongated linearly at refinement (prolongate)
+        static wordList prolongNames(const dictionary& dict);
+
+        //- Limited gradient of every stored time level of the named fields
+        //  of one type, per cell, before a refinement
+        template<class Type>
+        void storeGradients
+        (
+            const wordList& names,
+            HashTable<PtrList<Field<typename outerProduct<vector, Type>::type>>>&
+                grads
+        ) const;
+
+        //- Add the gradient part to the children of the cells marked linear
+        //  (old cells, with their old centres)
+        template<class Type>
+        void prolong
+        (
+            const HashTable
+            <
+                PtrList<Field<typename outerProduct<vector, Type>::type>>
+            >& grads,
+            const labelList& cellMap,
+            const bitSet& linear,
+            const vectorField& Cold
+        );
+
+        //- Split the cells, map the fields (prolongate: linearly)
+        void refine(const labelList& cells, const wordList& prolongate);
 
         //- Merge the cells around the split points/edges, map the fields
         void unrefine(const labelList& splitElems);
