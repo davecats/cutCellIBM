@@ -132,3 +132,22 @@ fixed meshes cannot do. The same-host cost benchmark of immersed against body-fi
   changes by −3 % from D/h 32 to 48, on the nested boxes by −12 %. St 0.1326 lies at the lower edge
   of the published band 0.132–0.137; the C_L amplitude 0.0146 against the reference 0.016 (nested
   0.0155). Regression against the V10 baseline 244 units (REPORT, physics case).
+- 2026-12-21: Re 300 meshes with the near wake at level 4 as well (user, after the pilot): box x 0–2.5,
+  |y|, z ≤ 0.8 (`AMR_WAKE`, 8b18d71); the Re 300 run on D/h 32 starts from the Re 250 solution
+  mapped. The steady runs are those of the pilot (unchanged layout). hydra, 648473b, key 9072bc9;
+  result `validation/suite/results/9072bc9_amrwake/V10.json`. PASS.
+
+  | Re 300 | AMR + near wake | AMR pilot | nested | wake / nested |
+  |---|---|---|---|---|
+  | cells D/h 32 / 48 | 0.49 / 1.53 M | 0.39 / 1.24 M | 0.63 / 2.19 M | 0.78 / 0.70 |
+  | solver time D/h 32 dt, dt/2, D/h 48 (s) | 3683, 7756, 4890 | 2841, 5583, 3309 | 5292, 10033, 8022 | 0.70, 0.77, 0.61 |
+  | mean C_D D/h 32 / 48 | 0.67967 / 0.66735 | 0.68066 / 0.66777 | 0.67974 / 0.66740 | −0.01 / −0.01 % |
+  | St D/h 32 / 48 | 0.13286 / 0.13354 | 0.13073 / 0.13255 | 0.13284 / 0.13355 | +0.02 / −0.01 % |
+  | C_Lrms D/h 32 / 48 | 0.012348 / 0.010935 | 0.010655 / 0.010345 | 0.012374 / 0.010945 | −0.21 / −0.10 % |
+  | mean \|C_L\| D/h 32 / 48 | 0.07013 / 0.06849 | 0.07434 / 0.07014 | 0.07012 / 0.06848 | +0.01 / +0.01 % |
+  | C_Drms D/h 32 / 48 | 0.0025365 / 0.0021344 | 0.0020825 / 0.0019623 | 0.0025471 / 0.0021397 | −0.41 / −0.24 % |
+
+  With the near wake at the finest level the shedding equals that of the nested boxes (≤ 0.4 %);
+  the pilot's differences came from the coarser near wake alone. The rest of the former level-4 box
+  (upstream, lateral, x > 2.5) does not matter. Same ranks per run, so the solver times compare
+  core-hours: 0.61–0.77 of the nested boxes at Re 300, about 0.5 for the steady runs (pilot).
