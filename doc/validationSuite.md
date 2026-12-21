@@ -66,7 +66,7 @@ fill these gaps.
 | G9 | stagnation flow onto a plane wall, exact NS solution (Hiemenz 2-D: tan α = 0 at cut fractions 0.1, 0.5, 0.9 and tan α = 1/3, 1; Homann 3-D: tan α = 0, 1/3), §11 | order ≥ 1.8 (L2 of u and p), ≥ 1.5 (tangential wall shear); errors within 1 % of the stored baseline |
 | G10 | turbulence model with a moving body: oscillating cylinder with ibmSpalartAllmaras (ν 0.01), continuous run against a restart at t 2.5, compared at 2.525 (the wall distance must follow the geometry; added 2026-12-01) | ν̃, ν_t ≤ 10⁻⁹ of their maximum; self-consistency, no baseline |
 | G11 | hybrid RANS-LES (`ibmSpalartAllmarasIDDES`, `ibmSpalartAllmarasDDES`, branch `feature_sa_iddes`, iddesPlan §14): a) RANS limit (IDDES fe false, DDES with Δ > y) = ibmSpalartAllmaras to the bit; b) immersed = body-fitted dTilda on a 3-D channel slab, IDDES filter width = stock OpenFOAM; c) serial vs 4 ranks with linked cut cells; d) G10 cylinder with IDDES, restart vs continuous; e) enhanced shielding `shielding ZDES2020` (Deck & Renard 2020): Cd3 0 = standard shielding, f_P = stock OpenFOAM v2412 away from the walls, immersed = body-fitted, serial vs 4 ranks (added 2026-12-02, e) 2026-12-04) | a) 0; b) 10⁻¹⁰, filter width 10⁻¹²; c), d) 10⁻⁹; e1) 10⁻¹⁴, e2) 10⁻¹⁰; no baseline |
-| G12 | adaptive mesh refinement (`ibmRefineFvMesh`, 2-D, 2026-12-20, `doc/amrTier2Plan.md` §2): a) refined once (distance and box regions) = its state after the first step continued static on the written mesh, steady cylinderRe1 and transient cylinderRe1_pimple; b) adaptive Re 100 wake (vorticity region) against the fixed mesh of the same rules, and the force change at adaptation steps; c) free stream around a translating body with refinement and coarsening; d) oscillating cylinder against the uniform mesh at the finest level; e) 4 ranks with load balancing against serial; f) restart; g) a) with IDDES | a), g) 1e-10; b) St 1 %, C_D 0.5 %, C_L amplitude 3 %, adaptation-step change ≤ 5 × ordinary (user); c) 1e-10; d) 1 %; e) 1e-8; f) 1e-9 |
+| G12 | adaptive mesh refinement (`ibmRefineFvMesh`, 2-D, 2026-12-20, `doc/amrTier2Plan.md` §2): a) refined once (distance and box regions) = its state after the first step continued static on the written mesh, steady cylinderRe1 and transient cylinderRe1_pimple; b) adaptive Re 100 wake (vorticity region) against the fixed mesh of the same rules, and the force change at adaptation steps; c) free stream around a translating body with refinement and coarsening; d) oscillating cylinder against the uniform mesh at the finest level; e) 4 ranks with load balancing against serial; f) restart; g) a) with IDDES; h) free cylinder (Re 20) with the band following it against the uniform mesh, the velocity change over the adaptation steps, restart after an adaptation (2026-12-21, finding 54) | a), g) 1e-10; b) St 1 %, C_D 0.5 %, C_L amplitude 3 %, adaptation-step change ≤ 5 × ordinary (user); c) 1e-10; d) 1 %; e) 1e-8; f) 1e-9; h) 1 %, 0.5 % (provisional), restart 1e-9 |
 
 ## 4. Validation cases
 
@@ -1759,6 +1759,43 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
    21 min on 8 cores): a), g) bit-identical; b) St 0.63 %, C_D 0.32 %, C_L amplitude 0.99 %, change
    ratio 2.4; c) 5.8e-13; d) 0.63 %; e) 8.5e-11; f) ≤ 7.8e-11. Tolerances of b) and d) set by the user
    from these runs (St 1 %, C_D 0.5 %, C_L amplitude 3 %, ratio 5, d) 1 %).
+
+54. **Adaptive refinement following a moving body: momentum lost at every adaptation** (2026-12-21,
+   `doc/amrTier2Plan.md` step 3 prerequisites, runs `~/runs/amrgate/{movkick,prolong,free,trans,final}`).
+   Before adaptive V6G, G12 measured the moving-body path, which finding 53 had left without the flux
+   projection.
+   - Symptom: a free cylinder (Re 20, constant external force, zero net flux, the band following it)
+     ended 1.8 % slower than on the uniform fine mesh after 20 time units, the loss summed over the
+     adaptation steps (each one slowed the body; ordinary steps +1.7e-3), independent of the
+     adaptation interval (every 5 or 10 steps: −1.0e-2, −1.1e-2). A prescribed translation at the same
+     Re: the drag jumped by −0.10 (16 %) at every adaptation and relaxed over the next steps, mean drag
+     +1.5 %. Without coarsening the jump stayed (−0.087); with the band 4 instead of 2 cells wide it
+     dropped 20-fold: the cells refined ahead of the body, in the boundary layer.
+   - Cause 1: a refined cell passed its velocity to its children (`polyAddCell` from a master cell; a
+     coarsened cell takes the mean of its children, conservative). The step in the boundary layer
+     ahead of the body acted at the next step. `ibmRefineFvMesh` now prolongates linearly: the fields
+     of `prolongate` (default `(U)`, every stored time level) take the parent value plus its gradient
+     (`cellLimited Gauss linear 1`) times the offset of the child centre, except at the walls (cut, or
+     next to a cut or solid cell). Pressure prolongation changed nothing (solved again).
+   - Cause 2: the flux projection after a change (finding 53) acted for static bodies only. For moving
+     bodies it must keep the mass source of the wall in the cells the wall cut at each stored level:
+     projecting onto the divergence each level had before the change (mapped) broke the free stream
+     of G12 c) (2.7e-3; a refined cut cell gives its source to all its children); projecting onto
+     div(phi) = 0 two layers away from the walls left out the cells refined ahead; with no margin the
+     neighbours of the cut cells were projected (jump +0.30). Now: the fluid cells not next to a cut
+     or solid cell, for all bodies (valid while a body moves less than half a cell per step).
+   - Restart: the first update of a run always built the mesh, so a restart adapted once more at its
+     first step; with a moving body the mesh changed (free cylinder restarted at t 10: 1e-5 to 4e-5).
+     The forced first update is now that of a background mesh only, and the schedule counts the time
+     index: restart against continuous 2e-11.
+   - Now: translation jump +0.009 against ±0.013 per ordinary step, mean drag +0.06 %; free cylinder
+     −0.26 % from t 5 on, constant (a mesh difference), the adaptation steps take 2.0e-3 (from 2.1e-2);
+     at Re 0.1 within 0.09 %; the oscillating cylinder (Re 0.6) keeps a zero-mean one-step spike of
+     1.8e-3 of the force rms (from 2.3e-3). G12 h) added: free cylinder against the uniform mesh, the
+     velocity change over the adaptation steps, restart right after an adaptation.
+   G12 at 65016a7 (draco, 17 min): every check PASS; b) St 0.61 %, C_D 0.28 %, C_L amplitude 0.87 %,
+   change ratio 1.40 (from 2.4); c) 5.4e-13; d) 0.64 %; f) ≤ 1.8e-11; h) 0.26 %, 0.20 %, restart
+   ≤ 2.2e-11; e) 1.0e-10. The regression against the 9072bc9 baseline moves with b), d) (intended).
 
 ### Decisions (2026-11-07)
 

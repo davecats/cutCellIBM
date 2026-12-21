@@ -165,3 +165,11 @@ fixed meshes cannot do. The same-host cost benchmark of immersed against body-fi
   V10 mesh effect, so no nested rerun).
 - 2026-12-21: AMR meshes are the V11 default and its baseline is accepted from
   `results/9072bc9_amr/V11.json` (user). Next: V6/V6G and V14, each after one comparison run.
+- 2026-12-21 (user): V6G is the case to gain from AMR (45 h on HoreKa 2, refined along the whole path);
+  it needs solution-adaptive refinement (step 3), so V6/V14 stay on their meshes. Prerequisites:
+  (1) flux projection for moving bodies, (2) a G12 check with a free body, (3) the V6G reference on
+  an adaptive mesh (user decision). (1) and (2) done (finding 54): linear prolongation of U at
+  refinement, the projection one layer from the walls for all bodies, restart-consistent schedule;
+  G12 h) (free cylinder) PASS at 65016a7, tolerances provisional. Side finding, not followed: a
+  box region ending at cyclic patches crashed with mismatched cyclic faces
+  (`~/runs/amrgate/free_failed1/strip_cyclic_crash`).

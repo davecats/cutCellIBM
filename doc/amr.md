@@ -69,6 +69,8 @@ ibmRefineFvMeshCoeffs
     }
 
     correctFluxes   ((phi U));  // optional (this default): flux and velocity
+    prolongate      (U);        // optional (this default): fields refined linearly,
+                                // () copies the parent value
 
     enableBalancing  true;    // parallel load balancing (optional, default false)
     allowedImbalance 0.2;     // balance when max/mean cells per processor - 1
@@ -130,9 +132,15 @@ adaptation has the following steps.
    oldest stored velocity). The wall distance of the turbulence models is updated last,
    because `ibmLevelSet` waits for the geometry (it skips the call `wallDist` makes during
    the topology change and resizes y, which `wallDist` does not register). The solver blanks
-   the cells that have become solid, finds the pressure reference cell again and, with static
-   bodies, projects every stored flux level onto div(phi) = 0 (`ibmPimpleFoam/correctPhi.H`;
-   otherwise the forces jumped at every adaptation). Gate G12 checks all of it (finding 53).
+   the cells that have become solid, finds the pressure reference cell again and projects every
+   stored flux level onto div(phi) = 0 in the fluid cells not next to a cut or solid cell
+   (`ibmPimpleFoam/correctPhi.H`; otherwise the forces jumped at every adaptation; nearer the
+   walls a moving body's mass source of each level is kept). Mapping: a coarsened cell takes the
+   mean of its children; a refined cell gives its children its value plus its limited gradient
+   times their offset (`prolongate`, default U at every stored level; the copy left a step in the
+   boundary layer ahead of a moving body, and a free body lost momentum at every adaptation).
+   A run restarted on its adapted mesh adapts at the time indices of the continuous run. Gate
+   G12 checks all of it (findings 53, 54).
 
 The refinement engine itself, `hexRef3D` (3-D, 1 → 8) and `hexRef4` (2-D one cell thick,
 1 → 4), with the 2:1 balance and the refinement history for unrefinement and restarts, is
