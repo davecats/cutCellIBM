@@ -145,13 +145,35 @@ probed; D2-D4 apply to them in the same way after one probe each.
 
 ## 5. Open leads (not pursued without the user)
 
-- **V10 dh64 pressure solve.** GAMG-PCG needs 88-95 iterations for pFinal (1e-5 to 1e-9) at dh64,
-  against 10-11 at dh48 (mean 45 against 4-6 per solve); the same in the run before finding 51, so
-  not caused by it. If dh64 solved like dh48, its run would be several times cheaper. Test: a few
-  hundred steps at 128 ranks (draco when free, ~20 min), GAMG agglomeration and coarsest-level
-  settings against the dh48 ones.
-- **V14 n48 with GAMG.** Same test at n48, 128 ranks, ~20 min: DIC needs 314 iterations per solve
-  there.
+Probed 2026-12-21 (HoreKa 2 down; probes in ~/runs/gamg). Every variant gives the same forces
+(V10 dh64 after 50 steps: F_x within 3e-8 relative; V14 n48 after 20 steps: F_x within 1e-9), so
+only the cost differs. Iterations per pressure solve (V10: pFinal; V14: all four per step) and wall
+time per step:
+
+| Case | p solver (CG with linkedGroup over) | iterations mean / median / max | factor / it | s/step |
+|---|---|---|---|---|
+| V10 dh64 AMR, 3.57 M cells, 128 ranks, hydra, steps 20-50 | GAMG faceAreaPair (suite) | 15.3 / 15 / 27 | 0.71 | 5.3 |
+| | + processorAgglomerator masterCoarsest | 15.1 / 15 / 23 | 0.71 | 5.6 |
+| | + nCellsInCoarsestLevel 1000 | 5.7 / 4 / 16 | 0.29 | 7.6 |
+| | GAMG algebraicPair | 2.0 / 2 / 3 | 0.06 | 2.1 |
+| | DIC | 260 / 246 / 348 | 0.98 | 3.7 |
+| | GAMG smoother symGaussSeidel | 1000 (cap) | 0.995 | 90 |
+| V14 n48, 8.5 M cells, 128 ranks, draco, 20 steps from t = 7.2 | DIC (suite) | 370 / 447 / 673 | | 20.3 |
+| | GAMG faceAreaPair (as V10) | 6.2 / 6 / 13 | | 6.5 |
+| | GAMG algebraicPair | 3.3 / 3 / 6 | | 5.2 |
+
+- **V10 dh64.** The slow pFinal is the faceAreaPair agglomeration on the graded AMR mesh: dh48 AMR
+  needs 3 (factor 0.19), dh64 15 (0.71) from similar initial residuals. algebraicPair agglomeration
+  (by matrix coefficients) restores the dh48 rate: 2 iterations, 2.5x cheaper per step. A
+  global coarsest level does not help.
+- **V14 n48.** DIC costs 370 iterations per solve; GAMG 6 (3.1x cheaper per step), algebraicPair 3
+  (3.9x).
+- **V18 body-fitted C-grid** (155 k cells, aspect ratio up to 3.3e4, serial, first step from the
+  steady solution, finding 52): every GAMG variant stalls (residual 0.07-0.45 after 300 iterations:
+  faceAreaPair, algebraicPair, smoothers DIC/symGaussSeidel, directSolveCoarsest, plain GAMG
+  solver, with or without the steady flux); DIC-PCG converges in 4243 iterations (22 s). Only the
+  first step meets the cap, the steps after it average 7 iterations on HK2, so the cost is
+  negligible; not pursued.
 - **V6G** (22 000 CPU-h) and **V18** were not probed; the same levers (dt, outer correctors,
   tolerances, job split) apply. V6G's half-step run was the long one (~20 h beyond its 62.7 h job).
 
