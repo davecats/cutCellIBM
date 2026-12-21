@@ -167,7 +167,8 @@ time per step:
   (by matrix coefficients) restores the dh48 rate: 2 iterations, 2.5x cheaper per step. A
   global coarsest level does not help.
 - **V14 n48.** DIC costs 370 iterations per solve; GAMG 6 (3.1x cheaper per step), algebraicPair 3
-  (3.9x).
+  (3.9x). Decision (user, 2026-12-21): V14's unsteady p uses CG with linkedGroup over
+  GAMG with algebraicPair (v14.py); the baseline changes at its next run (physics class).
 - **V18 body-fitted C-grid** (155 k cells, aspect ratio up to 3.3e4, serial, first step from the
   steady solution, finding 52): every GAMG variant stalls (residual 0.07-0.45 after 300 iterations:
   faceAreaPair, algebraicPair, smoothers DIC/symGaussSeidel, directSolveCoarsest, plain GAMG

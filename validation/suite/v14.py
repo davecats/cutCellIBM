@@ -104,12 +104,16 @@ relaxationFactors { equations { U 0.9; } fields { p 1.0; } }
 
 
 def unsteady_controls(d, hmin, dtfactor):
-    """3D-3Z as V5 2D-2: backward, PIMPLE 2 outer x 2 correctors, DIC-PCG behind linkedGroup, p 1e-7,
-    U 1e-8 (D3); a fixed dt = dtfactor * Co h/|u|, an integer number of steps to t = 8"""
+    """3D-3Z as V5 2D-2: backward, PIMPLE 2 outer x 2 correctors, p 1e-7, U 1e-8 (D3); p by CG with
+    linkedGroup over GAMG with algebraicPair agglomeration (user, 2026-12-21: DIC needed ~370
+    iterations per solve at n48, this 3, hpcBudgetPlan §5); a fixed dt = dtfactor * Co h/|u|, an
+    integer number of steps to t = 8"""
     t = (CYL / "system" / "fvSchemes").read_text().replace("default steadyState;", "default backward;")
     (d / "system" / "fvSchemes").write_text(t)
     write_dict(d / "system" / "fvSolution", "dictionary", "fvSolution", """
-solvers { p { solver PCG; preconditioner { preconditioner linkedGroup; base DIC; } tolerance 1e-7; relTol 0.01; }
+solvers { p { solver PCG; preconditioner { preconditioner linkedGroup; base { preconditioner GAMG;
+                smoother DICGaussSeidel; agglomerator algebraicPair; nCellsInCoarsestLevel 10;
+                tolerance 0; relTol 0.01; } } tolerance 1e-7; relTol 0.01; }
           pFinal { $p; relTol 0; }
           U { solver PBiCGStab; preconditioner { preconditioner linkedGroup; base DILU; } tolerance 1e-8; relTol 0; }
           UFinal { $U; } }
