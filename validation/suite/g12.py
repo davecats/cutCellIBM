@@ -11,7 +11,10 @@ d) the oscillating cylinder against the uniform mesh at the finest level;
 e) serial against 4 ranks with load balancing (b, first 30 steps, solvers to round-off);
 f) d) restarted at t 5 against the continuous run;
 g) a) with IDDES: the wall distance and the filter width after the refinement against those the
-   static run computes afresh.
+   static run computes afresh;
+h) a free cylinder (Re 20, external force, zero net flux; tutorials/galileanTranslating) with the band
+   following it against the uniform mesh at the finest level: its velocity, the momentum the
+   adaptation steps take from it (finding 54), and a restart right after an adaptation.
 Tolerances of b) and d) set with the user from the first runs (2026-12-20): the adaptive and the
 fixed mesh differ by a mesh effect (St 0.63 %, C_D 0.32 %, C_L amplitude 0.99 %, d) 0.63 %)."""
 import re
@@ -24,12 +27,13 @@ import g10
 import g11
 import meshes
 from common import write_dict
+from v6g import free_lines
 from foamio import latest_time, read_field
 
 ID, KIND, TIER = "G12", "gate", 0
 TITLE = "adaptive mesh refinement: refined once, adaptive wake, moving body, decomposition, restart"
 STRESSES, RELIES = ["K15", "K9", "K12"], ["G4", "G8", "G10", "G11"]
-REGRESSION = (1e-6,)   # b) and d) only; the other checks compare runs among themselves
+REGRESSION = (1e-6,)   # b), d) and h) only; the other checks compare runs among themselves
 
 TUT = common.TUTORIALS
 TOL_SAME = 1e-10       # a), c), g): the same computation
@@ -37,6 +41,8 @@ TOL_PAR = 1e-8         # e), as G8
 TOL_RESTART = 1e-9     # f), as G10
 TOL_B = {"St": 0.01, "C_D": 0.005, "C_Lamp": 0.03, "kick": 5.0}
 TOL_D = 0.01
+TOL_H = {"V": 0.01, "taken": 0.005}   # provisional, set with the user after the first run
+H_FORCE, H_NU, H_END, H_RESTART = 0.75, 0.05, 20.0, 10.0   # force per unit depth; Re = V D/nu ~ 20
 WAKE_END, WINDOW = 100.0, 40.0
 
 
@@ -229,11 +235,60 @@ def oscillating(ctx):
     return d_rms, f, changes(a / "log.ibmPimpleFoam")[1:]
 
 
+# ------------------------------------------------------------------------------- h): free body
+def free_case(d, n, adaptive):
+    """the cylinder of galileanTranslating free along x under the external force H_FORCE (per unit
+    depth; the 2-D slab is one cell, 10/n, deep), density 2, the total flux of fluid and body zero"""
+    common.copy_case(TUT / "galileanTranslating", d)
+    common.set_keys(d / "system" / "blockMeshDict", nx=n, ny=n)
+    common.set_keys(d / "constant" / "transportProperties", nu=H_NU)
+    dz = 10.0/n
+    f = d / "constant" / "ibmProperties"
+    prescribed = "motion    { type translating; velocity (0.5 0 0); }"
+    free = ("motion    { type free; density 2; translation (1 0 0); rotation (0 0 0); coupling implicit; "
+            "addedMass 1; volume %r; externalForce (%r 0 0); }" % (np.pi*dz, H_FORCE*dz))
+    f.write_text(f.read_text().replace(prescribed, free))
+    assert free in f.read_text(), "galileanTranslating: motion entry changed"
+    f = d / "constant" / "fvOptions"
+    if "includeMovingBodies" not in f.read_text():
+        f.write_text(f.read_text().replace("relaxation      1.0;", "relaxation      1.0;\n    includeMovingBodies yes;"))
+    if adaptive:
+        amr(d, 2, 5)
+    controls(d, endTime=H_END, writeInterval=H_RESTART)
+    return d
+
+
+def free_body(ctx):
+    a = free_case(ctx.root / "h" / "amr", 21, True)
+    u = free_case(ctx.root / "h" / "uniform", 84, False)
+    common.pmap(lambda d: solve(d, "ibmPimpleFoam"), [a, u], 2)
+    ha = free_lines((a / "log.ibmPimpleFoam").read_text(), "cylinder")
+    hu = free_lines((u / "log.ibmPimpleFoam").read_text(), "cylinder")
+    assert np.allclose(ha["t"], hu["t"]), "different steps"
+    tc = set(np.round(changes(a / "log.ibmPimpleFoam")[0], 6))
+    at = np.array([round(x, 6) in tc for x in ha["t"][1:]])
+    dV = np.diff(ha["U"][:, 0] - hu["U"][:, 0])
+    V, Vu = ha["U"][-1, 0], hu["U"][-1, 0]
+    h = {"V": float(V), "V_uniform": float(Vu), "dV": float(V/Vu - 1), "taken": float(dV[at].sum()/Vu),
+         "ordinary": float(dV[~at].sum()/Vu), "adaptations": int(at.sum())}
+    r = ctx.root / "h" / "restart"
+    t0 = "%g" % H_RESTART
+    if not (r / "system").exists():
+        for x in ("constant", "system", t0):
+            shutil.copytree(a / x, r / x)
+    common.sh("ibmPimpleFoam", r, "log.ibmPimpleFoam")
+    tn = latest_time(str(a))
+    f = fields_rel(a, r, tn, ("U", "p"))
+    f["V"] = rel(free_lines((r / "log.ibmPimpleFoam").read_text(), "cylinder")["U"][-1], ha["U"][-1])
+    return h, f
+
+
 def run(ctx, res):
     parts = {"a_steady": lambda: once(ctx, "a_steady", steady_once, ("U", "p")),
              "a_pimple": lambda: once(ctx, "a_pimple", pimple_once, ("U", "p")),
              "g": lambda: once(ctx, "g", lambda d: pimple_once(d, iddes=True), ("U", "p", "nuTilda", "nut")),
              "b": lambda: wake(ctx), "c": lambda: free_stream(ctx), "d": lambda: oscillating(ctx),
+             "h": lambda: free_body(ctx),
              "e": lambda: decomposition(ctx)}
     out = dict(zip(parts, common.pmap(lambda k: parts[k](), list(parts), max(1, ctx.jobs//2))))
 
@@ -268,6 +323,15 @@ def run(ctx, res):
     for k, v in f.items():
         res.le("f) oscillating cylinder, restart at t 5 against the continuous run: %s" % k, v, TOL_RESTART)
 
+    h, hf = out["h"]
+    res.data["h"], res.data["h_restart"] = h, hf
+    res.le("h) free cylinder, adaptive against the uniform mesh: |V/V_uniform - 1| at t %g" % H_END,
+           abs(h["dV"]), TOL_H["V"], "V %.6g, uniform %.6g; %d adaptations" % (h["V"], h["V_uniform"], h["adaptations"]))
+    res.le("h) velocity change of the free cylinder over the adaptation steps (rel., sum)", abs(h["taken"]),
+           TOL_H["taken"], "ordinary steps %+.2e; before the prolongation (finding 54) -2.1e-2" % h["ordinary"])
+    for k, v in hf.items():
+        res.le("h) free cylinder, restart at t %g against the continuous run: %s" % (H_RESTART, k), v, TOL_RESTART)
+
     e = out["e"]
     res.data["e"] = e
     res.le("e) 4 ranks with load balancing against serial, 30 steps: max |dF|/|F|", e["F"], TOL_PAR,
@@ -277,3 +341,4 @@ def run(ctx, res):
 
     res.data["metrics"] = {"b_%s_%s" % (k, q): v for k in ("adaptive", "fixed") for q, v in b[k].items()}
     res.data["metrics"]["d_rms"] = d_rms
+    res.data["metrics"]["h_dV"] = h["dV"]
