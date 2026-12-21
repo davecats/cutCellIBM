@@ -1,11 +1,13 @@
-// After a topology change (adaptive refinement, static bodies): the flux of
-// every stored time level is the cut-cell flux of the mapped velocity on the
-// changed faces, which is not divergence free on the new mesh. ddtCorr
-// carries the old levels into the pressure equation, where their divergence
-// acts as a pressure impulse of order 1/deltaT: the forces jumped at every
-// adaptation (gate G12 b, finding 53). Each level is projected back onto
-// div(phi) = 0 with the operator of the pressure equation (unit mobility, the
-// linked groups merged); the pressure itself is not changed.
+// After a topology change (adaptive refinement): the flux of every stored
+// time level is the cut-cell flux of the mapped velocity on the changed faces,
+// whose divergence on the new mesh differs from the one the level had. ddtCorr
+// carries the old levels into the pressure equation, where the difference acts
+// as a pressure impulse of order 1/deltaT: the forces jumped at every
+// adaptation (gate G12 b, finding 53). Each level is projected back onto the
+// divergence it had before the change (divPhi0, mapped with the mesh): zero
+// with static bodies, the mass source of the moving walls in the cut cells
+// otherwise. The operator is that of the pressure equation (unit mobility,
+// the linked groups merged); the pressure itself is not changed.
 {
     wordList pcorrTypes
     (
@@ -58,13 +60,15 @@
         )
     );
 
-    for (surfaceScalarField* phik = &phi; phik; )
+    surfaceScalarField* phik = &phi;
+    forAll(divPhi0, k)
     {
         pcorr = dimensionedScalar(pcorr.dimensions(), Zero);
 
         fvScalarMatrix pcorrEqn
         (
-            fvm::laplacian(mobility, pcorr) == fvc::div(*phik)
+            fvm::laplacian(mobility, pcorr)
+         == fvc::div(*phik) - divPhi0[k]
         );
         ibm.constrainPressure(pcorrEqn);
         ibm.linkCells(pcorrEqn);
@@ -74,6 +78,7 @@
         *phik -= pcorrEqn.flux();
         ibm.syncCoupledFlux(*phik);
 
-        phik = phik->nOldTimes() ? &phik->oldTime() : nullptr;
+        if (!phik->nOldTimes()) break;
+        phik = &phik->oldTime();
     }
 }
