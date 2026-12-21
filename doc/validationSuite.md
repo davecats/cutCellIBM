@@ -431,7 +431,7 @@ Masliyah & Epstein 1970 for C_D at Re = 1–100 (table II of Blanco & Magnaudet)
   finest level in a 0.25 D shell around the sphere (cut-cell band plus a distance region) and, for
   Re 300 only, in the near wake x ∈ [0, 2.5], |y|, z ≤ 0.8 (Re 300 then starts from the Re 250
   solution mapped). 0.18, 0.39, 1.24 M cells at D/h 24, 32, 48 (Re 300: 0.49, 1.53 M). The nested
-  boxes stay available with `--nested`.
+  boxes stay available with `--mesh nested`.
 - References amended (user, 2026-11-18, finding 20): J&P give the steady C_D and wake only as
   figures, and read off them they run 2–3 % above the tabulated values at Re 150–200. Tabulated
   values first: C_D from Magnaudet et al. (Re 20–100) and Fornberg 1988 (JFM 190, tables 2 and 4,
@@ -1831,6 +1831,6 @@ settings): the steady runs equal them within the mesh effect (C_D ≤ 0.2 %, θ_
 D/h 48) at 0.56–0.67 of the cells and about half the time; at Re 300 the coarser near wake weakened the
 shedding (C_Lrms −5.5 %, St −0.75 % at D/h 48). With the near wake at the finest level for Re 300 (user)
 St, mean C_D, C_Lrms, |C_L| and C_Drms equal the nested boxes within 0.4 % at 0.70–0.78 of the cells and
-0.61–0.77 of the solver time. The AMR meshes are the V10 default (user, 2026-12-21; `--nested` for the
-former mesh); V11 (same geometry), V6/V6G and V14 follow, each after one comparison run.
+0.61–0.77 of the solver time. The AMR meshes are the V10 default (user, 2026-12-21; `--mesh nested` for
+the former mesh); V11 (same geometry), V6/V6G and V14 follow, each after one comparison run.
 

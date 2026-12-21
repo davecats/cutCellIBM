@@ -7,7 +7,7 @@ through it (the plane of the Re 250/300 wake: the lateral force is along y), lat
 slip, inflow U e_x, outflow zero gradient / p = 0. Mesh family D/h = 24, 32, 48, 64: background
 h0 = 16/(D/h) (cubic cells), refined once by ibmRefineFvMesh (default since 2026-12-21, user;
 doc/amrTier2Plan.md step 2): boxes at levels 1-3, the finest level in a 0.25 D shell around the
-sphere and, for Re 300, in the near wake. With --nested the former mesh: four nested boxes fixed in
+sphere and, for Re 300, in the near wake. With --mesh nested the former mesh: four nested boxes fixed in
 space, one level each, the finest the box [-1, 3] x [-1.2, 1.2] x [0, 1.2] of the spec; each box
 ~7 cells of its coarser level inside the next (D/h 24). Both families are geometrically similar.
 
@@ -318,7 +318,7 @@ def forces(d, full=False):
 
 def steady(ctx, dh, Re, tag="", src=None, perturb=0.0, **opts):
     d = ctx.root / ("re%d_dh%d%s" % (Re, dh, tag))
-    ncells = setup(d, dh, Re, amr=ctx.amr, **opts)
+    ncells = setup(d, dh, Re, amr=ctx.mesh != "nested", **opts)
     if src is not None:
         start_from(d, ctx.root / src, perturb)
     decomposed(d, "ibmSimpleFoam", NP[dh]*(2 if opts.get("full") else 1))
@@ -343,13 +343,13 @@ def unsteady(ctx, dh, Re=300, dtfactor=1.0, src=None, mapped=None):
     """Re 300 from the Re 250 solution src on the same mesh to t = 300, or from the Re 300 run mapped
     on a coarser mesh to t = END_MAPPED (D5)"""
     d = ctx.root / ("re%d_dh%d_dt%g" % (Re, dh, dtfactor))
-    ncells = setup(d, dh, Re, unsteady=True, amr=ctx.amr)
+    ncells = setup(d, dh, Re, unsteady=True, amr=ctx.mesh != "nested")
     dt = DT*dtfactor
     end = END_MAPPED if mapped else END300
     steps = int(round(end/dt))
     geometry.control_dict(d, "ibmPimpleFoam", endTime=end, deltaT=repr(end/steps), writeInterval=steps)
     if src is not None:   # on the AMR meshes the Re 250 mesh has no near-wake box
-        (map_from if ctx.amr else start_from)(d, ctx.root / src)
+        (start_from if ctx.mesh == "nested" else map_from)(d, ctx.root / src)
     if mapped is not None:
         map_from(d, ctx.root / mapped)
     decomposed(d, "ibmPimpleFoam", NP[dh])
