@@ -148,9 +148,12 @@ def setup(d, dh, Re, unsteady=False, lateral=None, full=False, wall="noSlip", am
     t = (CYL / "system" / "fvSchemes").read_text()
     if unsteady:
         (d / "system" / "fvSchemes").write_text(t.replace("default steadyState;", "default backward;"))
+        # algebraicPair: faceAreaPair agglomeration on the graded dh64 AMR mesh needed 15 iterations
+        # per pFinal, this 2 (user, 2026-12-21, hpcBudgetPlan §5)
         write_dict(d / "system" / "fvSolution", "dictionary", "fvSolution", """
 solvers { p { solver PCG; preconditioner { preconditioner linkedGroup; base { preconditioner GAMG;
-                smoother DICGaussSeidel; nCellsInCoarsestLevel 10; tolerance 0; relTol 0.01; } }
+                smoother DICGaussSeidel; agglomerator algebraicPair; nCellsInCoarsestLevel 10;
+                tolerance 0; relTol 0.01; } }
               tolerance 1e-7; relTol 0.01; maxIter 1000; }
           pFinal { $p; relTol 0; }
           U { solver PBiCGStab; preconditioner { preconditioner linkedGroup; base DILU; } tolerance 1e-8; relTol 0; }

@@ -165,7 +165,8 @@ time per step:
 - **V10 dh64.** The slow pFinal is the faceAreaPair agglomeration on the graded AMR mesh: dh48 AMR
   needs 3 (factor 0.19), dh64 15 (0.71) from similar initial residuals. algebraicPair agglomeration
   (by matrix coefficients) restores the dh48 rate: 2 iterations, 2.5x cheaper per step. A
-  global coarsest level does not help.
+  global coarsest level does not help. Decision (user, 2026-12-21): V10's unsteady p uses algebraicPair at all
+  resolutions (v10.py; the steady solve unchanged); the baseline changes at its next run.
 - **V14 n48.** DIC costs 370 iterations per solve; GAMG 6 (3.1x cheaper per step), algebraicPair 3
   (3.9x). Decision (user, 2026-12-21): V14's unsteady p uses CG with linkedGroup over
   GAMG with algebraicPair (v14.py); the baseline changes at its next run (physics class).
