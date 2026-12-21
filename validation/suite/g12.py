@@ -6,7 +6,8 @@ a) a mesh refined once at the first step (refineInterval 0; distance and box reg
    written mesh (steady cylinderRe1, transient cylinderRe1_pimple);
 b) the adaptive wake of the Re 100 cylinder (tutorials/amr/cylinderRe100, vorticity region) against
    the same rules as a fixed mesh; the force change at adaptation steps against ordinary steps;
-c) free stream around a translating body (G4) through refinement and coarsening;
+c) free stream around a translating body (G4) through refinement and coarsening; and with boxes
+   refined across the cyclic patches (finding 55: the first refinement at a cyclic patch crashed);
 d) the oscillating cylinder against the uniform mesh at the finest level;
 e) serial against 4 ranks with load balancing (b, first 30 steps, solvers to round-off);
 f) d) restarted at t 5 against the continuous run;
@@ -196,10 +197,14 @@ def decomposition(ctx):
 
 
 # ------------------------------------------------------------------- c), d), f): moving bodies
-def free_stream(ctx):
-    d = common.copy_case(TUT / "freeStreamTranslating", ctx.root / "c")
+CYCLIC = ("sx { type box; min (-1 4 -1); max (11 6 1); level 1; } "
+          "sy { type box; min (4 -1 -1); max (6 11 1); level 2; }")   # across both cyclic pairs
+
+
+def free_stream(ctx, name="c", regions=""):
+    d = common.copy_case(TUT / "freeStreamTranslating", ctx.root / name)
     common.set_keys(d / "system" / "blockMeshDict", nx=21, ny=21)
-    amr(d, 2, 5)
+    amr(d, 2, 5, regions)
     controls(d, endTime=2.5, writeInterval=0.125)
     solve(d, "ibmPimpleFoam")
     worst = 0.0
@@ -287,7 +292,8 @@ def run(ctx, res):
     parts = {"a_steady": lambda: once(ctx, "a_steady", steady_once, ("U", "p")),
              "a_pimple": lambda: once(ctx, "a_pimple", pimple_once, ("U", "p")),
              "g": lambda: once(ctx, "g", lambda d: pimple_once(d, iddes=True), ("U", "p", "nuTilda", "nut")),
-             "b": lambda: wake(ctx), "c": lambda: free_stream(ctx), "d": lambda: oscillating(ctx),
+             "b": lambda: wake(ctx), "c": lambda: free_stream(ctx),
+             "c_cyclic": lambda: free_stream(ctx, "c_cyclic", CYCLIC), "d": lambda: oscillating(ctx),
              "h": lambda: free_body(ctx),
              "e": lambda: decomposition(ctx)}
     out = dict(zip(parts, common.pmap(lambda k: parts[k](), list(parts), max(1, ctx.jobs//2))))
@@ -315,6 +321,9 @@ def run(ctx, res):
     res.le("c) free stream, translating cylinder with adaptation every 5 steps: max |U - u_b|", worst, TOL_SAME,
            "%d refinements, %d coarsenings" % (nr, nu))
     res.ge("c) the mesh was coarsened while the body moved", nu, 1)
+    worst, nr, nu = out["c_cyclic"]
+    res.le("c) free stream with boxes refined across the cyclic patches (finding 55): max |U - u_b|", worst,
+           TOL_SAME, "%d refinements, %d coarsenings" % (nr, nu))
 
     d_rms, f, (nr, nu) = out["d"]
     res.le("d) oscillating cylinder, AMR against the uniform mesh at the finest level: rms(dF_x)/rms(F_x)",
