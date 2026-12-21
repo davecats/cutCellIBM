@@ -1142,11 +1142,14 @@ bool Foam::ibmRefineFvMesh::update()
             << exit(FatalIOError);
     }
 
-    // The first update of the run, then every refineInterval steps
-    const label step = time().timeIndex() - time().startTimeIndex();
+    // The first update of a run on the background mesh builds the mesh;
+    // then every refineInterval steps of the time index, so that a run
+    // restarted on its adapted mesh adapts at the steps of the continuous run
+    const bool build =
+        nAdapt_ == 0 && gMax(meshCutter_->cellLevel()) == 0;
     const bool due =
-        (nAdapt_ == 0)
-     || (refineInterval > 0 && step % refineInterval == 0);
+        build
+     || (refineInterval > 0 && time().timeIndex() % refineInterval == 0);
 
     topoChanging(false);
     if (!due)

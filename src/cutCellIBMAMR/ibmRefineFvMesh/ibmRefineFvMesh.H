@@ -21,12 +21,14 @@ Description
     The refinement engine (hexRef3D in 3-D, hexRef4 in 2-D, with the 2:1
     balance across faces) is taken from multiDimAMR, see ../hexRef/README.
 
-    The first update of a run (the first time step or iteration) refines
-    until every cell has reached its target, which builds the mesh around
-    the bodies from a uniform background mesh. Later updates, every
-    refineInterval time steps (iterations of a steady solver), refine and
+    The first update of a run on the background mesh (the first time step
+    or iteration) refines until every cell has reached its target, which
+    builds the mesh around the bodies. Later updates, at every
+    refineInterval-th time index (iteration of a steady solver), refine and
     coarsen to the targets of the current solution; refineInterval 0 keeps
-    the mesh of the first update. After every change of the topology the
+    the mesh of the first update. A run restarted on its adapted mesh
+    adapts at the same time indices as the continuous run (no extra
+    update at its first step). After every change of the topology the
     cut-cell geometry and the wall distance are rebuilt, and the solver
     recomputes the flux (mesh.topoChanging()).
 
