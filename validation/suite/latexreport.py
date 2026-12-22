@@ -21,6 +21,7 @@ import numpy as np
 import matplotlib
 matplotlib.use("Agg")   # before flowfield imports pyplot (a stale DISPLAY hangs the default backend)
 import matplotlib.pyplot as plt   # noqa: E402
+from matplotlib.backends.backend_pdf import PdfFile   # noqa: E402
 
 import common
 import flowfield
@@ -40,6 +41,21 @@ plt.rcParams.update({"font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8, "
                      "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True,
                      "grid.color": "#e4e4e4", "grid.linewidth": 0.5, "legend.frameon": False,
                      "savefig.bbox": "tight", "savefig.dpi": 160})
+
+
+class _Bits8:
+    """an image saved with 8 bits per pixel: matplotlib (3.6) stores images of 16 colours or fewer with 1 to 4 bits
+    and does not declare it in the decode parameters, so that every PDF viewer shears them"""
+
+    def __init__(self, img):
+        self.img = img
+
+    def save(self, buffer, **kw):
+        self.img.save(buffer, **kw, **({"bits": 8} if self.img.mode == "P" else {}))
+
+
+_writePng = PdfFile._writePng
+PdfFile._writePng = lambda self, img: _writePng(self, _Bits8(img))
 
 
 class Out:
@@ -647,9 +663,9 @@ def v12(out, r, diag):
     import reference_rotatingCylinder as rot
     ref = rot.figure11()
     bf = rot.bodyFitted()
-    rows = r["data"]["rows"]
+    rows = [x for x in r["data"]["rows"] if x.get("steady", False) == (x["alpha"] >= 2)]
     fig, ax = plt.subplots(1, 3, figsize=(9.6, 2.6))
-    ok = np.isfinite(ref["C_L"]) & (ref["alpha"] <= 2.6)
+    ok = np.isfinite(ref["C_L"]) & (ref["alpha"] <= 4.05)
     A = sorted(bf)
     for a, q, lab in ((ax[0], "C_L", "mean $C_L$"), (ax[1], "C_D", "mean $C_D$")):
         a.plot(ref["alpha"][ok], ref[q][ok], color=REF, lw=2.4, alpha=0.35, label="Mittal & Kumar 2003, fig. 11")
@@ -1061,6 +1077,73 @@ def v6g(out, r):
     out.save(fig, "V6G_history")
 
 
+def v8(out, r):
+    """V8: surface pressure and skin friction at alpha 10 (naca0012_surface.py; immersed: averaged over the arc
+    length of 4 wall cells) and the drag against the mesh"""
+    import naca0012_surface as surf
+    root = Path(r["cases"])
+    rows = {(x["name"], x["alpha"]): x for x in r["data"]["rows"]}
+    fig, ax = plt.subplots(1, 3, figsize=(9.6, 2.7), layout="constrained")
+    for i, (n, lab, w) in enumerate((("bf897", "body-fitted 897", 0), ("wr_L6", "wall-resolved, 6 levels", 4*3.1e-5),
+                                     ("wf_h1", "wall function, h = 1e-3", 4e-3))):
+        x, y, cp, cf = surf.surface(str(root / (n + "_a10")), w)
+        for m, ls in ((y >= 0, "-"), (y < 0, "--")):
+            o = np.argsort(x[m])
+            kw = dict(ls=ls, color=REF if n == "bf897" else C[i - 1], lw=2.2 if n == "bf897" else 1.0,
+                      alpha=0.45 if n == "bf897" else 1.0, label=lab if ls == "-" else None)
+            ax[0].plot(x[m][o], -cp[m][o], **kw)
+            ax[1].plot(x[m][o], 1e3*cf[m][o], **kw)
+    ax[0].set_title("$-C_p$, $\\alpha$ = 10 (lower side dashed)")
+    ax[1].set_title("$10^3 C_f$, $\\alpha$ = 10")
+    ax[1].set_ylim(-1, 25)
+    for a in ax[:2]:
+        a.set_xlabel("x/c")
+    ax[0].legend(fontsize=6)
+    names = [("wf_h2", "wf 2e-3"), ("wf_h1", "wf 1e-3"), ("wr_L5", "wr, 5 lev."), ("wr_L6", "wr, 6 lev."), ("bf449", "bf 449")]
+    for i, (q, a, lab) in enumerate((("C_D", 0, "$C_D$, $\\alpha$ 0"), ("C_L", 10, "$C_L$, $\\alpha$ 10"), ("C_D", 10, "$C_D$, $\\alpha$ 10"))):
+        d = [100*(rows[n, a][q]/rows["bf897", a][q] - 1) for n, _ in names]
+        ax[2].bar(np.arange(len(names)) + 0.26*(i - 1), d, 0.24, color=C[i], label=lab)
+    ax[2].set_yscale("symlog", linthresh=1)
+    ax[2].axhline(0, color=REF, lw=0.6)
+    ax[2].set_yticks([-10, -1, 0, 1, 10], ["-10", "-1", "0", "1", "10"])
+    ax[2].set_xticks(range(len(names)), [lab for _, lab in names], rotation=25)
+    ax[2].set_title("deviation from body-fitted 897 [%]")
+    ax[2].legend(fontsize=6)
+    out.save(fig, "V8_surface")
+
+
+def v9(out, r):
+    """V9: the AMR error in units of the mesh effect, and the lift of 2D-2 against its harmonic fit"""
+    import meshes
+    import v9 as V9
+    d = r["data"]
+    fig, ax = plt.subplots(1, 2, figsize=(9.0, 2.7), layout="constrained", width_ratios=(1.2, 1))
+    bars = []
+    for tag, what, qs in (("re20", "2D-1", (("C_D", "$C_D$"), ("C_L", "$C_L$"), ("dp", "$\\Delta p$"), ("L_a", "$L_a$"))),
+                          ("re100", "2D-2", (("St", "St"), ("C_Dmax", "$C_{D,max}$"), ("C_Dmin", "$C_{D,min}$"),
+                                             ("C_Lmax", "$C_{L,max}$"), ("C_Lmin", "$C_{L,min}$")))):
+        c, u, a = (d[tag][k] for k in ("uniform_coarse", "uniform", "amr"))
+        bars += [("%s %s" % (what, lab), abs(a[q] - u[q])/abs(u[q] - c[q])) for q, lab in qs]
+    bars += [(lab, d["metrics"][t + "_amr"]/d["metrics"][t + "_mesh"]) for t, lab in (("osc", "oscillating $F_x$"), ("gal", "translating $F_x$"))]
+    ax[0].barh(range(len(bars)), [b for _, b in bars], color=C[0], height=0.6)
+    ax[0].set_yticks(range(len(bars)), [n for n, _ in bars])
+    ax[0].invert_yaxis()
+    ax[0].axvline(1, color=REF, lw=0.9, ls="--")
+    ax[0].set_title("|AMR - uniform fine| / |uniform fine - uniform coarse| (limit 1)")
+    for i, (n, lab) in enumerate((("re100_amr_Dh80", "AMR"), ("re100_uniform_Dh80", "uniform"))):
+        t, F = meshes.force_history(Path(r["cases"]) / n, 0.01)
+        cl, s = 2*F[:, 1]/V9.D, t > t[-1] - 2.0
+        x = t[s] - t[-1]
+        f = d["re100"]["amr" if i == 0 else "uniform"]["St"]/V9.D
+        B = np.column_stack([np.ones_like(x)] + [g(2*np.pi*f*k*x) for k in range(1, 7) for g in (np.cos, np.sin)])
+        amp = 0.5*(cl[s].max() - cl[s].min())
+        ax[1].plot(t[s], 100*(cl[s] - B @ np.linalg.lstsq(B, cl[s], rcond=None)[0])/amp, color=C[i], lw=0.7, label=lab)
+    ax[1].set_xlabel("t")
+    ax[1].set_title("2D-2: $C_L$ minus its harmonic fit [% of the amplitude]")
+    ax[1].legend(fontsize=6)
+    out.save(fig, "V9_amr")
+
+
 def cost(out, R, commit, other):
     """tables/timings*.tex (timing.py) and the CPU time against the error of the immersed runs and of the
     body-fitted runs of the same problem, each against the finest body-fitted solution"""
@@ -1088,11 +1171,12 @@ def cost(out, R, commit, other):
         panels.append(("V4: scalar content\nref. body-fitted M 128", ib, bf, ref))
     if "V12" in R:
         d = Path(R["V12"]["cases"])
-        for a in (1, 2):
+        for a in (1, 2):   # alpha 2: the steady solutions of both methods
             ref = rot.bodyFitted(128)[a]["C_L"]
             ib = sorted([(timing.parse(d / ("alpha%d_Dh%d" % (a, x["Dh"]))), x["C_L"]) for x in R["V12"]["data"]["rows"]
-                         if x["alpha"] == a], key=lambda z: z[0]["fluid"])
-            bf = [(timing.parse(runs / "bodyfitted" / ("rot_a%d_M64" % a)), rot.bodyFitted(64)[a]["C_L"])]
+                         if x["alpha"] == a and x["steady"] == (a >= 2)], key=lambda z: z[0]["fluid"])
+            bf = [(timing.parse(timing.V12_STEADY[0] if a == 2 else runs / "bodyfitted" / ("rot_a%d_M64" % a)),
+                   rot.bodyFitted(64)[a]["C_L"])]
             panels.append(("V12 $\\alpha$ = %d: mean $C_L$\nref. body-fitted M 128" % a, ib, bf, ref))
     fig, ax = plt.subplots(1, len(panels), figsize=(1.8*len(panels) + 0.4, 2.5))
     for a_, (title, ib, bf, ref) in zip(np.atleast_1d(ax), panels):
@@ -1147,7 +1231,7 @@ def main():
         (d / "tables" / "G7_forces.tex").write_text("\n".join(L) + "\n")
     diag5, diag12 = common.RUNS / "diag_V5", common.RUNS / "diag_V12"
     for k, fn in (("G1", g1), ("G2", g2), ("G3", g3), ("G6", g6), ("G8", g8), ("G9", g9), ("V1", v1), ("V2", v2),
-                  ("V3", v3), ("V4", v4), ("V7", v7), ("V13", v13), ("V15", v15)):
+                  ("V3", v3), ("V4", v4), ("V7", v7), ("V8", v8), ("V9", v9), ("V13", v13), ("V15", v15)):
         if k in R:
             fn(out, R[k])
     flowfield.figures(out, R)

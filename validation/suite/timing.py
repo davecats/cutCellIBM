@@ -137,6 +137,10 @@ def _parse(d, logs):
     return r
 
 
+# body-fitted steady solutions of V12 alpha = 2, M 64 and 128 (bodyfitted.py rot ... steady)
+V12_STEADY = [Path.home() / "runs" / "v12budget" / x for x in ("bfcheck_a2_M64", "bfsteady/s_a2_M128_dt1")]
+
+
 def pairs(commit, other=None):
     """(case, problem, body-fitted dirs, immersed dirs, note) of the runs stored for commit; other: {ID: commit}
     for cases taken from another commit's runs"""
@@ -158,10 +162,12 @@ def pairs(commit, other=None):
               "O-grid M 64 vs Cartesian, same dt"))
     P.append(("V7", "SA channel, wall-resolved", [R / "V7" / "bf_wr"], sorted((R / "V7").glob("ibm_wr_*")),
               "same grid, wall row cut at $f$"))
+    v12 = common.RUNS / other.get("V12", commit) / "V12"
     for a in (0, 1, 2):
-        P.append(("V12", "rotating cylinder, $\\alpha$ = %d" % a, [bf / ("rot_a%d_M%d" % (a, M)) for M in (64, 128)],
-                  sorted((R / "V12").glob("alpha%d_Dh*" % a), key=lambda p: int(p.name.split("Dh")[1])),
-                  "O-grid (adaptive dt) vs Cartesian refined boxes"))
+        P.append(("V12", "rotating cylinder, $\\alpha$ = %d%s" % (a, ", steady" if a == 2 else ""),
+                  V12_STEADY if a == 2 else [bf / ("rot_a%d_M%d" % (a, M)) for M in (64, 128)],
+                  [d for Dh in (40, 80, 160) for d in [v12 / ("alpha%d_Dh%d" % (a, Dh))] if d.is_dir()],
+                  "O-grid vs Cartesian refined boxes" + ("" if a == 2 else "; body-fitted dt of Courant 0.5, immersed 4")))
     P.append(("V15", "TMR flat plate 273 $\\times$ 193", [R / "V15" / "bf_273"], [R / "V15" / "ibm_273_f0.5_ma0.5"],
               "same grid, wall row cut at $f$ 0.5"))
     return P
@@ -242,8 +248,9 @@ def tier2(commit, other=None):
     other = other or {}
     out = []
     keys = [("V%d" % i, "V%d" % i) for i in range(1, 17)] + [("V6G", "V6G")]
-    if "V7t2" in other:   # the tier-2 runs of a tier-1 module (suite.py run V7 --tier2)
-        keys.insert(6, ("V7", "V7t2"))
+    for k in ("V7", "V12"):   # the tier-2 runs of a tier-1 module (suite.py run V7 --tier2)
+        if k + "t2" in other:
+            keys.insert(keys.index((k, k)), (k, k + "t2"))
     for k, key in keys:
         f = common.SUITE / "results" / other.get(key, commit) / ("%s.json" % k)
         if not f.exists():

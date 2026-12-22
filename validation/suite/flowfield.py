@@ -678,13 +678,50 @@ def v7t2(out, r):
 def v12(out, r):
     root = Path(r["cases"])
     fig, ax = plt.subplots(2, 1, figsize=(6.6, 4.4), layout="constrained")
-    for a_, (case, t) in zip(ax, (("alpha1_Dh80", "$\\alpha$ = 1"), ("alpha2_Dh80", "$\\alpha$ = 2"))):
+    for a_, (case, t) in zip(ax, (("alpha1_Dh80", "$\\alpha$ = 1, D/h 80, t = %s"),
+                                 ("alpha2_Dh80", "$\\alpha$ = 2, D/h 80, steady (iteration %s)"))):
         m = Case2D(root / case)
         pc = m.draw(a_, m.vorticity(m.field("U")), (-3, 17, -4.5, 4.5), cmap=DIV,
                     norm=matplotlib.colors.Normalize(-2, 2))
-        tidy(a_, "%s, D/h 80, vorticity at t = %s" % (t, m.time), xlabel=a_ is ax[1])
+        tidy(a_, "vorticity, " + t % m.time, xlabel=a_ is ax[1])
     colorbar(fig, pc, ax, "$\\omega_z D/U$", extend="both")
     out.save(fig, "V12_flow")
+
+
+def v8(out, r):
+    """V8 at alpha 10, 6 levels: the flow around the airfoil, and the cut cells at the leading edge on the
+    wall-function mesh (cells of 1e-3; those of the wall-resolved mesh are 32 times smaller)"""
+    root = Path(r["cases"])
+    fig, ax = plt.subplots(1, 2, figsize=(7.0, 2.6), layout="constrained", width_ratios=(1.7, 1))
+    m = Case2D(root / "wr_L6_a10")
+    w = (-0.25, 1.35, -0.42, 0.42)
+    norm = matplotlib.colors.Normalize(0, 1.8)
+    m.draw(ax[0], mag(m.field("U")), w, norm=norm, outline=False)
+    tidy(ax[0], "$\\alpha$ = 10, wall-resolved (6 levels): $|U|$")
+    streamlines(ax[0], m, m.field("U"), w, density=0.8)
+    m = Case2D(root / "wf_h1_a10")
+    pc = m.draw(ax[1], mag(m.field("U")), (-0.01, 0.05, -0.03, 0.03), norm=norm, edges=True)
+    tidy(ax[1], "leading edge, wall function, h = 1e-3", ylabel=False)
+    colorbar(fig, pc, ax, "$|U|/U_\\infty$", extend="max")
+    out.save(fig, "V8_flow")
+
+
+def v9(out, r):
+    """V9 2D-2: the adaptive mesh at the last time (refinement level) and its vorticity"""
+    m = Case2D(Path(r["cases"]) / "re100_amr_Dh80")
+    fig, ax = plt.subplots(2, 1, figsize=(6.6, 3.0), layout="constrained")
+    lev = matplotlib.colors.BoundaryNorm(np.arange(-0.5, 4), 256)
+    w = (0, 2.2, 0, 0.41)
+    # ibmAlpha is written for the initial mesh only: the exact cylinder over the cells
+    draw = lambda a_, v, **kw: (m.draw(a_, v, w, alpha=np.ones(m.nCells), outline=False, **kw),
+                                a_.add_patch(plt.Circle((0.2, 0.2), 0.05, fc=SOLID, ec=WALL, lw=0.8, zorder=3)))[0]
+    pc = draw(ax[0], m.field("refinementLevel"), norm=lev)
+    colorbar(fig, pc, ax[0], "level", ticks=range(4))
+    tidy(ax[0], "2D-2, adaptive mesh at t = %s: refinement level (3: D/h 80)" % m.time, xlabel=False)
+    pc = draw(ax[1], m.vorticity(m.field("U")), cmap=DIV, norm=matplotlib.colors.Normalize(-60, 60))
+    colorbar(fig, pc, ax[1], "$\\omega_z$", extend="both")
+    tidy(ax[1], "vorticity")
+    out.save(fig, "V9_flow")
 
 
 def v13(out, r):
@@ -827,7 +864,7 @@ C1 = "#eb6834"
 CAT = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
 FIGURES = {"G1": g1, "G2": g2, "G3": g3, "G4": g4, "G5": g5, "G6": g6, "G7": g7, "G8": g8, "G9": g9, "G10": g10,
            "G11": g11, "G12": g12,
-           "V1": v1, "V2": v2, "V3": v3, "V4": v4, "V5": v5, "V7": v7, "V12": v12, "V13": v13, "V15": v15}
+           "V1": v1, "V2": v2, "V3": v3, "V4": v4, "V5": v5, "V7": v7, "V8": v8, "V9": v9, "V12": v12, "V13": v13, "V15": v15}
 
 
 def figures(out, R, only=None):

@@ -4,7 +4,26 @@ Branch `feature_iddes_from_scalar_secondOrder`, pushed to origin at 690bd53 (thi
 after). Main tree `~/Codes/openFoam.ibm`, built with OpenFOAM v2412 at 2190505 (2026-11-15; the last
 commit touching src, applications or tutorials, so it is the suite key). Nothing is running.
 
-## Status 2026-12-21, afternoon (latest; the sections below are the history)
+## Status 2026-12-22 (latest; the sections below are the history)
+
+- **V8, V9, V12 complete** at suite key 39728b8 on the workstations (HoreKa 2 down), all PASS, baselines
+  accepted by the user (6585dd1 V9, 1da79ef V12, 2501eed V8). Runs `~/runs/suite/39728b8/{V8,V9,V12}`. Local
+  commits on `feature_sa_iddes`, not pushed.
+- **V8** (`validation/suite/v8.py`, new): NACA 0012, Re 1e6, SA, α 0 and 10. Judged: 6 levels against the 897 grid
+  (C_D 1 % at 0°, C_L 1 % and C_D 3 % at 10°); all other meshes REPORT; physics class. Runs stop on stationary
+  forces, not on residuals. Wall-function drag 7–36 % too high (limitation, in the report).
+- **V9** (`validation/suite/v9.py`, new): AMR against uniform meshes, limit 1 on the mesh effect; finest level
+  within one diameter of the body. **Finding 56 is open** (force jumps after wake adaptations), its own topic: start only
+  with the user.
+- **V12**: α 0 to 4 with cost settings (`doc/hpcBudgetPlan.md` §7), body-fitted reference corrected (finding 57),
+  α 1.9 judged on its means (finding 58).
+- **Report** regenerated (104 pages; chapters V8, V9 new, V12 rewritten, cost chapter). `latexreport.py` now stores
+  PDF images with 8 bits: matplotlib 3.6 sheared images of 16 colours or fewer, which had spoiled the
+  pictures of G2, G8, G10 and V18 in earlier PDFs (the PNGs were right).
+- Next: HoreKa 2 records (V17 161329, V18 153312) once it is back; finding 56; the same-host cost benchmark;
+  V10/V14 with the new pressure solver at their next run; push and merge to main only with the user.
+
+## Status 2026-12-21, afternoon
 
 - **Branch `feature_sa_iddes`** pushed to origin (1e27b43; the report commit follows). Library
   `src/cutCellIBMAMR` rebuilt at 39728b8 (`wmake libso` there; the rest of the tree unchanged since 65016a7).

@@ -18,11 +18,11 @@ Development principles (numerical correctness first, no case-specific fixes, val
 stresses one component at a time): `doc/developerNotes.md`. Validation suite design:
 `doc/validationSuite.md`.
 
-**Validation report: [`doc/validationReport.pdf`](doc/validationReport.pdf)** (status 2026-12-21).
+**Validation report: [`doc/validationReport.pdf`](doc/validationReport.pdf)** (status 2026-12-22).
 Every case has a flow description, a picture of the flow with the immersed wall, its checks against
 the reference and the findings and decisions. Gates G1–G12 and the verification cases (V1–V5, V7, V12,
 V13, V15) are strict: tight tolerances, regression against the baseline gated. The physics cases (V6,
-V6G, V10, V11, V14, V16, V17, V18) are judged on references and body-fitted runs and rerun only at
+V6G, V8, V10, V11, V14, V16, V17, V18) are judged on references and body-fitted runs and rerun only at
 milestones, with cheaper settings (`doc/hpcBudgetPlan.md`, user 2026-12-17). Every gate and case was
 rerun on HoreKa 2 (OpenFOAM v2506) after findings 43–45 and the baselines re-accepted from it
 (2026-12-13). With backward and `ddtCorr` the default is now second order in time and stable on 2:1
@@ -34,6 +34,11 @@ about half the core-hours of the nested boxes (`doc/amrTier2Plan.md`, baselines 
 Refinement at cyclic patches works since finding 55 (39728b8; G12 c) checks it). The unsteady pressure
 solves of V14 (GAMG instead of DIC) and V10 (`algebraicPair` agglomeration) are 3.9 and 2.5× cheaper per
 step (user, 2026-12-21, `doc/hpcBudgetPlan.md` §5); their baselines change at the next run.
+V8, V9 and the complete V12 pass at 39728b8, baselines accepted 2026-12-22, so every case of the plan has
+run. V8 (NACA 0012, SA): on the finest wall-resolved mesh C_D +0.11 % at 0°, C_L +0.27 % and C_D +2.4 % at
+10° against the body-fitted TMR grid; with wall functions the drag is 7–36 % too high. V9: adaptive meshes
+stay within half the effect of the last uniform refinement at 1–21 % of the core-hours; open: force jumps
+at the steps after a wake adaptation (finding 56). V12: rotation rates 0 to 4.
 Branch `feature_sa_iddes` adds the hybrid RANS–LES models: gate G11 passes; V17 (IDDES channel,
 Re_τ 2000) passes; V18 (shielding on a NACA 0012 at 10°) is closed as PASS, with `shielding ZDES2020`
 recommended for hybrid runs. The overview at the start of the report lists the newest run of every

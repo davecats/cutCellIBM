@@ -135,6 +135,8 @@ def one(ctx, name, alpha):
             common.sh("./Allrun", d, "log.Allrun")
         finally:
             ended.set()
+    if CASES[name][0] == "bf":                      # the immersed cases have 0/C (naca0012_surface.py)
+        common.sh("postProcess -func writeCellCentres -time 0", d, "log.writeCellCentres")
     app = "ibmSimpleFoam" if CASES[name][0] == "ibm" else "simpleFoam"
     log = (d / ("log." + app)).read_text()
     f = forces(d, alpha)
