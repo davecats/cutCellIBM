@@ -97,7 +97,7 @@ hour of the first run: stability, pressure iterations per step).
 
 - *Gates* G1-G11 and *verification* V1-V5, V7, V12, V13, V15: strict regression tolerances, rerun
   for every change that can touch them. They are cheap (one round ~1 000 core-h).
-- *Physics* V6, V6G, V10, V11, V14, V16, V17, V18: judged on the reference bands and immersed vs
+- *Physics* V6, V6G, V8 (added 2026-12-22, user), V10, V11, V14, V16, V17, V18: judged on the reference bands and immersed vs
   body-fitted only; the regression against the previous run is reported, not gated. Not rerun for a
   change that the gates already cover (finding 51 would have been: gates + V5 + V12, ~40 000 CPU-h
   saved); rerun at milestones (merge to main, report) or when they exercise something new.

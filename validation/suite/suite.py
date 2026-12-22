@@ -28,7 +28,7 @@ ALL = GATES + ["V%d" % i for i in range(1, 19)] + ["V6G"]
 # physics cases (user, 2026-12-17, doc/hpcBudgetPlan.md D1): judged on the references and against the
 # body-fitted runs; the regression against the previous run is reported, not gated. The gates and
 # verification cases (G1-G12, V1-V5, V7, V12, V13, V15) keep the strict regression.
-PHYSICS = ["V6", "V6G", "V10", "V11", "V14", "V16", "V17", "V18"]
+PHYSICS = ["V6", "V6G", "V8", "V10", "V11", "V14", "V16", "V17", "V18"]
 
 
 def module(cid):

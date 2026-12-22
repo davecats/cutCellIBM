@@ -1987,7 +1987,7 @@ Deviation from the body-fitted solution:
 - α = 1.5: at D/h 80 C_D (+2.7 %) is just outside its tolerance, so it is judged at D/h 160. Its r.m.s. hardly changes
   from D/h 80 (+4.4 %) to 160 while the body-fitted value still falls by 2 % from M 64 to 128: accurate to a few percent.
 
-### V8 first complete run (2026-12-22, key 39728b8; tolerances and baseline not decided yet)
+### V8 complete (2026-12-22, key 39728b8; tolerances and baseline accepted by the user)
 
 NACA 0012, Re = 10⁶, SA, far field at 500 chords, steady. Reference: simpleFoam on the TMR grid 897 × 257. Its own
 uncertainty follows from 449 × 129: C_D +0.40 % at α = 0; C_L +0.47 % and C_D −2.6 % at α = 10 (extrapolated with order 2
@@ -2000,6 +2000,9 @@ the 897 grid itself is +0.13 %, +0.16 % and −0.86 % off). Deviation from the 8
 | wall function, h = 10⁻³ | +7.2 % | −0.37 % | +12.2 % | +13.5 / +10.7 % |
 | wall function, h = 2·10⁻³ | +10.7 % | −3.4 % | +36 % | +66 / +3.6 % |
 | body-fitted wall function, h = 2·10⁻³ | −7.3 % | stalls | stalls | |
+
+- **Tolerances** (user, 2026-12-22): the mesh with 6 levels within 1 % for C_D at α = 0 and C_L at α = 10, 3 % for C_D at
+  α = 10 (the reference is not known better, see above). All other meshes REPORT. Physics class: the regression is reported.
 
 - **Stopping.** A run ends when C_D and C_L stay within 10⁻⁵ over 500 iterations. Residual limits are unreliable here: the
   finest immersed run had its C_D after 4000 iterations and continued beyond 11,000 at α = 0, and stopped too early at

@@ -9,6 +9,7 @@ Immersed: Cartesian mesh, far field at 500 chords,
   wall-resolved: 5 and 6 levels, 6.25e-5 and 3.1e-5 at the wall (y+ ~ 1.5 and 0.8).
 Body-fitted with Spalding's wall function at the same first cell (2e-3, the 897 grid without its lines next
 to the wall): the error of the wall function without immersed walls. At alpha = 10 it stalls, so REPORT.
+Judged (user, 2026-12-22): the finest wall-resolved mesh (TOL); all others REPORT. Physics case (regression reported).
 
 Steady: SIMPLEC with U 0.9, nuTilda 0.7 (2026-12-22). U 0.7 needs three times the
 iterations for the same C_l and C_d (1e-5, wall-function mesh); with nuTilda 0.9 C_d of the wall-resolved
@@ -35,6 +36,9 @@ GEN = common.TUTORIALS / "turbulence" / "naca0012" / "makeCase.py"
 GRID = common.RUNS / "tmr_grids" / "naca0012" / "n0012_897-257.p2dfmt"
 RFAR, DZ = 500.0, 0.01
 ALPHAS = (0, 10)
+# finest wall-resolved mesh against the 897 grid (user, 2026-12-22); C_D at alpha 10: the 449 grid is 2.6 % off
+JUDGED = "wr_L6"
+TOL = {("C_D", 0): 0.01, ("C_L", 10): 0.01, ("C_D", 10): 0.03}
 RELAX = (0.9, 0.7)                      # U, nuTilda
 DRIFT = 500                             # iterations over which the final drift is taken
 STATIONARY = 1e-5                       # range of C_D (relative) and C_L (absolute) over them at which a run stops
@@ -162,7 +166,9 @@ def run(ctx, res):
             if r is None or r is b:
                 continue
             for q in ("C_L", "C_D") if a else ("C_D",):
-                # tolerances to be set with the user after the first runs
+                if n == JUDGED:
+                    res.rel("alpha %g, %s: %s" % (a, n, q), r[q], b[q], TOL[q, a])
+                    continue
                 res.report("alpha %g, %s: %s" % (a, n, q), r[q], b[q], "deviation %+.2f %% (C_Dp %+.2f %%, C_Dv %+.2f %%)" % (
                     100*(r[q]/b[q] - 1), 100*(r["C_Dp"]/b["C_Dp"] - 1), 100*(r["C_Dv"]/b["C_Dv"] - 1)))
     res.report("core-hours of the immersed runs", sum(r["seconds"]*r["np"] for r in rows if not r["name"].startswith("bf"))/3600,
