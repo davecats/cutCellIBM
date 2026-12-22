@@ -9,7 +9,9 @@ b) the adaptive wake of the Re 100 cylinder (tutorials/amr/cylinderRe100, vortic
 c) free stream around a translating body (G4) through refinement and coarsening; and with boxes
    refined across the cyclic patches (finding 55: the first refinement at a cyclic patch crashed);
 d) the oscillating cylinder against the uniform mesh at the finest level;
-e) serial against 4 ranks with load balancing (b, first 30 steps, solvers to round-off);
+e) serial against 4 ranks with load balancing (b, first 30 steps, solvers to round-off); and d) on 4
+   ranks through refinement and coarsening, without load balancing, which would hide it (finding 56:
+   coarsening left old neighbour values of U on the processor patches, force jumps up to 2 % in V9);
 f) d) restarted at t 5 against the continuous run;
 g) a) with IDDES: the wall distance and the filter width after the refinement against those the
    static run computes afresh;
@@ -196,6 +198,23 @@ def decomposition(ctx):
                       for d in (s, p)]}
 
 
+def coarsening(ctx):
+    def case(name, np_):
+        d = common.copy_case(TUT / "oscillatingCylinder", ctx.root / "e" / name)
+        common.set_keys(d / "system" / "blockMeshDict", nx=21, ny=21)
+        amr(d, 2, 10)
+        controls(d, endTime=2.0, writeInterval=2.0)
+        write_dict(d / "system" / "decomposeParDict", "dictionary", "decomposeParDict",
+                   "numberOfSubdomains 4;\nmethod simple;\ncoeffs { n (2 2 1); }\n")
+        return solve(d, "ibmPimpleFoam", np_)
+    s, p = common.pmap(lambda j: case(*j), [("coarsen_serial", 1), ("coarsen_np4", 4)], 2)
+    (ts, Fs), (tp, Fp) = (meshes.force_history(d, 10/21) for d in (s, p))
+    assert np.allclose(ts, tp), "different steps"
+    return {"F": rel(Fp[:, :2], Fs[:, :2]), "coarsenings": changes(p / "log.ibmPimpleFoam")[2],
+            "continuity": max(float(x) for x in re.findall(r"sum local = ([\d.e+-]+)",
+                                                           (p / "log.ibmPimpleFoam").read_text()))}
+
+
 # ------------------------------------------------------------------- c), d), f): moving bodies
 CYCLIC = ("sx { type box; min (-1 4 -1); max (11 6 1); level 1; } "
           "sy { type box; min (4 -1 -1); max (6 11 1); level 2; }")   # across both cyclic pairs
@@ -295,7 +314,7 @@ def run(ctx, res):
              "b": lambda: wake(ctx), "c": lambda: free_stream(ctx),
              "c_cyclic": lambda: free_stream(ctx, "c_cyclic", CYCLIC), "d": lambda: oscillating(ctx),
              "h": lambda: free_body(ctx),
-             "e": lambda: decomposition(ctx)}
+             "e": lambda: decomposition(ctx), "e_coarsen": lambda: coarsening(ctx)}
     out = dict(zip(parts, common.pmap(lambda k: parts[k](), list(parts), max(1, ctx.jobs//2))))
 
     for k, what in (("a_steady", "steady cylinderRe1, 200 iterations"),
@@ -347,6 +366,12 @@ def run(ctx, res):
            "%d redistributions; cells %d / %d" % (e["redistributions"], *e["cells"]))
     res.ge("e) the load balancing redistributed the mesh", e["redistributions"], 1)
     res.le("e) cells 4 ranks - serial", abs(e["cells"][0] - e["cells"][1]), 0)
+
+    e = out["e_coarsen"]
+    res.data["e_coarsen"] = e
+    res.le("e) moving body, 4 ranks through refinement and coarsening against serial (finding 56): max |dF|/|F|",
+           e["F"], TOL_PAR, "%d coarsenings, largest continuity error %.2g" % (e["coarsenings"], e["continuity"]))
+    res.ge("e) the mesh was coarsened on 4 ranks", e["coarsenings"], 1)
 
     res.data["metrics"] = {"b_%s_%s" % (k, q): v for k in ("adaptive", "fixed") for q, v in b[k].items()}
     res.data["metrics"]["d_rms"] = d_rms

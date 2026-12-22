@@ -361,7 +361,15 @@ Foam::cutCellGeometry::cutCellGeometry(const fvMesh& mesh)
         );
         if (thetaOldIO.typeHeaderOk<surfaceScalarField>(true))
         {
-            thetaOldOldPtr_.reset(new surfaceScalarField(thetaOldIO, mesh));
+            // Registered: the first step may change the mesh
+            thetaOldOldPtr_.reset
+            (
+                new surfaceScalarField
+                (
+                    IOobject("ibmThetaOldOld", mesh.time().timeName(), mesh),
+                    surfaceScalarField(thetaOldIO, mesh)
+                )
+            );
         }
     }
 

@@ -175,7 +175,12 @@ class ibmRefineFvMesh
         ) const;
 
         //- Apply a topology change, map the fields, mark the changed faces
-        autoPtr<mapPolyMesh> changeTopology(polyTopoChange& meshMod);
+        //  and give the fluxes the sign of the faces only reversed
+        autoPtr<mapPolyMesh> changeTopology
+        (
+            polyTopoChange& meshMod,
+            const List<Pair<word>>& fluxes
+        );
 
         //- The fields prolongated linearly at refinement (prolongate)
         static wordList prolongNames(const dictionary& dict);
@@ -205,10 +210,10 @@ class ibmRefineFvMesh
         );
 
         //- Split the cells, map the fields (prolongate: linearly)
-        void refine(const labelList& cells, const wordList& prolongate);
+        void refine(const labelList& cells, const dictionary& dict);
 
         //- Merge the cells around the split points/edges, map the fields
-        void unrefine(const labelList& splitElems);
+        void unrefine(const labelList& splitElems, const dictionary& dict);
 
         //- The fluxes and their velocities (correctFluxes, default phi U)
         static List<Pair<word>> fluxNames(const dictionary& dict);
@@ -234,8 +239,15 @@ class ibmRefineFvMesh
         labelList nCellsProc() const;
 
         //- Evaluate the coupled patches of the volume fields of one type
-        //  (fvMeshDistribute leaves the new processor patches zero)
         template<class Type>
+        void correctCoupledPatches();
+
+        //- Evaluate the coupled patches of all volume fields, old time
+        //  levels included: the mapping of a topology change leaves the
+        //  values of the old neighbour cells there, fvMeshDistribute zero.
+        //  The old levels are not evaluated again by the solver, and ddtCorr
+        //  takes the face flux of the old velocities from them: different
+        //  values on the two sides are a mass source of order 1/deltaT
         void correctCoupledPatches();
 
         //- Redistribute the mesh and the fields if the imbalance exceeds

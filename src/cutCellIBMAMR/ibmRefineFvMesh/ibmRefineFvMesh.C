@@ -299,7 +299,8 @@ bool Foam::ibmRefineFvMesh::targetLevels
 
 Foam::autoPtr<Foam::mapPolyMesh> Foam::ibmRefineFvMesh::changeTopology
 (
-    polyTopoChange& meshMod
+    polyTopoChange& meshMod,
+    const List<Pair<word>>& fluxes
 )
 {
     const vectorField SfOld(faceAreas());
@@ -310,14 +311,32 @@ Foam::autoPtr<Foam::mapPolyMesh> Foam::ibmRefineFvMesh::changeTopology
     autoPtr<mapPolyMesh> map = meshMod.changeMesh(*this, false);
     updateMesh(map());
 
-    // Faces that are new or whose area vector has changed (split, merged,
-    // flipped), since the start of the adaptation
+    // Faces that are new or whose area vector has changed (split, merged),
+    // since the start of the adaptation. A face that has only been reversed
+    // (its owner and neighbour swapped) keeps its flux with the other sign:
+    // rebuilt from the velocity as a changed face it would lose its
+    // divergence-free value, and only in the decompositions where it is not
+    // on a processor patch, whose faces are never reversed. The refinement
+    // engine and removeFaces reverse faces without a flux flip, for which
+    // the mapping does not change the sign
     const labelList& faceMap = map().faceMap();
     const vectorField& Sf = faceAreas();
     bitSet changed(nFaces());
+    bitSet reversed(nInternalFaces());
     forAll(faceMap, facei)
     {
         const label oldFacei = faceMap[facei];
+        if
+        (
+            facei < nInternalFaces()
+         && oldFacei >= 0
+         && mag(Sf[facei] + SfOld[oldFacei]) <= 1e-9*mag(Sf[facei])
+        )
+        {
+            reversed.set(facei);
+            if (changedFaces_.test(oldFacei)) changed.set(facei);
+            continue;
+        }
         if
         (
             oldFacei < 0
@@ -329,6 +348,25 @@ Foam::autoPtr<Foam::mapPolyMesh> Foam::ibmRefineFvMesh::changeTopology
         }
     }
     changedFaces_.transfer(changed);
+
+    const labelHashSet& flipped = map().flipFaceFlux();
+    for (const Pair<word>& names : fluxes)
+    {
+        surfaceScalarField* phi =
+            getObjectPtr<surfaceScalarField>(names.first());
+        while (phi)
+        {
+            const bool mapped = phi->is_oriented();
+            for (label facei = 0; facei < nInternalFaces(); ++facei)
+            {
+                if (reversed.test(facei) != (mapped && flipped.found(facei)))
+                {
+                    (*phi)[facei] *= -1;
+                }
+            }
+            phi = phi->nOldTimes() ? &phi->oldTime() : nullptr;
+        }
+    }
 
     if (debug)
     {
@@ -425,13 +463,14 @@ void Foam::ibmRefineFvMesh::prolong
 void Foam::ibmRefineFvMesh::refine
 (
     const labelList& cells,
-    const wordList& prolongate
+    const dictionary& dict
 )
 {
     // Linear prolongation from the cells to refine that are fluid and whose
     // face neighbours are fluid (the gradient of a wall cell mixes in the
     // solid values); the cut-cell fraction is that of the old mesh (mapped
     // by value at earlier passes: a child of a cut cell stays marked cut)
+    const wordList prolongate(prolongNames(dict));
     bitSet linear(nCells());
     const scalarField& alpha = ibm().alpha();
     if (prolongate.size() && alpha.size() == nCells())
@@ -487,29 +526,30 @@ void Foam::ibmRefineFvMesh::refine
 
     polyTopoChange meshMod(*this);
     meshCutter_->setRefinement(cells, meshMod);
-    autoPtr<mapPolyMesh> map = changeTopology(meshMod);
+    autoPtr<mapPolyMesh> map = changeTopology(meshMod, fluxNames(dict));
 
     if (any)
     {
         prolong<scalar>(gradScalar, map().cellMap(), linear, Cold);
         prolong<vector>(gradVector, map().cellMap(), linear, Cold);
-        if (Pstream::parRun())
-        {
-            correctCoupledPatches<scalar>();
-            correctCoupledPatches<vector>();
-        }
     }
+    correctCoupledPatches();
 
     Info<< "    refined from " << returnReduce(map().nOldCells(), sumOp<label>())
         << " to " << globalData().nTotalCells() << " cells" << endl;
 }
 
 
-void Foam::ibmRefineFvMesh::unrefine(const labelList& splitElems)
+void Foam::ibmRefineFvMesh::unrefine
+(
+    const labelList& splitElems,
+    const dictionary& dict
+)
 {
     polyTopoChange meshMod(*this);
     meshCutter_->setUnrefinement(splitElems, meshMod);
-    autoPtr<mapPolyMesh> map = changeTopology(meshMod);
+    autoPtr<mapPolyMesh> map = changeTopology(meshMod, fluxNames(dict));
+    correctCoupledPatches();
 
     Info<< "    unrefined from "
         << returnReduce(map().nOldCells(), sumOp<label>())
@@ -658,6 +698,16 @@ void Foam::ibmRefineFvMesh::correctCoupledPatches()
             }
         }
     }
+}
+
+
+void Foam::ibmRefineFvMesh::correctCoupledPatches()
+{
+    correctCoupledPatches<scalar>();
+    correctCoupledPatches<vector>();
+    correctCoupledPatches<sphericalTensor>();
+    correctCoupledPatches<symmTensor>();
+    correctCoupledPatches<tensor>();
 }
 
 
@@ -922,11 +972,7 @@ bool Foam::ibmRefineFvMesh::balance(const dictionary& dict)
     (void)geometricD();
     meshCutter_->distribute(map());
 
-    correctCoupledPatches<scalar>();
-    correctCoupledPatches<vector>();
-    correctCoupledPatches<sphericalTensor>();
-    correctCoupledPatches<symmTensor>();
-    correctCoupledPatches<tensor>();
+    correctCoupledPatches();
 
     if (debug)
     {
@@ -1208,7 +1254,7 @@ bool Foam::ibmRefineFvMesh::update()
             break;
         }
 
-        refine(cellsToRefine, prolongNames(dict));
+        refine(cellsToRefine, dict);
         changed = true;
     }
 
@@ -1235,7 +1281,7 @@ bool Foam::ibmRefineFvMesh::update()
         );
         if (returnReduce(splitElems.size(), sumOp<label>()))
         {
-            unrefine(splitElems);
+            unrefine(splitElems, dict);
             changed = true;
         }
     }
@@ -1259,6 +1305,7 @@ bool Foam::ibmRefineFvMesh::update()
         // wall distance that depends on the geometry
         ibm().updateMesh();
         correctFluxes(dict);
+        ibm().resetOldFractions(changedFaces_);
         updateWallDistance();
         checkCutCells(maxLevel);
     }

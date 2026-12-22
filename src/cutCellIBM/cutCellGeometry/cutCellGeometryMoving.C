@@ -191,6 +191,33 @@ void Foam::cutCellGeometry::updateMesh()
 }
 
 
+void Foam::cutCellGeometry::resetOldFractions(const bitSet& faces)
+{
+    for (auto* ptr : {&thetaOldPtr_, &thetaOldOldPtr_})
+    {
+        if (!*ptr) continue;
+
+        surfaceScalarField& thetaOld = (*ptr)();
+        for (label facei = 0; facei < mesh_.nInternalFaces(); ++facei)
+        {
+            if (faces.test(facei)) thetaOld[facei] = theta_[facei];
+        }
+        forAll(thetaOld.boundaryField(), patchi)
+        {
+            fvsPatchScalarField& pt = thetaOld.boundaryFieldRef()[patchi];
+            const label start = mesh_.boundaryMesh()[patchi].start();
+            forAll(pt, i)
+            {
+                if (faces.test(start + i))
+                {
+                    pt[i] = theta_.boundaryField()[patchi][i];
+                }
+            }
+        }
+    }
+}
+
+
 void Foam::cutCellGeometry::calcWallVelocity()
 {
     const vectorField& Sw = Sw_.primitiveField();

@@ -1062,6 +1062,12 @@ public:
             //  with the bodies where they are (level-set bodies only)
             void updateMesh();
 
+            //- Moving bodies: the old face fractions (ddtCorr) of the faces
+            //  changed by an adaptation, whose old fluxes have been rebuilt
+            //  on the current geometry, are the current ones. The mapped
+            //  value of a new face is that of an arbitrary other face
+            void resetOldFractions(const bitSet& faces);
+
             //- Body velocity at the cell centres
             const volVectorField& Ub() const;
 
