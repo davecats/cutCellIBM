@@ -80,7 +80,7 @@ fill these gaps.
 | V6 | **new:** MIG, sphere in a pipe (below) | 3-D K1 K3 K4 K7 K8 K10 | MIG-G1, MIG-G2, C1 C2 | Rivero-Rodriguez & Scheid 2018 | 2 |
 | V7 | SA channel: cut fraction f sweep, tilt tan α, wall-resolved and wall-function, linked and unlinked | K12 K13 | V1 V2 V5 | body-fitted SA channel | 1 (wall-resolved), 2 (sweeps) |
 | V8 | NACA 0012, α = 0, 10, wall-resolved and wall-function | integral | everything | body-fitted TMR grid | 2 |
-| V9 | AMR (after the merge): V5 and V3 with refinement against the uniform fine mesh | K15 | V3 V5 | the same solver on the uniform mesh | 2 |
+| V9 | AMR: V5 (2D-1, 2D-2) and V3 (moving cylinders) with refinement against the uniform fine mesh | K15 | V3 V5 | the same solver on the uniform mesh | 2 |
 | V10 | **new:** SPH, rigid sphere in uniform flow, Re 20–300 (§10) | 3-D K1 K3 K7 K8, separation | G1–G3, V2 | Johnson & Patel 1999; Magnaudet et al. 1995 | 2 |
 | V11 | **new:** BUB, stress-free sphere in uniform flow, Re 50–300 (§10) | K4 in 3-D | V10 | Blanco & Magnaudet 1995; Moore; exact surface identity | 2 |
 | V12 | **new:** ROT, cylinder rotating in a uniform stream, Re 200, α 0–4 (§10) | K3 with wall velocity, K8 torque, K7 | V2 V5, C1 (C2 for α ≥ 2 steady) | Mittal & Kumar 2003 | 1 (α = 0, 1, 2), 2 |
@@ -1909,3 +1909,27 @@ V14 n48 3D-3Z: DIC 370 iterations per solve, GAMG 6, GAMG algebraicPair 3 (20.3 
 equal within 3e-8. User: V14 3D-3Z p uses GAMG algebraicPair (ae4d6b8), V10 unsteady p algebraicPair at
 all resolutions (d2c108a; the steady solve unchanged). Physics class: the baselines change at the next
 run. G12 c) also refines across the cyclic patches (finding 55, user, 1111a44).
+
+### V9 AMR against the uniform fine mesh (2026-12-22, key 39728b8)
+
+Judged against the mesh effect: |AMR − uniform fine| / |uniform fine − uniform coarse| ≤ 1 for every
+quantity. All PASS with the finest level within one diameter of the body (channel level 1, wake level 2
+following the vorticity in 2D-2):
+
+| case | cells AMR / uniform | core-h AMR / uniform | ratio to the mesh effect |
+|---|---|---|---|
+| DFG 2D-1, D/h 80 | 67k / 577k | 0.06 / 6.4 | C_D 0.18, C_L 0.48, Δp 0.02, L_a 0.32 |
+| DFG 2D-2, D/h 80 | 102k / 577k | 3.3 / 25.1 | St 0.29, C_D ≤ 0.01, C_L 0.11 |
+| oscillating cylinder, 168 cells | 9.3k / 28k | 0.012 / 0.059 | r.m.s. of F_x 0.31 |
+| translating cylinder, 168 cells | 9.3k / 28k | 0.039 / 0.18 | r.m.s. of F_x 0.10 |
+
+- **Refinement rule.** With the finest level on the cut cells and two layers only, the 2D-2 lift amplitude
+  was 2.6 % low (mesh effect 1.5 %) and the translating cylinder failed (1.27). Finest level within D/2:
+  −1.0 %, within D: −0.15 %. A static level-2 box over the wake does not change the amplitude: the
+  error comes from the shear layers next to the body.
+- **Force jumps.** The force jumps at the step after an adaptation (interpolated fields): in 2D-2 by up to
+  1.8 % of the lift amplitude (r.m.s. of the deviation from the periodic signal 0.4 %, uniform 0.002 %). The
+  peaks and St of all meshes are taken from a harmonic fit (equal to the extremes of the history
+  within 2e-5 on the uniform meshes); the jump is a REPORT. Extremes of a single step are not reliable on
+  an adapting mesh.
+- 2D-1 needs far fewer cells and iterations than the uniform mesh, and runs serially.

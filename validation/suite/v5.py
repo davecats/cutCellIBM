@@ -111,8 +111,14 @@ def steady(ctx, k):
         common.sh("ibmSimpleFoam", d, "log.ibmSimpleFoam")
     else:   # 505k cells, ~15000 iterations: parallel, decomposed before the geometry is written
         decomposed(d, "ibmSimpleFoam", "-latestTime")
+    return {"k": k, **steady_quantities(d, hmin, 4*hmin), "cells": ncells}
+
+
+def steady_quantities(d, hmin, depth):
+    """2D-1: C_D, C_L, dp, L_a of the last time of d; hmin the cell size at the cylinder and on the
+    axis behind it, depth the thickness of the 2-D slab (V9 uses it on its own meshes)"""
     log = (d / "log.ibmSimpleFoam").read_text()
-    F = common.ibm_force(log, "cylinder")["total"]/(4*hmin)   # per unit depth: thickness h0 = 4 hmin
+    F = common.ibm_force(log, "cylinder")["total"]/depth
     U = 0.2
     t = latest_time(str(d))
     xc, a = meshes.fluid_cells(str(d), t)
@@ -123,7 +129,7 @@ def steady(ctx, k):
     us = np.array([Uf[m][np.isclose(np.round(xc[m, 0], 9), x), 0].mean() for x in xs])
     i = np.where((us[:-1] < 0) & (us[1:] >= 0))[0]
     xr = xs[i[0]] - us[i[0]]*(xs[i[0] + 1] - xs[i[0]])/(us[i[0] + 1] - us[i[0]]) if len(i) else np.nan
-    return {"k": k, "Dh": D/hmin, "cells": ncells, "C_D": float(2*F[0]/(U*U*D)), "C_L": float(2*F[1]/(U*U*D)),
+    return {"Dh": D/hmin, "C_D": float(2*F[0]/(U*U*D)), "C_L": float(2*F[1]/(U*U*D)),
             "dp": dp_at(d, t, hmin), "L_a": float(xr - 0.25), "converged": "SIMPLE solution converged" in log}
 
 
