@@ -1986,3 +1986,27 @@ Deviation from the body-fitted solution:
   0.007).
 - α = 1.5: at D/h 80 C_D (+2.7 %) is just outside its tolerance, so it is judged at D/h 160. Its r.m.s. hardly changes
   from D/h 80 (+4.4 %) to 160 while the body-fitted value still falls by 2 % from M 64 to 128: accurate to a few percent.
+
+### V8 first complete run (2026-12-22, key 39728b8; tolerances and baseline not decided yet)
+
+NACA 0012, Re = 10⁶, SA, far field at 500 chords, steady. Reference: simpleFoam on the TMR grid 897 × 257. Its own
+uncertainty follows from 449 × 129: C_D +0.40 % at α = 0; C_L +0.47 % and C_D −2.6 % at α = 10 (extrapolated with order 2
+the 897 grid itself is +0.13 %, +0.16 % and −0.86 % off). Deviation from the 897 grid:
+
+| mesh | α = 0: C_D | α = 10: C_L | C_D | C_D pressure / viscous |
+|---|---|---|---|---|
+| wall-resolved, 6 levels (3.1·10⁻⁵) | +0.11 % | +0.27 % | +2.4 % | +5.0 / −0.6 % |
+| wall-resolved, 5 levels (6.25·10⁻⁵) | +0.65 % | +0.11 % | +4.0 % | +7.3 / +0.3 % |
+| wall function, h = 10⁻³ | +7.2 % | −0.37 % | +12.2 % | +13.5 / +10.7 % |
+| wall function, h = 2·10⁻³ | +10.7 % | −3.4 % | +36 % | +66 / +3.6 % |
+| body-fitted wall function, h = 2·10⁻³ | −7.3 % | stalls | stalls | |
+
+- **Stopping.** A run ends when C_D and C_L stay within 10⁻⁵ over 500 iterations. Residual limits are unreliable here: the
+  finest immersed run had its C_D after 4000 iterations and continued beyond 11,000 at α = 0, and stopped too early at
+  α = 10. Drift left in the forces, extrapolated from the histories: 0.05 % for the 897 grid at α = 0 (71,246
+  iterations), 0.01 % or less elsewhere.
+- **Relaxation.** SIMPLEC, U 0.9, nuTilda 0.7: a third of the iterations of U 0.7 with the same forces; nuTilda 0.9
+  makes C_D of the wall-resolved runs flicker by 0.2 %.
+- **Cost.** Immersed 87 core-h, body-fitted 44. The run with 5 levels at α = 10 took 36 of them because its C_D
+  range stayed at 1.4·10⁻⁵, just above the limit; its cap is now 12,000 iterations (settled after 6000). The stalled run is
+  capped at 5000 and left out of the regression metrics.
