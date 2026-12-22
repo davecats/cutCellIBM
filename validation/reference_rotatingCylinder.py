@@ -36,11 +36,12 @@ def figure11():
 
 def bodyFitted(M=128):
     """the V12 problem body-fitted (suite/bodyfitted.py rot, decision D3): {alpha: row} with C_L,
-    C_D, C_Lrms, C_Drms, St of the O-grid with M cells per quarter circle (64: 61k cells, 128: 243k;
-    mean C_L at alpha = 1: -2.4984, -2.4994)"""
+    C_D, C_M and, where the wake sheds (alpha < 2), C_Lrms, C_Drms, St of the O-grid with M cells per
+    quarter circle (64: 61k cells, 128: 243k; mean C_L at alpha = 1: -2.4873, -2.4883). alpha >= 2:
+    the steady solutions."""
     with open(os.path.join(os.path.dirname(DATA), "rotatingCylinder_bodyFitted", "rot.json")) as f:
         rows = json.load(f)["rows"]
-    return {r["alpha"]: r for r in rows if r["M"] == M}
+    return {r["alpha"]: r for r in rows if r["M"] == M and r.get("steady", False) == (r["alpha"] >= 2)}
 
 
 def check():

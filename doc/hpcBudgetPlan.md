@@ -233,3 +233,18 @@ The other physics cases (V6, V6G, V11, V16, V17, V18) are not rerun now (user, 2
 physics case reruns only at a milestone or for new functionality, the solver code is unchanged since
 f2fca63 (finding 51) and their accepted results hold. Each gets the budget settings (D2, D3, D4) when
 it is next needed, after a short probe on its coarse mesh in that run; their baselines stay until then.
+
+## 7. V12 (2026-12-22, strict class)
+
+Time step, pressure correctors, pressure solver and tolerances of the shedding runs probed at α = 1
+(`~/runs/v12budget`), 16 ranks at D/h 80:
+
+| D/h 80, α = 1 | C_L | C_D | C_Lrms | St | C_M |
+|---|---|---|---|---|---|
+| before (Courant 0.5) | -2.46774 | 1.09430 | 0.49892 | 0.19302 | 0.23215 |
+| Courant 4, 1 corrector per outer, GAMG algebraicPair, p 1e-7, U 1e-8 | -2.46813 | 1.09437 | 0.49921 | 0.19295 | 0.23217 |
+
+The largest change is 0.06 % (C_Lrms), against a mesh effect D/h 80 -> 160 of 0.7 % in C_L. At D/h 40 the run is about
+16 times faster. The 3 outer correctors stay (finding 6). α >= 2 is steady: ibmSimpleFoam with `invariant` (SIMPLEC, U
+0.9), minutes instead of 150 time units. Cost of the whole case: tier 1 9 core-h, tier 2 217 core-h more, of
+which D/h 160 at α = 1.9 99, at 1.5 58 and at 1 26.

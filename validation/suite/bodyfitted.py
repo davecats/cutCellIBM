@@ -4,13 +4,17 @@
   rot  V12 problem (Re 200, alpha = a omega/U, square domain of half width 102.4, inflow U = 1,
        outflow p = 0, slip sides), cylinder D = 1 at the origin, rotatingWallVelocity. M cells per
        quarter circle; polar ring 0.5 .. R1 = 4 (first cell a quarter of the wall spacing), outer
-       blocks to the square. Statistics over the whole C_L cycles in the last 50 of 150 time units.
+       blocks to the square. Statistics over the whole C_L cycles in the last 50 of 150 time units
+       (300 at alpha = 1.9). Fixed time step 0.02 at M = 64 (Courant ~3; 0.04 and 0.01 move C_L by
+       0.03 %, St by 0.1 %; twice the step per cell diverges from the impulsive start); alpha > 1.91
+       (option steady) with simpleFoam: the wake does not shed. The rows alpha = 0, 1, 2 of rot.json
+       are earlier runs with maxCo 0.5 (variable step: averaged over time, not over samples).
   dfg  DFG 2D-2 (Re 100, U_m = 1.5 parabolic): channel [0, 2.2] x [0, 0.41], cylinder D = 0.1 at
        (0.2, 0.2); polar ring to the square [0.1, 0.3]^2, eight blocks around it. Same time step,
        schemes and solver settings as V5 2D-2 at D/h = 40; nOuterCorrectors as given (D2: is one
        PISO pass first order in time without the immersed wall too?).
 
-usage: bodyfitted.py rot <dir> <alpha> <M> <ranks>
+usage: bodyfitted.py rot <dir> <alpha> <M> <ranks> [steady]
        bodyfitted.py dfg <dir> <M> <nOuterCorrectors> <dt factor> <ranks>
        bodyfitted.py eval <dir> ...
 """
@@ -26,6 +30,17 @@ import meshes
 from common import write_dict
 
 DZ = 0.1
+GAMG = ("{ preconditioner GAMG; smoother DICGaussSeidel; agglomerator algebraicPair; nCellsInCoarsestLevel 10; "
+        "tolerance 0; relTol 0.01; }")
+TRANSIENT = """solvers { p { solver PCG; preconditioner %s tolerance 1e-7; relTol 0.01; } pFinal { $p; relTol 0; }
+          U { solver PBiCGStab; preconditioner DILU; tolerance 1e-8; relTol 0; } UFinal { $U; } }
+PIMPLE { momentumPredictor yes; nOuterCorrectors 3; nCorrectors 2; nNonOrthogonalCorrectors 1; consistent yes; ddtCorr yes; }
+""" % GAMG
+STEADY = """solvers { p { solver PCG; preconditioner %s tolerance 1e-12; relTol 0.01; }
+          U { solver PBiCGStab; preconditioner DILU; tolerance 1e-12; relTol 0.1; } }
+SIMPLE { nNonOrthogonalCorrectors 1; consistent yes; residualControl { p 1e-9; U 1e-10; } }
+relaxationFactors { equations { U 0.7; } fields { p 1.0; } }
+""" % GAMG
 SCHEMES = """ddtSchemes { default backward; } gradSchemes { default Gauss linear; }
 divSchemes { default none; div(phi,U) Gauss linear; div((nuEff*dev2(T(grad(U))))) Gauss linear; }
 laplacianSchemes { default Gauss linear corrected; } interpolationSchemes { default linear; }
@@ -109,8 +124,10 @@ def common_files(d, nu, ranks, cofr):
             "CofR (%r %r 0); writeControl timeStep; writeInterval 1; } }" % cofr)
 
 
-def rot(d, alpha, M, ranks, L=102.4, R0=0.5, R1=4.0, end=150.0):
+def rot(d, alpha, M, ranks, steady=False, L=102.4, R0=0.5, R1=4.0, end=None):
     d = Path(d)
+    end = end or (40000 if steady else 300.0 if alpha == 1.9 else 150.0)
+    dt = 1 if steady else 0.02*64/M
     b = Blocks()
     ang = [45, 135, 225, 315]
     I = [b.vertex(pol((0, 0), R0, a)) for a in ang]
@@ -133,14 +150,17 @@ def rot(d, alpha, M, ranks, L=102.4, R0=0.5, R1=4.0, end=150.0):
     b.write(d, {"cylinder": "wall"})
     nu = 1/200.0
     fo = common_files(d, nu, ranks, (0.0, 0.0))
-    fv_solution(d, 3)
-    write_dict(d / "system" / "controlDict", "dictionary", "controlDict", """application pimpleFoam;
+    if steady:
+        write_dict(d / "system" / "fvSchemes", "dictionary", "fvSchemes",
+                   SCHEMES.replace("default backward;", "default steadyState;"))
+    write_dict(d / "system" / "fvSolution", "dictionary", "fvSolution", STEADY if steady else TRANSIENT)
+    write_dict(d / "system" / "controlDict", "dictionary", "controlDict", """application %s;
 startFrom latestTime; startTime 0; stopAt endTime; endTime %r; deltaT %r;
-adjustTimeStep yes; maxCo 0.5; maxDeltaT 0.01;
-writeControl adjustableRunTime; writeInterval %r; purgeWrite 0; writeFormat ascii; writePrecision 12;
+writeControl %s; writeInterval %r; purgeWrite 0; writeFormat ascii; writePrecision 12;
 timeFormat general; timePrecision 10; runTimeModifiable false;
 %s
-""" % (end, 0.1*hw/(1.5 + alpha), end/3, fo))
+""" % ("simpleFoam" if steady else "pimpleFoam", end, dt, "timeStep" if steady else "runTime",
+       end if steady else 50.0, fo))
     meshes.write_fields(d, {
         "U": ("volVectorField", "[0 1 -1 0 0 0 0]", "uniform (1 0 0)",
               {"inlet": "type fixedValue; value uniform (1 0 0);", "outlet": "type zeroGradient;",
@@ -150,7 +170,7 @@ timeFormat general; timePrecision 10; runTimeModifiable false;
         "p": ("volScalarField", "[0 2 -2 0 0 0 0]", "uniform 0",
               {"inlet": "type zeroGradient;", "outlet": "type fixedValue; value uniform 0;", "sides": "type slip;",
                "cylinder": "type zeroGradient;"})})
-    meta = {"kind": "rot", "alpha": alpha, "M": M, "ranks": ranks, "n_ring": n1, "n_outer": n2}
+    meta = {"kind": "rot", "alpha": alpha, "M": M, "ranks": ranks, "steady": steady, "n_ring": n1, "n_outer": n2}
     (d / "case.json").write_text(json.dumps(meta))
     return meta
 
@@ -215,12 +235,13 @@ timeFormat general; timePrecision 10; runTimeModifiable false;
 
 def run(d):
     d = Path(d)
-    ranks = json.loads((d / "case.json").read_text())["ranks"]
+    meta = json.loads((d / "case.json").read_text())
+    app = "simpleFoam" if meta.get("steady") else "pimpleFoam"
     common.sh("blockMesh", d, "log.blockMesh")
     common.sh("checkMesh", d, "log.checkMesh")
     common.stiff_zone(d)
     common.sh("decomposePar -force", d, "log.decomposePar")
-    common.sh("pimpleFoam", d, "log.pimpleFoam", np_=ranks)
+    common.sh(app, d, "log." + app, np_=meta["ranks"])
 
 
 def history(d):
@@ -254,7 +275,9 @@ def evaluate(d):
     out = dict(meta, t_end=float(t[-1]), cells=None)
     m = __import__("re").search(r"cells:\s+(\d+)", (d / "log.checkMesh").read_text()) if (d / "log.checkMesh").exists() else None
     out["cells"] = int(m.group(1)) if m else None
-    if meta["kind"] == "rot":
+    if meta.get("steady"):
+        out.update(C_L=float(cl[-1]), C_D=float(cd[-1]), C_M=float(cm[-1]))
+    elif meta["kind"] == "rot":
         st = meshes.periodic_statistics(t, cl, cd, 50.0, cm)
         out.update(St=st.pop("f"), **st)
     else:
@@ -267,7 +290,7 @@ def evaluate(d):
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a[0] == "rot":
-        print(rot(a[1], float(a[2]), int(a[3]), int(a[4])))
+        print(rot(a[1], float(a[2]), int(a[3]), int(a[4]), steady="steady" in a[5:]))
         run(a[1])
         print(json.dumps(evaluate(a[1])))
     elif a[0] == "dfg":

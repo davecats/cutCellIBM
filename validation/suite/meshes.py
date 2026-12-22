@@ -162,21 +162,25 @@ def periodic_statistics(t, cl, cd, window, cm=None):
     (the whole window if not oscillating), Strouhal frequency (per time unit) from the up-crossings
     of C_L through its mean (nan if not oscillating). A window that is not a whole number of cycles
     biases the mean by up to amplitude/(pi * cycles): 0.02 in C_L for V12, alpha = 1. cm (optional,
-    same times): moment coefficient, mean and r.m.s. over the same cycles."""
+    same times): moment coefficient, mean and r.m.s. over the same cycles. The averages weight each
+    sample by its time step: averages over the samples are biased where the step follows the Courant
+    number (C_L of the body-fitted V12, alpha = 1: 0.45 %)."""
     s = t >= t[-1] - window
     t, cl, cd = t[s], cl[s], cd[s]
     cm = cm[s] if cm is not None else None
-    x = cl - cl.mean()
+    dt = np.gradient(t)
+    x = cl - np.average(cl, weights=dt)
     i = np.where((x[:-1] < 0) & (x[1:] >= 0))[0]
     tc = t[i] - x[i]*(t[i + 1] - t[i])/(x[i + 1] - x[i])
     oscillating = len(tc) >= 3 and np.sqrt(np.mean(x**2)) > 1e-3
     if oscillating:
         w = (t >= t[i[0] + 1]) & (t <= t[i[-1]])
-        t, cl, cd = t[w], cl[w], cd[w]
+        cl, cd, dt = cl[w], cd[w], dt[w]
         cm = cm[w] if cm is not None else None
-    m = {"C_L": float(cl.mean()), "C_D": float(cd.mean()),
-         "C_Lrms": float(np.sqrt(np.mean((cl - cl.mean())**2))), "C_Drms": float(np.sqrt(np.mean((cd - cd.mean())**2)))}
+    mean = lambda x: float(np.average(x, weights=dt))
+    rms = lambda x: float(np.sqrt(mean((x - mean(x))**2)))
+    m = {"C_L": mean(cl), "C_D": mean(cd), "C_Lrms": rms(cl), "C_Drms": rms(cd)}
     m["f"] = float((len(tc) - 1)/(tc[-1] - tc[0])) if oscillating else float("nan")
     if cm is not None:
-        m.update(C_M=float(cm.mean()), C_Mrms=float(np.sqrt(np.mean((cm - cm.mean())**2))))
+        m.update(C_M=mean(cm), C_Mrms=rms(cm))
     return m

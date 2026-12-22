@@ -1840,6 +1840,19 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
    - To start from: refinement and coarsening apart (`unrefine false`), then the mapped fields one at a time, on
      2D-2 from a developed state; judge by the deviation from the harmonic fit (`v9.harmonics`).
 
+57. **V12: the body-fitted reference was averaged over samples, not over time** (2026-12-22). `meshes.
+   periodic_statistics` took the mean of the samples; the body-fitted runs followed a Courant number (maxCo
+   0.5), so the phases with small steps counted more. α = 1: C_L −2.4994 → −2.4883 (0.45 %), C_D 1.0830 →
+   1.0849; α = 0 ≤ 0.03 %, α = 2 unchanged. Now weighted by the time step. Runs with a fixed step (all
+   immersed V12, V10, G12) are not affected. With the corrected value the immersed C_L at α = 1 is
+   −0.81 % at D/h 80 and −0.08 % at D/h 160 (finding 7 quotes the old numbers).
+58. **V12 α = 1.9 lies on the shedding threshold, and which side depends on the mesh** (2026-12-22). r.m.s. of
+   C_L over the last 50 of 300 time units: body-fitted M 64 0.114, M 128 0.002; immersed D/h 40 0.335 (constant),
+   80 0.106, 160 0.015 (the last two still decreasing). On the finest meshes of both methods the start-up
+   oscillation dies out, C_D 0.3236 (D/h 160) against 0.3218 (M 128). Mittal & Kumar report shedding up to
+   α = 1.91, C_Lrms 0.069 at 1.9; here the threshold is slightly below 1.9. The means are judged at D/h 160, the
+   r.m.s. and St are REPORT and not in the regression.
+
 ### Decisions (2026-11-07)
 
 - **D1** Tier-1 baseline accepted from 5008932 (`validation/suite/baseline/`), V12 with its FAIL;
@@ -1949,3 +1962,27 @@ following the vorticity in 2D-2):
   within 2e-5 on the uniform meshes); the jump is a REPORT (user, 2026-12-22; finding 56, open). Extremes of a single step are not reliable on
   an adapting mesh.
 - 2D-1 needs far fewer cells and iterations than the uniform mesh, and runs serially.
+
+### V12 complete (2026-12-22, key 39728b8)
+
+α = 0, 0.5, 1, 1.5, 1.9 shedding, 2, 2.5, 3, 4 steady; cost settings in `doc/hpcBudgetPlan.md` §7. References: figure
+11 for α = 0, 1 (C_D) and 2, the body-fitted solution (M 128) for the rest; tolerances 2 % or 0.02 for the
+means, 5 % or 0.01 for the r.m.s., 1 % for St, 2 % or 0.005 for C_M. Every check PASS at the finest mesh.
+Deviation from the body-fitted solution:
+
+| α | D/h | C_L | C_D | C_Lrms | St | C_M |
+|---|---|---|---|---|---|---|
+| 0 | 80 | 3e-5 (abs.) | +0.22 % | +0.29 % | −0.12 % | −7e-5 (abs.) |
+| 0.5 | 80 | −0.69 % | +0.54 % | +1.3 % | −0.08 % | +1.0 % |
+| 1 | 160 | −0.08 % | +0.45 % | +1.0 % | −0.05 % | +0.18 % |
+| 1.5 | 160 | −0.01 % | +1.5 % | +3.5 % | −0.10 % | +0.13 % |
+| 1.9 | 160 | −0.21 % | +0.58 % | (finding 58) | (finding 58) | +0.14 % |
+| 2 | 160 | −0.28 % | +0.29 % | steady | | +0.29 % |
+| 2.5 | 160 | −0.18 % | +0.24 % | steady | | +0.32 % |
+| 3 | 160 | −0.14 % | −0.17 % | steady | | +0.38 % |
+| 4 | 160 | −0.12 % | +0.18 % | steady | | +0.57 % |
+
+- The steady runs converge with order 2.3 to 2.6 in C_L. α = 2 as a transient at D/h 80 does not shed (C_Lrms
+  0.007).
+- α = 1.5: at D/h 80 C_D (+2.7 %) is just outside its tolerance, so it is judged at D/h 160. Its r.m.s. hardly changes
+  from D/h 80 (+4.4 %) to 160 while the body-fitted value still falls by 2 % from M 64 to 128: accurate to a few percent.
