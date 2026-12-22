@@ -12,400 +12,1316 @@
  ],
  "KIND": "case",
  "TIER": 1,
- "commit": "f2fca63",
- "suite": "2ff175b",
+ "commit": "39728b8",
+ "suite": "6585dd1",
  "status": "FAIL",
- "started": "2026-12-13 08:54:29",
- "seconds": 45334.8,
- "cases": "/hfs2/work/workspace/scratch/ka_xt8786-ibm/suite_hk2/f2fca63/V12",
+ "started": "2026-12-22 15:19:33",
+ "seconds": 4.3,
+ "cases": "/home/ws/xt8786/runs/suite/39728b8/V12",
  "checks": [
   {
    "name": "alpha 0: mean C_L, D/h = 80",
    "status": "PASS",
-   "value": -8.955991963008957e-05,
+   "value": -9.346861007871386e-05,
    "ref": 0.0,
    "tol": "\u00b1 0.02",
-   "note": "-0.001084 -8.956e-05; deviation -8.96e-05"
+   "note": "-0.00108 -9.347e-05; deviation -9.35e-05"
   },
   {
    "name": "alpha 0: mean C_D, D/h = 80",
    "status": "PASS",
-   "value": 1.322806046816496,
+   "value": 1.323073994357725,
    "ref": 1.318,
    "tol": "\u00b1 0.02636",
-   "note": "1.335 1.323; deviation +0.00481"
+   "note": "1.334 1.323; deviation +0.00507"
   },
   {
-   "name": "alpha 0: C_L, D/h = 80, vs body-fitted M 128 (rel.; abs. where |ref| < 0.01)",
+   "name": "alpha 0: C_L, D/h = 80, vs body-fitted (rel.; abs. where |ref| < 0.01)",
    "status": "REPORT",
-   "value": 4.3969774341195695e-05,
+   "value": 3.173998837781036e-05,
    "ref": null,
    "tol": null,
-   "note": "-0.001084 -8.956e-05"
+   "note": "-0.00108 -9.347e-05"
   },
   {
-   "name": "alpha 0: C_D, D/h = 80, vs body-fitted M 128 (rel.; abs. where |ref| < 0.01)",
+   "name": "alpha 0: C_D, D/h = 80, vs body-fitted (rel.; abs. where |ref| < 0.01)",
    "status": "REPORT",
-   "value": 0.0017003760197049633,
+   "value": 0.002156911831808106,
    "ref": null,
    "tol": null,
-   "note": "1.335 1.323"
+   "note": "1.334 1.323"
   },
   {
-   "name": "alpha 0: C_Lrms, D/h = 80, vs body-fitted M 128 (rel.; abs. where |ref| < 0.01)",
+   "name": "alpha 0: C_Lrms, D/h = 80, vs body-fitted (rel.; abs. where |ref| < 0.01)",
    "status": "REPORT",
-   "value": 0.0007149020056513855,
+   "value": 0.0028753681062727576,
    "ref": null,
    "tol": null,
-   "note": "0.4773 0.4736"
+   "note": "0.4773 0.4743"
   },
   {
-   "name": "alpha 0: St, D/h = 80, vs body-fitted M 128 (rel.; abs. where |ref| < 0.01)",
+   "name": "alpha 0: St, D/h = 80, vs body-fitted (rel.; abs. where |ref| < 0.01)",
    "status": "REPORT",
-   "value": -0.00034885715474974877,
+   "value": -0.0012351484932735524,
    "ref": null,
    "tol": null,
-   "note": "0.1943 0.1949"
+   "note": "0.1935 0.1947"
   },
   {
    "name": "alpha 0: C_Lrms, D/h = 80",
    "status": "PASS",
-   "value": 0.47358655902327584,
+   "value": 0.47429515610105744,
    "ref": 0.471,
    "tol": "\u00b1 0.02355",
-   "note": "0.4773 0.4736; deviation +0.00259"
+   "note": "0.4773 0.4743; deviation +0.0033"
   },
   {
    "name": "alpha 0: C_Drms, D/h = 80",
    "status": "PASS",
-   "value": 0.031002895924145735,
+   "value": 0.031070260335299544,
    "ref": 0.03,
    "tol": "\u00b1 0.01",
-   "note": "0.03142 0.031; deviation +0.001"
+   "note": "0.03145 0.03107; deviation +0.00107"
   },
   {
    "name": "alpha 0: St, D/h = 80",
    "status": "PASS",
-   "value": 0.19485526042060974,
+   "value": 0.19468250097683362,
    "ref": 0.1934,
    "tol": "1 %",
-   "note": "0.1943 0.1949; deviation +0.752 %"
+   "note": "0.1935 0.1947; deviation +0.663 %"
+  },
+  {
+   "name": "alpha 0: C_Lrms, D/h = 80: change from the window before",
+   "status": "REPORT",
+   "value": 0.039608563301894995,
+   "ref": null,
+   "tol": null,
+   "note": ""
   },
   {
    "name": "alpha 0: mean C_M, D/h = 80, against body-fitted",
    "status": "PASS",
-   "value": -7.101123416284707e-05,
-   "ref": -1.3983731593802072e-06,
+   "value": -7.042552732322219e-05,
+   "ref": -1.3053359280379766e-06,
    "tol": "\u00b1 0.005",
-   "note": "-0.0008474 -7.101e-05; deviation -6.96e-05"
+   "note": "-0.0008039 -7.043e-05; deviation -6.91e-05"
   },
   {
-   "name": "alpha 1: mean C_L, D/h = 80, against figure 11 (digitised)",
+   "name": "alpha 0.5: mean C_L, D/h = 80, against figure 11 (digitised)",
    "status": "REPORT",
-   "value": -2.467740909432709,
+   "value": -1.207408982421472,
+   "ref": -0.977,
+   "tol": null,
+   "note": "-1.175 -1.207"
+  },
+  {
+   "name": "alpha 0.5: mean C_L, D/h = 80, against body-fitted",
+   "status": "PASS",
+   "value": -1.207408982421472,
+   "ref": -1.2158515813276016,
+   "tol": "\u00b1 0.024317",
+   "note": "-1.175 -1.207; deviation +0.00844"
+  },
+  {
+   "name": "alpha 0.5: mean C_D, D/h = 80, against figure 11 (digitised)",
+   "status": "REPORT",
+   "value": 1.2650783103185375,
+   "ref": 1.262,
+   "tol": null,
+   "note": "1.284 1.265"
+  },
+  {
+   "name": "alpha 0.5: mean C_D, D/h = 80, against body-fitted",
+   "status": "PASS",
+   "value": 1.2650783103185375,
+   "ref": 1.258309028749877,
+   "tol": "\u00b1 0.0251662",
+   "note": "1.284 1.265; deviation +0.00677"
+  },
+  {
+   "name": "alpha 0.5: C_L, D/h = 80, vs body-fitted (rel.; abs. where |ref| < 0.01)",
+   "status": "REPORT",
+   "value": -0.006943774253195478,
+   "ref": null,
+   "tol": null,
+   "note": "-1.175 -1.207"
+  },
+  {
+   "name": "alpha 0.5: C_D, D/h = 80, vs body-fitted (rel.; abs. where |ref| < 0.01)",
+   "status": "REPORT",
+   "value": 0.005379665419221968,
+   "ref": null,
+   "tol": null,
+   "note": "1.284 1.265"
+  },
+  {
+   "name": "alpha 0.5: C_Lrms, D/h = 80, vs body-fitted (rel.; abs. where |ref| < 0.01)",
+   "status": "REPORT",
+   "value": 0.013431045926584284,
+   "ref": null,
+   "tol": null,
+   "note": "0.4932 0.4859"
+  },
+  {
+   "name": "alpha 0.5: St, D/h = 80, vs body-fitted (rel.; abs. where |ref| < 0.01)",
+   "status": "REPORT",
+   "value": -0.0007565157539963785,
+   "ref": null,
+   "tol": null,
+   "note": "0.1931 0.1939"
+  },
+  {
+   "name": "alpha 0.5: C_Lrms, D/h = 80, against body-fitted",
+   "status": "PASS",
+   "value": 0.4859216063747925,
+   "ref": 0.4794816660964953,
+   "tol": "\u00b1 0.0239741",
+   "note": "0.4932 0.4859; deviation +0.00644"
+  },
+  {
+   "name": "alpha 0.5: C_Drms, D/h = 80, against body-fitted",
+   "status": "PASS",
+   "value": 0.07438732295749005,
+   "ref": 0.07445212949497508,
+   "tol": "\u00b1 0.01",
+   "note": "0.07374 0.07439; deviation -6.48e-05"
+  },
+  {
+   "name": "alpha 0.5: St, D/h = 80, against body-fitted",
+   "status": "PASS",
+   "value": 0.19387766291751765,
+   "ref": 0.19402444546717398,
+   "tol": "1 %",
+   "note": "0.1931 0.1939; deviation -0.0757 %"
+  },
+  {
+   "name": "alpha 0.5: C_Lrms, D/h = 80: change from the window before",
+   "status": "REPORT",
+   "value": -0.0018239109736057912,
+   "ref": null,
+   "tol": null,
+   "note": ""
+  },
+  {
+   "name": "alpha 0.5: mean C_M, D/h = 80, against body-fitted",
+   "status": "PASS",
+   "value": 0.11577816307203018,
+   "ref": 0.11459119856261664,
+   "tol": "\u00b1 0.005",
+   "note": "0.1184 0.1158; deviation +0.00119"
+  },
+  {
+   "name": "alpha 0.5: mean C_M, D/h = 80, against figure 11 ((C_P - C_D)/alpha)",
+   "status": "REPORT",
+   "value": 0.11577816307203018,
+   "ref": 0.12199999999999989,
+   "tol": null,
+   "note": "0.1184 0.1158"
+  },
+  {
+   "name": "alpha 1: mean C_L, D/h = 160, against figure 11 (digitised)",
+   "status": "REPORT",
+   "value": -2.486172152323124,
    "ref": -2.265,
    "tol": null,
-   "note": "-2.391 -2.468"
+   "note": "-2.392 -2.468 -2.486"
   },
   {
-   "name": "alpha 1: mean C_L, D/h = 80, against body-fitted (D3)",
+   "name": "alpha 1: mean C_L, D/h = 160, against body-fitted",
    "status": "PASS",
-   "value": -2.467740909432709,
-   "ref": -2.4994327210382337,
-   "tol": "\u00b1 0.0499887",
-   "note": "-2.391 -2.468; deviation +0.0317"
+   "value": -2.486172152323124,
+   "ref": -2.4882705991909138,
+   "tol": "\u00b1 0.0497654",
+   "note": "-2.392 -2.468 -2.486; deviation +0.0021"
   },
   {
-   "name": "alpha 1: mean C_D, D/h = 80",
+   "name": "alpha 1: mean C_D, D/h = 160",
    "status": "PASS",
-   "value": 1.094304549056236,
+   "value": 1.089779559028903,
    "ref": 1.084,
    "tol": "\u00b1 0.02168",
-   "note": "1.129 1.094; deviation +0.0103"
+   "note": "1.129 1.094 1.09; deviation +0.00578"
   },
   {
-   "name": "alpha 1: C_L, D/h = 80, vs body-fitted M 128 (rel.; abs. where |ref| < 0.01)",
+   "name": "alpha 1: C_L, D/h = 160, vs body-fitted (rel.; abs. where |ref| < 0.01)",
    "status": "REPORT",
-   "value": -0.012679601790745565,
+   "value": -0.0008433354750371214,
    "ref": null,
    "tol": null,
-   "note": "-2.391 -2.468"
+   "note": "-2.392 -2.468 -2.486"
   },
   {
-   "name": "alpha 1: C_D, D/h = 80, vs body-fitted M 128 (rel.; abs. where |ref| < 0.01)",
+   "name": "alpha 1: C_D, D/h = 160, vs body-fitted (rel.; abs. where |ref| < 0.01)",
    "status": "REPORT",
-   "value": 0.010431549264296569,
+   "value": 0.004501084363525365,
    "ref": null,
    "tol": null,
-   "note": "1.129 1.094"
+   "note": "1.129 1.094 1.09"
   },
   {
-   "name": "alpha 1: C_Lrms, D/h = 80, vs body-fitted M 128 (rel.; abs. where |ref| < 0.01)",
+   "name": "alpha 1: C_Lrms, D/h = 160, vs body-fitted (rel.; abs. where |ref| < 0.01)",
    "status": "REPORT",
-   "value": 0.00881234811984255,
+   "value": 0.010154340629249692,
    "ref": null,
    "tol": null,
-   "note": "0.5168 0.4989"
+   "note": "0.5176 0.4992 0.4999"
   },
   {
-   "name": "alpha 1: St, D/h = 80, vs body-fitted M 128 (rel.; abs. where |ref| < 0.01)",
+   "name": "alpha 1: St, D/h = 160, vs body-fitted (rel.; abs. where |ref| < 0.01)",
    "status": "REPORT",
-   "value": -0.0005673332158218081,
+   "value": -0.0005006858740251863,
    "ref": null,
    "tol": null,
-   "note": "0.1926 0.193"
+   "note": "0.1924 0.193 0.193"
   },
   {
-   "name": "alpha 1: C_Lrms, D/h = 80",
+   "name": "alpha 1: C_Lrms, D/h = 160",
    "status": "PASS",
-   "value": 0.4989166103335033,
+   "value": 0.4998774311714597,
    "ref": 0.494,
    "tol": "\u00b1 0.0247",
-   "note": "0.5168 0.4989; deviation +0.00492"
+   "note": "0.5176 0.4992 0.4999; deviation +0.00588"
   },
   {
-   "name": "alpha 1: C_Drms, D/h = 80",
+   "name": "alpha 1: C_Drms, D/h = 160",
    "status": "PASS",
-   "value": 0.13257655731277077,
+   "value": 0.13357410401197642,
    "ref": 0.131,
    "tol": "\u00b1 0.01",
-   "note": "0.1341 0.1326; deviation +0.00158"
+   "note": "0.1344 0.1327 0.1336; deviation +0.00257"
   },
   {
-   "name": "alpha 1: St, D/h = 80",
+   "name": "alpha 1: St, D/h = 160",
    "status": "PASS",
-   "value": 0.19301581373758384,
+   "value": 0.19302853267984305,
    "ref": 0.1921,
    "tol": "1 %",
-   "note": "0.1926 0.193; deviation +0.477 %"
+   "note": "0.1924 0.193 0.193; deviation +0.483 %"
   },
   {
-   "name": "alpha 1: mean C_M, D/h = 80, against body-fitted",
-   "status": "PASS",
-   "value": 0.23215434447527536,
-   "ref": 0.22951925590945307,
-   "tol": "\u00b1 0.005",
-   "note": "0.2406 0.2322; deviation +0.00264"
-  },
-  {
-   "name": "alpha 1: mean C_M, D/h = 80, against figure 11 ((C_P - C_D)/alpha)",
+   "name": "alpha 1: C_Lrms, D/h = 160: change from the window before",
    "status": "REPORT",
-   "value": 0.23215434447527536,
+   "value": -0.00113037197246868,
+   "ref": null,
+   "tol": null,
+   "note": ""
+  },
+  {
+   "name": "alpha 1: mean C_M, D/h = 160, against body-fitted",
+   "status": "PASS",
+   "value": 0.22995492778876628,
+   "ref": 0.2295506512491128,
+   "tol": "\u00b1 0.005",
+   "note": "0.2405 0.2322 0.23; deviation +0.000404"
+  },
+  {
+   "name": "alpha 1: mean C_M, D/h = 160, against figure 11 ((C_P - C_D)/alpha)",
+   "status": "REPORT",
+   "value": 0.22995492778876628,
    "ref": 0.238,
    "tol": null,
-   "note": "0.2406 0.2322"
+   "note": "0.2405 0.2322 0.23"
+  },
+  {
+   "name": "alpha 1.5: mean C_L, D/h = 160, against figure 11 (digitised)",
+   "status": "REPORT",
+   "value": -3.8783594076213888,
+   "ref": -3.736,
+   "tol": null,
+   "note": "-3.728 -3.85 -3.878"
+  },
+  {
+   "name": "alpha 1.5: mean C_L, D/h = 160, against body-fitted",
+   "status": "PASS",
+   "value": -3.8783594076213888,
+   "ref": -3.8786210095745877,
+   "tol": "\u00b1 0.0775724",
+   "note": "-3.728 -3.85 -3.878; deviation +0.000262"
+  },
+  {
+   "name": "alpha 1.5: mean C_D, D/h = 160, against figure 11 (digitised)",
+   "status": "REPORT",
+   "value": 0.7940684056967416,
+   "ref": 0.787,
+   "tol": null,
+   "note": "0.8574 0.8031 0.7941"
+  },
+  {
+   "name": "alpha 1.5: mean C_D, D/h = 160, against body-fitted",
+   "status": "PASS",
+   "value": 0.7940684056967416,
+   "ref": 0.7820689300172439,
+   "tol": "\u00b1 0.02",
+   "note": "0.8574 0.8031 0.7941; deviation +0.012"
+  },
+  {
+   "name": "alpha 1.5: C_L, D/h = 160, vs body-fitted (rel.; abs. where |ref| < 0.01)",
+   "status": "REPORT",
+   "value": -6.744715520101696e-05,
+   "ref": null,
+   "tol": null,
+   "note": "-3.728 -3.85 -3.878"
+  },
+  {
+   "name": "alpha 1.5: C_D, D/h = 160, vs body-fitted (rel.; abs. where |ref| < 0.01)",
+   "status": "REPORT",
+   "value": 0.015343245612932321,
+   "ref": null,
+   "tol": null,
+   "note": "0.8574 0.8031 0.7941"
+  },
+  {
+   "name": "alpha 1.5: C_Lrms, D/h = 160, vs body-fitted (rel.; abs. where |ref| < 0.01)",
+   "status": "REPORT",
+   "value": 0.03485422924743253,
+   "ref": null,
+   "tol": null,
+   "note": "0.5134 0.4768 0.4728"
+  },
+  {
+   "name": "alpha 1.5: St, D/h = 160, vs body-fitted (rel.; abs. where |ref| < 0.01)",
+   "status": "REPORT",
+   "value": -0.0010275785460700515,
+   "ref": null,
+   "tol": null,
+   "note": "0.1881 0.1886 0.1886"
+  },
+  {
+   "name": "alpha 1.5: C_Lrms, D/h = 160, against body-fitted",
+   "status": "PASS",
+   "value": 0.47284078348164227,
+   "ref": 0.45691535108814496,
+   "tol": "\u00b1 0.0228458",
+   "note": "0.5134 0.4768 0.4728; deviation +0.0159"
+  },
+  {
+   "name": "alpha 1.5: C_Drms, D/h = 160, against body-fitted",
+   "status": "PASS",
+   "value": 0.16600921260554638,
+   "ref": 0.16229722627050955,
+   "tol": "\u00b1 0.01",
+   "note": "0.1766 0.167 0.166; deviation +0.00371"
+  },
+  {
+   "name": "alpha 1.5: St, D/h = 160, against body-fitted",
+   "status": "PASS",
+   "value": 0.18861991164340297,
+   "ref": 0.18881393278993702,
+   "tol": "1 %",
+   "note": "0.1881 0.1886 0.1886; deviation -0.103 %"
+  },
+  {
+   "name": "alpha 1.5: C_Lrms, D/h = 160: change from the window before",
+   "status": "REPORT",
+   "value": -0.0004225507730644118,
+   "ref": null,
+   "tol": null,
+   "note": ""
+  },
+  {
+   "name": "alpha 1.5: mean C_M, D/h = 160, against body-fitted",
+   "status": "PASS",
+   "value": 0.3463319535966545,
+   "ref": 0.34586621077205215,
+   "tol": "\u00b1 0.00691732",
+   "note": "0.3676 0.3507 0.3463; deviation +0.000466"
+  },
+  {
+   "name": "alpha 1.5: mean C_M, D/h = 160, against figure 11 ((C_P - C_D)/alpha)",
+   "status": "REPORT",
+   "value": 0.3463319535966545,
+   "ref": 0.3506666666666666,
+   "tol": null,
+   "note": "0.3676 0.3507 0.3463"
+  },
+  {
+   "name": "alpha 1.9: mean C_L, D/h = 160, against figure 11 (digitised)",
+   "status": "REPORT",
+   "value": -4.96434870280257,
+   "ref": -4.952,
+   "tol": null,
+   "note": "-4.875 -4.959 -4.964"
+  },
+  {
+   "name": "alpha 1.9: mean C_L, D/h = 160, against body-fitted",
+   "status": "PASS",
+   "value": -4.96434870280257,
+   "ref": -4.974932690980728,
+   "tol": "\u00b1 0.0994987",
+   "note": "-4.875 -4.959 -4.964; deviation +0.0106"
+  },
+  {
+   "name": "alpha 1.9: mean C_D, D/h = 160, against figure 11 (digitised)",
+   "status": "REPORT",
+   "value": 0.32362380726563184,
+   "ref": 0.34,
+   "tol": null,
+   "note": "0.489 0.3589 0.3236"
+  },
+  {
+   "name": "alpha 1.9: mean C_D, D/h = 160, against body-fitted",
+   "status": "PASS",
+   "value": 0.32362380726563184,
+   "ref": 0.3217682433795781,
+   "tol": "\u00b1 0.02",
+   "note": "0.489 0.3589 0.3236; deviation +0.00186"
+  },
+  {
+   "name": "alpha 1.9: C_L, D/h = 160, vs body-fitted (rel.; abs. where |ref| < 0.01)",
+   "status": "REPORT",
+   "value": -0.0021274635930945696,
+   "ref": null,
+   "tol": null,
+   "note": "-4.875 -4.959 -4.964"
+  },
+  {
+   "name": "alpha 1.9: C_D, D/h = 160, vs body-fitted (rel.; abs. where |ref| < 0.01)",
+   "status": "REPORT",
+   "value": 0.005766771346247479,
+   "ref": null,
+   "tol": null,
+   "note": "0.489 0.3589 0.3236"
+  },
+  {
+   "name": "alpha 1.9: C_Lrms, D/h = 160, vs body-fitted (rel.; abs. where |ref| < 0.01)",
+   "status": "REPORT",
+   "value": 0.01265000222478622,
+   "ref": null,
+   "tol": null,
+   "note": "0.3349 0.106 0.01506"
+  },
+  {
+   "name": "alpha 1.9: St, D/h = 160, vs body-fitted (rel.; abs. where |ref| < 0.01)",
+   "status": "REPORT",
+   "value": -0.08343974985684932,
+   "ref": null,
+   "tol": null,
+   "note": "0.1796 0.1857 0.1894"
+  },
+  {
+   "name": "alpha 1.9: C_Lrms, D/h = 160, against body-fitted",
+   "status": "REPORT",
+   "value": 0.015061395167951543,
+   "ref": 0.0024113929431653237,
+   "tol": null,
+   "note": "0.3349 0.106 0.01506"
+  },
+  {
+   "name": "alpha 1.9: C_Drms, D/h = 160, against body-fitted",
+   "status": "REPORT",
+   "value": 0.006181797993315033,
+   "ref": 0.00114798678440035,
+   "tol": null,
+   "note": "0.1278 0.04048 0.006182"
+  },
+  {
+   "name": "alpha 1.9: St, D/h = 160, against body-fitted",
+   "status": "REPORT",
+   "value": 0.18937310548078234,
+   "ref": 0.2066128281814595,
+   "tol": null,
+   "note": "0.1796 0.1857 0.1894"
+  },
+  {
+   "name": "alpha 1.9: C_Lrms, D/h = 160: change from the window before",
+   "status": "REPORT",
+   "value": -0.5964588599302307,
+   "ref": null,
+   "tol": null,
+   "note": ""
+  },
+  {
+   "name": "alpha 1.9: mean C_M, D/h = 160, against body-fitted",
+   "status": "PASS",
+   "value": 0.44061185722759116,
+   "ref": 0.43997834959499277,
+   "tol": "\u00b1 0.00879957",
+   "note": "0.4729 0.4475 0.4406; deviation +0.000634"
+  },
+  {
+   "name": "alpha 1.9: mean C_M, D/h = 160, against figure 11 ((C_P - C_D)/alpha)",
+   "status": "REPORT",
+   "value": 0.44061185722759116,
+   "ref": null,
+   "tol": null,
+   "note": "0.4729 0.4475 0.4406"
   },
   {
    "name": "alpha 2: mean C_L, D/h = 160",
    "status": "PASS",
-   "value": -5.359940193013212,
+   "value": -5.359808654375999,
    "ref": -5.351,
    "tol": "\u00b1 0.10702",
-   "note": "-5.099 -5.315 -5.36; deviation -0.00894"
+   "note": "-5.109 -5.317 -5.36; deviation -0.00881"
   },
   {
    "name": "alpha 2: mean C_D, D/h = 160",
    "status": "PASS",
-   "value": 0.28863990507949694,
+   "value": 0.28967701953434,
    "ref": 0.29,
    "tol": "\u00b1 0.02",
-   "note": "0.3252 0.2914 0.2886; deviation -0.00136"
+   "note": "0.305 0.2923 0.2897; deviation -0.000323"
   },
   {
-   "name": "alpha 2: C_L, D/h = 160, vs body-fitted M 128 (rel.; abs. where |ref| < 0.01)",
+   "name": "alpha 2: C_L, D/h = 160, vs body-fitted (rel.; abs. where |ref| < 0.01)",
    "status": "REPORT",
-   "value": -0.0028068039052796534,
+   "value": -0.0028120419711833433,
    "ref": null,
    "tol": null,
-   "note": "-5.099 -5.315 -5.36"
+   "note": "-5.109 -5.317 -5.36"
   },
   {
-   "name": "alpha 2: C_D, D/h = 160, vs body-fitted M 128 (rel.; abs. where |ref| < 0.01)",
+   "name": "alpha 2: C_D, D/h = 160, vs body-fitted (rel.; abs. where |ref| < 0.01)",
    "status": "REPORT",
-   "value": -0.0003284986592966277,
+   "value": 0.002914743539036646,
    "ref": null,
    "tol": null,
-   "note": "0.3252 0.2914 0.2886"
+   "note": "0.305 0.2923 0.2897"
   },
   {
-   "name": "alpha 2: C_Lrms, D/h = 160, vs body-fitted M 128 (rel.; abs. where |ref| < 0.01)",
+   "name": "alpha 2: observed order of C_L (D/h = 40, 80, 160)",
    "status": "REPORT",
-   "value": -0.0009049440567284123,
+   "value": 2.273770956960738,
    "ref": null,
    "tol": null,
-   "note": "0.08456 0.008728 0.005273"
+   "note": "extrapolated -5.371, body-fitted -5.3749"
   },
   {
-   "name": "alpha 2: St, D/h = 160, vs body-fitted M 128 (rel.; abs. where |ref| < 0.01)",
+   "name": "alpha 2: observed order of C_M (D/h = 40, 80, 160)",
    "status": "REPORT",
-   "value": -0.0002506740432985932,
+   "value": 2.228351855409076,
    "ref": null,
    "tol": null,
-   "note": "0.1827 0.1808 0.1806"
-  },
-  {
-   "name": "alpha 2: C_Lrms, D/h = 160",
-   "status": "PASS",
-   "value": 0.005272679777187365,
-   "ref": 0.002,
-   "tol": "\u00b1 0.01",
-   "note": "0.08456 0.008728 0.005273; deviation +0.00327"
-  },
-  {
-   "name": "alpha 2: C_Drms, D/h = 160",
-   "status": "PASS",
-   "value": 0.002034937731429112,
-   "ref": 0.0,
-   "tol": "\u00b1 0.01",
-   "note": "0.03261 0.003339 0.002035; deviation +0.00203"
+   "note": "extrapolated 0.46315, body-fitted 0.46328"
   },
   {
    "name": "alpha 2: mean C_M, D/h = 160, against body-fitted",
    "status": "PASS",
-   "value": 0.4647235892993586,
-   "ref": 0.4633033981498504,
-   "tol": "\u00b1 0.00926607",
-   "note": "0.4999 0.4708 0.4647; deviation +0.00142"
+   "value": 0.464614468606441,
+   "ref": 0.46328483833294903,
+   "tol": "\u00b1 0.0092657",
+   "note": "0.4952 0.47 0.4646; deviation +0.00133"
   },
   {
    "name": "alpha 2: mean C_M, D/h = 160, against figure 11 ((C_P - C_D)/alpha)",
    "status": "REPORT",
-   "value": 0.4647235892993586,
+   "value": 0.464614468606441,
    "ref": 0.46799999999999997,
    "tol": null,
-   "note": "0.4999 0.4708 0.4647"
+   "note": "0.4952 0.47 0.4646"
   },
   {
-   "name": "regression against baseline 8c37f28 (32 metrics)",
+   "name": "alpha 2.5: mean C_L, D/h = 160, against figure 11 (digitised)",
+   "status": "REPORT",
+   "value": -7.600449273652,
+   "ref": -7.58,
+   "tol": null,
+   "note": "-7.285 -7.551 -7.6"
+  },
+  {
+   "name": "alpha 2.5: mean C_L, D/h = 160, against body-fitted",
+   "status": "PASS",
+   "value": -7.600449273652,
+   "ref": -7.6144833569408235,
+   "tol": "\u00b1 0.15229",
+   "note": "-7.285 -7.551 -7.6; deviation +0.014"
+  },
+  {
+   "name": "alpha 2.5: mean C_D, D/h = 160, against figure 11 (digitised)",
+   "status": "REPORT",
+   "value": 0.1437732445078,
+   "ref": 0.149,
+   "tol": null,
+   "note": "0.1522 0.1451 0.1438"
+  },
+  {
+   "name": "alpha 2.5: mean C_D, D/h = 160, against body-fitted",
+   "status": "PASS",
+   "value": 0.1437732445078,
+   "ref": 0.14343325359454076,
+   "tol": "\u00b1 0.02",
+   "note": "0.1522 0.1451 0.1438; deviation +0.00034"
+  },
+  {
+   "name": "alpha 2.5: C_L, D/h = 160, vs body-fitted (rel.; abs. where |ref| < 0.01)",
+   "status": "REPORT",
+   "value": -0.0018430775445889003,
+   "ref": null,
+   "tol": null,
+   "note": "-7.285 -7.551 -7.6"
+  },
+  {
+   "name": "alpha 2.5: C_D, D/h = 160, vs body-fitted (rel.; abs. where |ref| < 0.01)",
+   "status": "REPORT",
+   "value": 0.002370377194540474,
+   "ref": null,
+   "tol": null,
+   "note": "0.1522 0.1451 0.1438"
+  },
+  {
+   "name": "alpha 2.5: observed order of C_L (D/h = 40, 80, 160)",
+   "status": "REPORT",
+   "value": 2.438377965580054,
+   "ref": null,
+   "tol": null,
+   "note": "extrapolated -7.6116, body-fitted -7.6145"
+  },
+  {
+   "name": "alpha 2.5: observed order of C_M (D/h = 40, 80, 160)",
+   "status": "REPORT",
+   "value": 2.2215022387573,
+   "ref": null,
+   "tol": null,
+   "note": "extrapolated 0.5793, body-fitted 0.57973"
+  },
+  {
+   "name": "alpha 2.5: mean C_M, D/h = 160, against body-fitted",
+   "status": "PASS",
+   "value": 0.5816097440208465,
+   "ref": 0.579727926615294,
+   "tol": "\u00b1 0.0115946",
+   "note": "0.6295 0.5901 0.5816; deviation +0.00188"
+  },
+  {
+   "name": "alpha 2.5: mean C_M, D/h = 160, against figure 11 ((C_P - C_D)/alpha)",
+   "status": "REPORT",
+   "value": 0.5816097440208465,
+   "ref": 0.584,
+   "tol": null,
+   "note": "0.6295 0.5901 0.5816"
+  },
+  {
+   "name": "alpha 3: mean C_L, D/h = 160, against figure 11 (digitised)",
+   "status": "REPORT",
+   "value": -10.319427834679999,
+   "ref": -10.264,
+   "tol": null,
+   "note": "-9.881 -10.26 -10.32"
+  },
+  {
+   "name": "alpha 3: mean C_L, D/h = 160, against body-fitted",
+   "status": "PASS",
+   "value": -10.319427834679999,
+   "ref": -10.333877368182078,
+   "tol": "\u00b1 0.206678",
+   "note": "-9.881 -10.26 -10.32; deviation +0.0144"
+  },
+  {
+   "name": "alpha 3: mean C_D, D/h = 160, against figure 11 (digitised)",
+   "status": "REPORT",
+   "value": 0.03132891052,
+   "ref": 0.039,
+   "tol": null,
+   "note": "0.03131 0.03135 0.03133"
+  },
+  {
+   "name": "alpha 3: mean C_D, D/h = 160, against body-fitted",
+   "status": "PASS",
+   "value": 0.03132891052,
+   "ref": 0.03138380013276745,
+   "tol": "\u00b1 0.02",
+   "note": "0.03131 0.03135 0.03133; deviation -5.49e-05"
+  },
+  {
+   "name": "alpha 3: C_L, D/h = 160, vs body-fitted (rel.; abs. where |ref| < 0.01)",
+   "status": "REPORT",
+   "value": -0.0013982683350364233,
+   "ref": null,
+   "tol": null,
+   "note": "-9.881 -10.26 -10.32"
+  },
+  {
+   "name": "alpha 3: C_D, D/h = 160, vs body-fitted (rel.; abs. where |ref| < 0.01)",
+   "status": "REPORT",
+   "value": -0.0017489791719053072,
+   "ref": null,
+   "tol": null,
+   "note": "0.03131 0.03135 0.03133"
+  },
+  {
+   "name": "alpha 3: observed order of C_L (D/h = 40, 80, 160)",
+   "status": "REPORT",
+   "value": 2.5616054126206222,
+   "ref": null,
+   "tol": null,
+   "note": "extrapolated -10.332, body-fitted -10.334"
+  },
+  {
+   "name": "alpha 3: observed order of C_M (D/h = 40, 80, 160)",
+   "status": "REPORT",
+   "value": 2.195600645180462,
+   "ref": null,
+   "tol": null,
+   "note": "extrapolated 0.69444, body-fitted 0.69532"
+  },
+  {
+   "name": "alpha 3: mean C_M, D/h = 160, against body-fitted",
+   "status": "PASS",
+   "value": 0.6979618995512707,
+   "ref": 0.6953153792214744,
+   "tol": "\u00b1 0.0139063",
+   "note": "0.7684 0.7106 0.698; deviation +0.00265"
+  },
+  {
+   "name": "alpha 3: mean C_M, D/h = 160, against figure 11 ((C_P - C_D)/alpha)",
+   "status": "REPORT",
+   "value": 0.6979618995512707,
+   "ref": 0.698,
+   "tol": null,
+   "note": "0.7684 0.7106 0.698"
+  },
+  {
+   "name": "alpha 4: mean C_L, D/h = 160, against figure 11 (digitised)",
+   "status": "REPORT",
+   "value": -17.557645497848,
+   "ref": -17.506,
+   "tol": null,
+   "note": "-16.63 -17.43 -17.56"
+  },
+  {
+   "name": "alpha 4: mean C_L, D/h = 160, against body-fitted",
+   "status": "PASS",
+   "value": -17.557645497848,
+   "ref": -17.579298749941643,
+   "tol": "\u00b1 0.351586",
+   "note": "-16.63 -17.43 -17.56; deviation +0.0217"
+  },
+  {
+   "name": "alpha 4: mean C_D, D/h = 160, against figure 11 (digitised)",
+   "status": "REPORT",
+   "value": -0.06610354429800007,
+   "ref": -0.043,
+   "tol": null,
+   "note": "-0.09304 -0.06975 -0.0661"
+  },
+  {
+   "name": "alpha 4: mean C_D, D/h = 160, against body-fitted",
+   "status": "PASS",
+   "value": -0.06610354429800007,
+   "ref": -0.06598195414327883,
+   "tol": "\u00b1 0.02",
+   "note": "-0.09304 -0.06975 -0.0661; deviation -0.000122"
+  },
+  {
+   "name": "alpha 4: C_L, D/h = 160, vs body-fitted (rel.; abs. where |ref| < 0.01)",
+   "status": "REPORT",
+   "value": -0.0012317472045757505,
+   "ref": null,
+   "tol": null,
+   "note": "-16.63 -17.43 -17.56"
+  },
+  {
+   "name": "alpha 4: C_D, D/h = 160, vs body-fitted (rel.; abs. where |ref| < 0.01)",
+   "status": "REPORT",
+   "value": 0.0018427789279658047,
+   "ref": null,
+   "tol": null,
+   "note": "-0.09304 -0.06975 -0.0661"
+  },
+  {
+   "name": "alpha 4: observed order of C_L (D/h = 40, 80, 160)",
+   "status": "REPORT",
+   "value": 2.588737014474782,
+   "ref": null,
+   "tol": null,
+   "note": "extrapolated -17.584, body-fitted -17.579"
+  },
+  {
+   "name": "alpha 4: observed order of C_M (D/h = 40, 80, 160)",
+   "status": "REPORT",
+   "value": 2.1388760280913917,
+   "ref": null,
+   "tol": null,
+   "note": "extrapolated 0.90312, body-fitted 0.90525"
+  },
+  {
+   "name": "alpha 4: mean C_M, D/h = 160, against body-fitted",
+   "status": "PASS",
+   "value": 0.9104248499945712,
+   "ref": 0.905248345500345,
+   "tol": "\u00b1 0.018105",
+   "note": "1.045 0.9353 0.9104; deviation +0.00518"
+  },
+  {
+   "name": "alpha 4: mean C_M, D/h = 160, against figure 11 ((C_P - C_D)/alpha)",
+   "status": "REPORT",
+   "value": 0.9104248499945712,
+   "ref": 0.90425,
+   "tol": null,
+   "note": "1.045 0.9353 0.9104"
+  },
+  {
+   "name": "steady runs (alpha >= 2) not converged",
+   "status": "PASS",
+   "value": 0,
+   "ref": null,
+   "tol": "<= 0",
+   "note": "iterations 6501 4044 5336 7754 4931 3396 3116 3109 3537 2795 2510 2421"
+  },
+  {
+   "name": "alpha 2: C_Lrms of the transient, D/h = 80 (no shedding above 1.91)",
+   "status": "PASS",
+   "value": 0.007191460279281114,
+   "ref": 0.0,
+   "tol": "\u00b1 0.01",
+   "note": "deviation +0.00719"
+  },
+  {
+   "name": "regression against baseline f2fca63 (98 metrics)",
    "status": "FAIL",
-   "value": 28.4352115750597,
+   "value": 41.12265661333153,
    "ref": null,
    "tol": "<= 1 (in units of the tolerance)",
-   "note": "rtol 0.0001, atol per metric; worst a2_Dh40_C_Lrms"
+   "note": "rtol 0.0001, atol per metric; worst a0_Dh40_St; not in baseline: a1.9_Dh160_C_L, a1.9_Dh160_C_D, a1.9_Dh160_C_M, a1.5_Dh160_C_L, a1.5_Dh160_C_D, a1.5_Dh160_C_Lrms, a1.5_Dh160_St, a1.5_Dh160_C_M, a1_Dh160_C_L, a1_Dh160_C_D, a1_Dh160_C_Lrms, a1_Dh160_St, a1_Dh160_C_M, a2_Dh80_transient_C_L, a2_Dh80_transient_C_D, a2_Dh80_transient_C_M, a1.9_Dh80_C_L, a1.9_Dh80_C_D, a1.9_Dh80_C_M, a1.5_Dh80_C_L, a1.5_Dh80_C_D, a1.5_Dh80_C_Lrms, a1.5_Dh80_St, a1.5_Dh80_C_M, a0.5_Dh80_C_L, a0.5_Dh80_C_D, a0.5_Dh80_C_Lrms, a0.5_Dh80_St, a0.5_Dh80_C_M, a1.9_Dh40_C_L, a1.9_Dh40_C_D, a1.9_Dh40_C_M, a1.5_Dh40_C_L, a1.5_Dh40_C_D, a1.5_Dh40_C_Lrms, a1.5_Dh40_St, a1.5_Dh40_C_M, a0.5_Dh40_C_L, a0.5_Dh40_C_D, a0.5_Dh40_C_Lrms, a0.5_Dh40_St, a0.5_Dh40_C_M, a4_Dh160_C_L, a4_Dh160_C_D, a4_Dh160_C_M, a3_Dh160_C_L, a3_Dh160_C_D, a3_Dh160_C_M, a2.5_Dh160_C_L, a2.5_Dh160_C_D, a2.5_Dh160_C_M, a4_Dh80_C_L, a4_Dh80_C_D, a4_Dh80_C_M, a3_Dh80_C_L, a3_Dh80_C_D, a3_Dh80_C_M, a2.5_Dh80_C_L, a2.5_Dh80_C_D, a2.5_Dh80_C_M, a4_Dh40_C_L, a4_Dh40_C_D, a4_Dh40_C_M, a3_Dh40_C_L, a3_Dh40_C_D, a3_Dh40_C_M, a2.5_Dh40_C_L, a2.5_Dh40_C_D, a2.5_Dh40_C_M"
   }
  ],
  "data": {
   "rows": [
    {
+    "alpha": 1.9,
+    "Dh": 160,
+    "cells": null,
+    "steady": false,
+    "St": 0.18937310548078234,
+    "C_L": -4.96434870280257,
+    "C_D": 0.32362380726563184,
+    "C_Lrms": 0.015061395167951543,
+    "C_Drms": 0.006181797993315033,
+    "C_M": 0.44061185722759116,
+    "C_Mrms": 0.00033854901608805884,
+    "C_Lrms_before": 0.03732307235229483,
+    "C_L_before": -4.970402406801025
+   },
+   {
+    "alpha": 1.5,
+    "Dh": 160,
+    "cells": null,
+    "steady": false,
+    "St": 0.18861991164340297,
+    "C_L": -3.8783594076213888,
+    "C_D": 0.7940684056967416,
+    "C_Lrms": 0.47284078348164227,
+    "C_Drms": 0.16600921260554638,
+    "C_M": 0.3463319535966545,
+    "C_Mrms": 0.009705040776929916,
+    "C_Lrms_before": 0.4730406671812506,
+    "C_L_before": -3.87739296229377
+   },
+   {
+    "alpha": 1,
+    "Dh": 160,
+    "cells": null,
+    "steady": false,
+    "St": 0.19302853267984305,
+    "C_L": -2.486172152323124,
+    "C_D": 1.089779559028903,
+    "C_Lrms": 0.4998774311714597,
+    "C_Drms": 0.13357410401197642,
+    "C_M": 0.22995492778876628,
+    "C_Mrms": 0.009060287212608532,
+    "C_Lrms_before": 0.5004431180459137,
+    "C_L_before": -2.4857793120685643
+   },
+   {
+    "alpha": 2,
+    "Dh": 80,
+    "cells": null,
+    "steady": false,
+    "St": 0.18056181199935117,
+    "C_L": -5.3237318555523165,
+    "C_D": 0.29052348549641704,
+    "C_Lrms": 0.007191460279281114,
+    "C_Drms": 0.002764998410062941,
+    "C_M": 0.471573272567812,
+    "C_Mrms": 0.00017843927736252413,
+    "C_Lrms_before": 0.06262150355392414,
+    "C_L_before": -5.329738014296454
+   },
+   {
+    "alpha": 1.9,
+    "Dh": 80,
+    "cells": null,
+    "steady": false,
+    "St": 0.18573709136980115,
+    "C_L": -4.9587885926714215,
+    "C_D": 0.3588597875131874,
+    "C_Lrms": 0.1060485022208148,
+    "C_Drms": 0.040480876022734216,
+    "C_M": 0.44747471787267373,
+    "C_Mrms": 0.0024120191064099703,
+    "C_Lrms_before": 0.12061122662244783,
+    "C_L_before": -4.965377628478566
+   },
+   {
+    "alpha": 1.5,
+    "Dh": 80,
+    "cells": null,
+    "steady": false,
+    "St": 0.18858641814270874,
+    "C_L": -3.8501033741557538,
+    "C_D": 0.8030754857433765,
+    "C_Lrms": 0.47683842429803563,
+    "C_Drms": 0.16698218512541563,
+    "C_M": 0.3507337991436549,
+    "C_Mrms": 0.0099766791552016,
+    "C_Lrms_before": 0.4771382986340128,
+    "C_L_before": -3.8491253717741536
+   },
+   {
+    "alpha": 1,
+    "Dh": 80,
+    "cells": null,
+    "steady": false,
+    "St": 0.19295289661624282,
+    "C_L": -2.468129294311071,
+    "C_D": 1.0943706658042847,
+    "C_Lrms": 0.4992092163920953,
+    "C_Drms": 0.13269701187453695,
+    "C_M": 0.23216769621618802,
+    "C_Mrms": 0.009204605005791318,
+    "C_Lrms_before": 0.4997705186721517,
+    "C_L_before": -2.46774387015742
+   },
+   {
+    "alpha": 0.5,
+    "Dh": 80,
+    "cells": null,
+    "steady": false,
+    "St": 0.19387766291751765,
+    "C_L": -1.207408982421472,
+    "C_D": 1.2650783103185375,
+    "C_Lrms": 0.4859216063747925,
+    "C_Drms": 0.07438732295749005,
+    "C_M": 0.11577816307203018,
+    "C_Mrms": 0.008289483156020057,
+    "C_Lrms_before": 0.48680950357041014,
+    "C_L_before": -1.207365817885269
+   },
+   {
+    "alpha": 0,
+    "Dh": 80,
+    "cells": null,
+    "steady": false,
+    "St": 0.19468250097683362,
+    "C_L": -9.346861007871386e-05,
+    "C_D": 1.323073994357725,
+    "C_Lrms": 0.47429515610105744,
+    "C_Drms": 0.031070260335299544,
+    "C_M": -7.042552732322219e-05,
+    "C_Mrms": 0.00786453745176741,
+    "C_Lrms_before": 0.45622474924085965,
+    "C_L_before": -0.0038268845736684886
+   },
+   {
+    "alpha": 1.9,
+    "Dh": 40,
+    "cells": null,
+    "steady": false,
+    "St": 0.17955398878454196,
+    "C_L": -4.875318365598936,
+    "C_D": 0.4890258384594903,
+    "C_Lrms": 0.3348577345006364,
+    "C_Drms": 0.12776968875179642,
+    "C_M": 0.47290681199883955,
+    "C_Mrms": 0.008028292398310865,
+    "C_Lrms_before": 0.33509137889353824,
+    "C_L_before": -4.875452099443402
+   },
+   {
+    "alpha": 1.5,
+    "Dh": 40,
+    "cells": null,
+    "steady": false,
+    "St": 0.1881414987813858,
+    "C_L": -3.7284174280614018,
+    "C_D": 0.8574082852088054,
+    "C_Lrms": 0.5134122059688939,
+    "C_Drms": 0.17663324962735338,
+    "C_M": 0.3675597189141277,
+    "C_Mrms": 0.011107218660463717,
+    "C_Lrms_before": 0.5141133624438693,
+    "C_L_before": -3.7271683505447855
+   },
+   {
+    "alpha": 1,
+    "Dh": 40,
+    "cells": null,
+    "steady": false,
+    "St": 0.19236293384605485,
+    "C_L": -2.3923428110200677,
+    "C_D": 1.1293325006143335,
+    "C_Lrms": 0.517638067567941,
+    "C_Drms": 0.13440571884497574,
+    "C_M": 0.2404888202618238,
+    "C_Mrms": 0.009982722629575133,
+    "C_Lrms_before": 0.5182287644003768,
+    "C_L_before": -2.391943138744703
+   },
+   {
+    "alpha": 0.5,
+    "Dh": 40,
+    "cells": null,
+    "steady": false,
+    "St": 0.1931066674793747,
+    "C_L": -1.1753341927655319,
+    "C_D": 1.284435520225285,
+    "C_Lrms": 0.4931914049312877,
+    "C_Drms": 0.07374076394893389,
+    "C_M": 0.11839203121159897,
+    "C_Mrms": 0.008741327319455705,
+    "C_Lrms_before": 0.49372049203573937,
+    "C_L_before": -1.175240525511925
+   },
+   {
+    "alpha": 0,
+    "Dh": 40,
+    "cells": null,
+    "steady": false,
+    "St": 0.19345128446914786,
+    "C_L": -0.0010802712306003208,
+    "C_D": 1.3335228837361561,
+    "C_Lrms": 0.47728217071867457,
+    "C_Drms": 0.031450300412684595,
+    "C_M": -0.0008039073701541213,
+    "C_Mrms": 0.00827258122686574,
+    "C_Lrms_before": 0.4777245524101122,
+    "C_L_before": -0.0012181225178246426
+   },
+   {
+    "alpha": 4,
+    "Dh": 160,
+    "cells": null,
+    "steady": true,
+    "C_L": -17.557645497848,
+    "C_D": -0.06610354429800007,
+    "C_M": 0.9104248499945712,
+    "iterations": 6501,
+    "converged": true
+   },
+   {
+    "alpha": 3,
+    "Dh": 160,
+    "cells": null,
+    "steady": true,
+    "C_L": -10.319427834679999,
+    "C_D": 0.03132891052,
+    "C_M": 0.6979618995512707,
+    "iterations": 4044,
+    "converged": true
+   },
+   {
+    "alpha": 2.5,
+    "Dh": 160,
+    "cells": null,
+    "steady": true,
+    "C_L": -7.600449273652,
+    "C_D": 0.1437732445078,
+    "C_M": 0.5816097440208465,
+    "iterations": 5336,
+    "converged": true
+   },
+   {
     "alpha": 2,
     "Dh": 160,
-    "cells": 208159,
-    "St": 0.18061283842028908,
-    "C_L": -5.359940193013212,
-    "C_D": 0.28863990507949694,
-    "C_Lrms": 0.005272679777187365,
-    "C_Drms": 0.002034937731429112,
-    "C_M": 0.4647235892993586,
-    "C_Mrms": 0.00013055548315702199
+    "cells": null,
+    "steady": true,
+    "C_L": -5.359808654375999,
+    "C_D": 0.28967701953434,
+    "C_M": 0.464614468606441,
+    "iterations": 7754,
+    "converged": true
    },
    {
-    "alpha": 0,
-    "Dh": 40,
-    "cells": 35227,
-    "St": 0.19425009245405747,
-    "C_L": -0.001084293751993848,
-    "C_D": 1.3350024736043644,
-    "C_Lrms": 0.4772621401009464,
-    "C_Drms": 0.031421830982036755,
-    "C_M": -0.0008474228763066356,
-    "C_Mrms": 0.008295301881340936
-   },
-   {
-    "alpha": 0,
+    "alpha": 4,
     "Dh": 80,
-    "cells": 74572,
-    "St": 0.19485526042060974,
-    "C_L": -8.955991963008957e-05,
-    "C_D": 1.322806046816496,
-    "C_Lrms": 0.47358655902327584,
-    "C_Drms": 0.031002895924145735,
-    "C_M": -7.101123416284707e-05,
-    "C_Mrms": 0.00786318702076452
+    "cells": null,
+    "steady": true,
+    "C_L": -17.425774473182,
+    "C_D": -0.06975377721800007,
+    "C_M": 0.9352900041309188,
+    "iterations": 4931,
+    "converged": true
    },
    {
-    "alpha": 1,
-    "Dh": 40,
-    "cells": 35227,
-    "St": 0.19255708263234375,
-    "C_L": -2.3906758532769783,
-    "C_D": 1.12933343057956,
-    "C_Lrms": 0.5168385415144365,
-    "C_Drms": 0.13414086378530457,
-    "C_M": 0.24057341257362386,
-    "C_Mrms": 0.009960086789080405
-   },
-   {
-    "alpha": 1,
+    "alpha": 3,
     "Dh": 80,
-    "cells": 74572,
-    "St": 0.19301581373758384,
-    "C_L": -2.467740909432709,
-    "C_D": 1.094304549056236,
-    "C_Lrms": 0.4989166103335033,
-    "C_Drms": 0.13257655731277077,
-    "C_M": 0.23215434447527536,
-    "C_Mrms": 0.009197440643937883
+    "cells": null,
+    "steady": true,
+    "C_L": -10.255963474654,
+    "C_D": 0.031353868449999975,
+    "C_M": 0.7105756148766105,
+    "iterations": 3396,
+    "converged": true
    },
    {
-    "alpha": 2,
-    "Dh": 40,
-    "cells": 35227,
-    "St": 0.1827489555309038,
-    "C_L": -5.099133136719908,
-    "C_D": 0.32519640990158305,
-    "C_Lrms": 0.08455873580766453,
-    "C_Drms": 0.032612086088940916,
-    "C_M": 0.4999002308088508,
-    "C_Mrms": 0.002073133440388687
+    "alpha": 2.5,
+    "Dh": 80,
+    "cells": null,
+    "steady": true,
+    "C_L": -7.5513340272019995,
+    "C_D": 0.1450880242568,
+    "C_M": 0.5900667367786531,
+    "iterations": 3116,
+    "converged": true
    },
    {
     "alpha": 2,
     "Dh": 80,
-    "cells": 74572,
-    "St": 0.1807836184238875,
-    "C_L": -5.315010437333993,
-    "C_D": 0.29141085070625233,
-    "C_Lrms": 0.008728197754267978,
-    "C_Drms": 0.00333889868178233,
-    "C_M": 0.4708105110558263,
-    "C_Mrms": 0.00021626245079452188
+    "cells": null,
+    "steady": true,
+    "C_L": -5.3168854018079985,
+    "C_D": 0.29229755852734,
+    "C_M": 0.46999482295935746,
+    "iterations": 3109,
+    "converged": true
+   },
+   {
+    "alpha": 4,
+    "Dh": 40,
+    "cells": null,
+    "steady": true,
+    "C_L": -16.632475534974,
+    "C_D": -0.09304157833199996,
+    "C_M": 1.0448008156278557,
+    "iterations": 3537,
+    "converged": true
+   },
+   {
+    "alpha": 3,
+    "Dh": 40,
+    "cells": null,
+    "steady": true,
+    "C_L": -9.881292568018,
+    "C_D": 0.03131495635799994,
+    "C_M": 0.7683565648823713,
+    "iterations": 2795,
+    "converged": true
+   },
+   {
+    "alpha": 2.5,
+    "Dh": 40,
+    "cells": null,
+    "steady": true,
+    "C_L": -7.285113685829999,
+    "C_D": 0.1521734552366,
+    "C_M": 0.6295083589047714,
+    "iterations": 2510,
+    "converged": true
+   },
+   {
+    "alpha": 2,
+    "Dh": 40,
+    "cells": null,
+    "steady": true,
+    "C_L": -5.109314780576,
+    "C_D": 0.30498747119259995,
+    "C_M": 0.4952070743514928,
+    "iterations": 2421,
+    "converged": true
    }
   ],
   "metrics": {
-   "a2_Dh160_C_L": -5.359940193013212,
-   "a2_Dh160_C_D": 0.28863990507949694,
-   "a2_Dh160_C_Lrms": 0.005272679777187365,
-   "a2_Dh160_C_M": 0.4647235892993586,
-   "a0_Dh40_C_L": -0.001084293751993848,
-   "a0_Dh40_C_D": 1.3350024736043644,
-   "a0_Dh40_C_Lrms": 0.4772621401009464,
-   "a0_Dh40_St": 0.19425009245405747,
-   "a0_Dh40_C_M": -0.0008474228763066356,
-   "a0_Dh80_C_L": -8.955991963008957e-05,
-   "a0_Dh80_C_D": 1.322806046816496,
-   "a0_Dh80_C_Lrms": 0.47358655902327584,
-   "a0_Dh80_St": 0.19485526042060974,
-   "a0_Dh80_C_M": -7.101123416284707e-05,
-   "a1_Dh40_C_L": -2.3906758532769783,
-   "a1_Dh40_C_D": 1.12933343057956,
-   "a1_Dh40_C_Lrms": 0.5168385415144365,
-   "a1_Dh40_St": 0.19255708263234375,
-   "a1_Dh40_C_M": 0.24057341257362386,
-   "a1_Dh80_C_L": -2.467740909432709,
-   "a1_Dh80_C_D": 1.094304549056236,
-   "a1_Dh80_C_Lrms": 0.4989166103335033,
-   "a1_Dh80_St": 0.19301581373758384,
-   "a1_Dh80_C_M": 0.23215434447527536,
-   "a2_Dh40_C_L": -5.099133136719908,
-   "a2_Dh40_C_D": 0.32519640990158305,
-   "a2_Dh40_C_Lrms": 0.08455873580766453,
-   "a2_Dh40_C_M": 0.4999002308088508,
-   "a2_Dh80_C_L": -5.315010437333993,
-   "a2_Dh80_C_D": 0.29141085070625233,
-   "a2_Dh80_C_Lrms": 0.008728197754267978,
-   "a2_Dh80_C_M": 0.4708105110558263
+   "a1.9_Dh160_C_L": -4.96434870280257,
+   "a1.9_Dh160_C_D": 0.32362380726563184,
+   "a1.9_Dh160_C_M": 0.44061185722759116,
+   "a1.5_Dh160_C_L": -3.8783594076213888,
+   "a1.5_Dh160_C_D": 0.7940684056967416,
+   "a1.5_Dh160_C_Lrms": 0.47284078348164227,
+   "a1.5_Dh160_St": 0.18861991164340297,
+   "a1.5_Dh160_C_M": 0.3463319535966545,
+   "a1_Dh160_C_L": -2.486172152323124,
+   "a1_Dh160_C_D": 1.089779559028903,
+   "a1_Dh160_C_Lrms": 0.4998774311714597,
+   "a1_Dh160_St": 0.19302853267984305,
+   "a1_Dh160_C_M": 0.22995492778876628,
+   "a2_Dh80_transient_C_L": -5.3237318555523165,
+   "a2_Dh80_transient_C_D": 0.29052348549641704,
+   "a2_Dh80_transient_C_M": 0.471573272567812,
+   "a1.9_Dh80_C_L": -4.9587885926714215,
+   "a1.9_Dh80_C_D": 0.3588597875131874,
+   "a1.9_Dh80_C_M": 0.44747471787267373,
+   "a1.5_Dh80_C_L": -3.8501033741557538,
+   "a1.5_Dh80_C_D": 0.8030754857433765,
+   "a1.5_Dh80_C_Lrms": 0.47683842429803563,
+   "a1.5_Dh80_St": 0.18858641814270874,
+   "a1.5_Dh80_C_M": 0.3507337991436549,
+   "a1_Dh80_C_L": -2.468129294311071,
+   "a1_Dh80_C_D": 1.0943706658042847,
+   "a1_Dh80_C_Lrms": 0.4992092163920953,
+   "a1_Dh80_St": 0.19295289661624282,
+   "a1_Dh80_C_M": 0.23216769621618802,
+   "a0.5_Dh80_C_L": -1.207408982421472,
+   "a0.5_Dh80_C_D": 1.2650783103185375,
+   "a0.5_Dh80_C_Lrms": 0.4859216063747925,
+   "a0.5_Dh80_St": 0.19387766291751765,
+   "a0.5_Dh80_C_M": 0.11577816307203018,
+   "a0_Dh80_C_L": -9.346861007871386e-05,
+   "a0_Dh80_C_D": 1.323073994357725,
+   "a0_Dh80_C_Lrms": 0.47429515610105744,
+   "a0_Dh80_St": 0.19468250097683362,
+   "a0_Dh80_C_M": -7.042552732322219e-05,
+   "a1.9_Dh40_C_L": -4.875318365598936,
+   "a1.9_Dh40_C_D": 0.4890258384594903,
+   "a1.9_Dh40_C_M": 0.47290681199883955,
+   "a1.5_Dh40_C_L": -3.7284174280614018,
+   "a1.5_Dh40_C_D": 0.8574082852088054,
+   "a1.5_Dh40_C_Lrms": 0.5134122059688939,
+   "a1.5_Dh40_St": 0.1881414987813858,
+   "a1.5_Dh40_C_M": 0.3675597189141277,
+   "a1_Dh40_C_L": -2.3923428110200677,
+   "a1_Dh40_C_D": 1.1293325006143335,
+   "a1_Dh40_C_Lrms": 0.517638067567941,
+   "a1_Dh40_St": 0.19236293384605485,
+   "a1_Dh40_C_M": 0.2404888202618238,
+   "a0.5_Dh40_C_L": -1.1753341927655319,
+   "a0.5_Dh40_C_D": 1.284435520225285,
+   "a0.5_Dh40_C_Lrms": 0.4931914049312877,
+   "a0.5_Dh40_St": 0.1931066674793747,
+   "a0.5_Dh40_C_M": 0.11839203121159897,
+   "a0_Dh40_C_L": -0.0010802712306003208,
+   "a0_Dh40_C_D": 1.3335228837361561,
+   "a0_Dh40_C_Lrms": 0.47728217071867457,
+   "a0_Dh40_St": 0.19345128446914786,
+   "a0_Dh40_C_M": -0.0008039073701541213,
+   "a4_Dh160_C_L": -17.557645497848,
+   "a4_Dh160_C_D": -0.06610354429800007,
+   "a4_Dh160_C_M": 0.9104248499945712,
+   "a3_Dh160_C_L": -10.319427834679999,
+   "a3_Dh160_C_D": 0.03132891052,
+   "a3_Dh160_C_M": 0.6979618995512707,
+   "a2.5_Dh160_C_L": -7.600449273652,
+   "a2.5_Dh160_C_D": 0.1437732445078,
+   "a2.5_Dh160_C_M": 0.5816097440208465,
+   "a2_Dh160_C_L": -5.359808654375999,
+   "a2_Dh160_C_D": 0.28967701953434,
+   "a2_Dh160_C_M": 0.464614468606441,
+   "a4_Dh80_C_L": -17.425774473182,
+   "a4_Dh80_C_D": -0.06975377721800007,
+   "a4_Dh80_C_M": 0.9352900041309188,
+   "a3_Dh80_C_L": -10.255963474654,
+   "a3_Dh80_C_D": 0.031353868449999975,
+   "a3_Dh80_C_M": 0.7105756148766105,
+   "a2.5_Dh80_C_L": -7.5513340272019995,
+   "a2.5_Dh80_C_D": 0.1450880242568,
+   "a2.5_Dh80_C_M": 0.5900667367786531,
+   "a2_Dh80_C_L": -5.3168854018079985,
+   "a2_Dh80_C_D": 0.29229755852734,
+   "a2_Dh80_C_M": 0.46999482295935746,
+   "a4_Dh40_C_L": -16.632475534974,
+   "a4_Dh40_C_D": -0.09304157833199996,
+   "a4_Dh40_C_M": 1.0448008156278557,
+   "a3_Dh40_C_L": -9.881292568018,
+   "a3_Dh40_C_D": 0.03131495635799994,
+   "a3_Dh40_C_M": 0.7683565648823713,
+   "a2.5_Dh40_C_L": -7.285113685829999,
+   "a2.5_Dh40_C_D": 0.1521734552366,
+   "a2.5_Dh40_C_M": 0.6295083589047714,
+   "a2_Dh40_C_L": -5.109314780576,
+   "a2_Dh40_C_D": 0.30498747119259995,
+   "a2_Dh40_C_M": 0.4952070743514928
   }
  },
  "figures": [],
- "accepted_from": "f2fca63_hk2v2506"
+ "accepted_from": "39728b8"
 }

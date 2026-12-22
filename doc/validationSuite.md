@@ -1963,7 +1963,7 @@ following the vorticity in 2D-2):
   an adapting mesh.
 - 2D-1 needs far fewer cells and iterations than the uniform mesh, and runs serially.
 
-### V12 complete (2026-12-22, key 39728b8)
+### V12 complete (2026-12-22, key 39728b8; baseline accepted by the user)
 
 α = 0, 0.5, 1, 1.5, 1.9 shedding, 2, 2.5, 3, 4 steady; cost settings in `doc/hpcBudgetPlan.md` §7. References: figure
 11 for α = 0, 1 (C_D) and 2, the body-fitted solution (M 128) for the rest; tolerances 2 % or 0.02 for the
