@@ -177,3 +177,5 @@ fixed meshes cannot do. The same-host cost benchmark of immersed against body-fi
   engine after the base mesh). Any first refinement that reached a cyclic patch crashed, 2-D and
   3-D, stock `dynamicRefineFvMesh` too. Runs `~/runs/cyclicamr`; G12 at 39728b8 PASS, regression 0
   against 65016a7.
+- 2026-12-22: V9 (AMR against uniform, solution-adaptive 2D-2 and moving cylinders) PASS at 39728b8, baseline
+  accepted (user). Open, its own topic (user): the force jumps after wake adaptations, finding 56.

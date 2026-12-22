@@ -1824,6 +1824,22 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
      not a regression metric): 4.1e-13 over 15 refinements; G12 at 1111a44 (draco, 17 min) PASS,
      regression 0.
 
+56. **Force jumps at the steps after an adaptation, wake refinement: OPEN** (2026-12-22, V9, DFG 2D-2;
+   user: its own topic, to be addressed later). Runs `~/runs/suite/39728b8/{V9,V9_rule1}`,
+   `~/runs/v9/rules/`, evaluation `~/runs/v9/cmp.py`.
+   - Symptom: with the wake refined by vorticity (level 2, every 6 steps) C_L departs from its periodic
+     signal at the step after an adaptation by 0.5 % of the amplitude (median) and up to 1.8 to 2.5 %, and by
+     0.1 to 0.2 % at the steps between adaptations; uniform mesh 0.002 %. St and the mean amplitude are
+     not affected (V9 PASS), but single-step extremes are not usable. Independent of load balancing.
+   - Known: the size of the finest band around the body does not change it (two cell layers, D/2, D). With
+     a static level-2 box over the wake, where only cells outside the box change, it drops to 0.003 %
+     (median; largest 0.04 %). So it comes from the wake cells that change level, not from the cells at the
+     body. This is with findings 53 and 54 fixed (flux projection, linear prolongation of U).
+   - Not known: which mapped quantity causes it (U and its old-time level at coarsening, the flux
+     projection with its ddtCorr, the pressure).
+   - To start from: refinement and coarsening apart (`unrefine false`), then the mapped fields one at a time, on
+     2D-2 from a developed state; judge by the deviation from the harmonic fit (`v9.harmonics`).
+
 ### Decisions (2026-11-07)
 
 - **D1** Tier-1 baseline accepted from 5008932 (`validation/suite/baseline/`), V12 with its FAIL;
@@ -1910,7 +1926,7 @@ equal within 3e-8. User: V14 3D-3Z p uses GAMG algebraicPair (ae4d6b8), V10 unst
 all resolutions (d2c108a; the steady solve unchanged). Physics class: the baselines change at the next
 run. G12 c) also refines across the cyclic patches (finding 55, user, 1111a44).
 
-### V9 AMR against the uniform fine mesh (2026-12-22, key 39728b8)
+### V9 AMR against the uniform fine mesh (2026-12-22, key 39728b8; baseline accepted by the user)
 
 Judged against the mesh effect: |AMR − uniform fine| / |uniform fine − uniform coarse| ≤ 1 for every
 quantity. All PASS with the finest level within one diameter of the body (channel level 1, wake level 2
@@ -1930,6 +1946,6 @@ following the vorticity in 2D-2):
 - **Force jumps.** The force jumps at the step after an adaptation (interpolated fields): in 2D-2 by up to
   1.8 % of the lift amplitude (r.m.s. of the deviation from the periodic signal 0.4 %, uniform 0.002 %). The
   peaks and St of all meshes are taken from a harmonic fit (equal to the extremes of the history
-  within 2e-5 on the uniform meshes); the jump is a REPORT. Extremes of a single step are not reliable on
+  within 2e-5 on the uniform meshes); the jump is a REPORT (user, 2026-12-22; finding 56, open). Extremes of a single step are not reliable on
   an adapting mesh.
 - 2D-1 needs far fewer cells and iterations than the uniform mesh, and runs serially.
