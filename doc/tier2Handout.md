@@ -4,7 +4,7 @@ Branch `feature_iddes_from_scalar_secondOrder`, pushed to origin at 690bd53 (thi
 after). Main tree `~/Codes/openFoam.ibm`, built with OpenFOAM v2412 at 2190505 (2026-11-15; the last
 commit touching src, applications or tutorials, so it is the suite key). Nothing is running.
 
-## Status 2026-12-23
+## Status 2026-12-23 (latest; the sections below are the history)
 
 - **Finding 56 fixed** (a6a86fb, now the suite key): force jumps after adaptations in parallel runs. Coarsening left
   the coupled patches of the old velocities unevaluated; two smaller defects on reversed and new faces fixed with it
@@ -14,7 +14,7 @@ commit touching src, applications or tutorials, so it is the suite key). Nothing
 - The V9 run of a6a86fb shared eridanus (32 cores) between more than 70 ranks: its core-hours are not usable, the cost
   figures stay those of 39728b8.
 
-## Status 2026-12-22 (latest; the sections below are the history)
+## Status 2026-12-22
 
 - **V8, V9, V12 complete** at suite key 39728b8 on the workstations (HoreKa 2 down), all PASS, baselines
   accepted by the user (6585dd1 V9, 1da79ef V12, 2501eed V8). Runs `~/runs/suite/39728b8/{V8,V9,V12}`. Local
