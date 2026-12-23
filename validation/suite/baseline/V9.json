@@ -11,12 +11,12 @@
  ],
  "KIND": "case",
  "TIER": 2,
- "commit": "39728b8",
- "suite": "69b5bab",
- "status": "PASS",
- "started": "2026-12-22 11:12:19",
- "seconds": 1522.3,
- "cases": "/home/ws/xt8786/runs/suite/39728b8/V9",
+ "commit": "a6a86fb",
+ "suite": "a6a86fb",
+ "status": "FAIL",
+ "started": "2026-12-22 21:17:33",
+ "seconds": 15435.2,
+ "cases": "/home/ws/xt8786/runs/suite/a6a86fb/V9",
  "checks": [
   {
    "name": "2D-1 C_D: |AMR - uniform| / |uniform D/h 80 - uniform D/h 40|",
@@ -37,7 +37,7 @@
   {
    "name": "2D-1 dp: |AMR - uniform| / |uniform D/h 80 - uniform D/h 40|",
    "status": "PASS",
-   "value": 0.016518080667700677,
+   "value": 0.016518080667733522,
    "ref": null,
    "tol": "<= 1",
    "note": "uniform 0.116191 0.117078, AMR 0.117092 (+0.0125 %); reference 0.11752"
@@ -53,133 +53,133 @@
   {
    "name": "2D-1: core-hours AMR / uniform",
    "status": "REPORT",
-   "value": 0.00942247861936186,
+   "value": 0.0014316841646716354,
    "ref": null,
    "tol": null,
-   "note": "0.06 against 6.37 core-h, 67271 against 577280 cells"
+   "note": "0.136 against 95.1 core-h, 67271 against 577280 cells"
   },
   {
    "name": "2D-2 St: |AMR - uniform| / |uniform D/h 80 - uniform D/h 40|",
    "status": "PASS",
-   "value": 0.2850922040739426,
+   "value": 0.2854027630554276,
    "ref": null,
    "tol": "<= 1",
-   "note": "uniform 0.300732 0.301589, AMR 0.301345 (-0.0811 %); reference 0.30184"
+   "note": "uniform 0.300732 0.301589, AMR 0.301344 (-0.0811 %); reference 0.30184"
   },
   {
    "name": "2D-2 C_Dmax: |AMR - uniform| / |uniform D/h 80 - uniform D/h 40|",
    "status": "PASS",
-   "value": 0.0056064756165348124,
+   "value": 0.006155949089383449,
    "ref": null,
    "tol": "<= 1",
-   "note": "uniform 3.2575 3.23199, AMR 3.23185 (-0.00443 %); reference 3.22739"
+   "note": "uniform 3.2575 3.23199, AMR 3.23183 (-0.00486 %); reference 3.22739"
   },
   {
    "name": "2D-2 C_Dmin: |AMR - uniform| / |uniform D/h 80 - uniform D/h 40|",
    "status": "PASS",
-   "value": 0.0029540279940150067,
+   "value": 0.0028787911028110816,
    "ref": null,
    "tol": "<= 1",
-   "note": "uniform 3.19252 3.1687, AMR 3.16863 (-0.00222 %); reference 3.16426"
+   "note": "uniform 3.19252 3.1687, AMR 3.16863 (-0.00216 %); reference 3.16426"
   },
   {
    "name": "2D-2 C_Lmax: |AMR - uniform| / |uniform D/h 80 - uniform D/h 40|",
    "status": "PASS",
-   "value": 0.10547176819662726,
+   "value": 0.10769793183513003,
    "ref": null,
    "tol": "<= 1",
-   "note": "uniform 1.00205 0.987593, AMR 0.986068 (-0.154 %); reference 0.98657"
+   "note": "uniform 1.00205 0.987593, AMR 0.986036 (-0.158 %); reference 0.98657"
   },
   {
    "name": "2D-2 C_Lmin: |AMR - uniform| / |uniform D/h 80 - uniform D/h 40|",
    "status": "PASS",
-   "value": 0.0941143687409735,
+   "value": 0.09524488281756704,
    "ref": null,
    "tol": "<= 1",
-   "note": "uniform -1.0388 -1.02269, AMR -1.02117 (-0.148 %); reference -1.02129"
+   "note": "uniform -1.0388 -1.02269, AMR -1.02115 (-0.15 %); reference -1.02129"
   },
   {
    "name": "2D-2: core-hours AMR / uniform",
    "status": "REPORT",
-   "value": 0.13220166247332718,
+   "value": 0.1199661540599068,
    "ref": null,
    "tol": null,
-   "note": "3.32 against 25.1 core-h, 102434 against 577280 cells"
+   "note": "14.3 against 119 core-h, 102476 against 577280 cells"
   },
   {
    "name": "2D-2: largest deviation of C_L from its harmonic fit / amplitude, AMR (force jumps)",
    "status": "REPORT",
-   "value": 0.018408110871459375,
+   "value": 0.00046102156979765924,
    "ref": null,
    "tol": null,
-   "note": "r.m.s. 0.0036; uniform mesh 6e-05, 1.9e-05"
+   "note": "r.m.s. 9.2e-05; uniform mesh 6e-05, 1.9e-05"
   },
   {
    "name": "oscillating cylinder: rms(F_x) difference AMR - uniform / the same of the uniform 84 mesh",
    "status": "PASS",
-   "value": 0.3094069338343801,
+   "value": 0.3097005190697187,
    "ref": null,
    "tol": "<= 1",
-   "note": "0.000967 and 0.00312 of rms F_x; 38 refinements, 34 coarsenings"
+   "note": "0.000968 and 0.00312 of rms F_x; 38 refinements, 34 coarsenings"
   },
   {
    "name": "oscillating cylinder: core-hours AMR / uniform",
    "status": "REPORT",
-   "value": 0.2092342554999528,
+   "value": 0.27245138810835107,
    "ref": null,
    "tol": null,
-   "note": "0.0123 against 0.0588 core-h, 9318 against 28224 cells"
+   "note": "0.0337 against 0.124 core-h, 9318 against 28224 cells"
   },
   {
    "name": "translating cylinder: rms(F_x) difference AMR - uniform / the same of the uniform 84 mesh",
    "status": "PASS",
-   "value": 0.10171857118431638,
+   "value": 0.10228887547875506,
    "ref": null,
    "tol": "<= 1",
-   "note": "0.000304 and 0.00299 of rms F_x; 153 refinements, 120 coarsenings"
+   "note": "0.000306 and 0.00299 of rms F_x; 153 refinements, 120 coarsenings"
   },
   {
    "name": "translating cylinder: core-hours AMR / uniform",
    "status": "REPORT",
-   "value": 0.21020685489959234,
+   "value": 0.36172639674969853,
    "ref": null,
    "tol": null,
-   "note": "0.0387 against 0.184 core-h, 9333 against 28224 cells"
+   "note": "0.0925 against 0.256 core-h, 9333 against 28224 cells"
   },
   {
-   "name": "baseline",
-   "status": "REPORT",
-   "value": 22,
+   "name": "regression against baseline 39728b8 (22 metrics)",
+   "status": "FAIL",
+   "value": 56.06688019685992,
    "ref": null,
-   "tol": null,
-   "note": "no stored baseline: this run can be accepted as one"
+   "tol": "<= 1 (in units of the tolerance)",
+   "note": "rtol 0.0001, atol 0; worst gal_amr"
   }
  ],
  "data": {
   "re20": {
    "uniform_coarse": {
     "cells": 144320,
-    "core_h": 0.27373333333333333,
+    "core_h": 0.3164,
     "Dh": 40.0,
     "C_D": 5.583721986049999,
     "C_L": 0.010298928547549997,
-    "dp": 0.11619077826013671,
+    "dp": 0.11619077826013677,
     "L_a": 0.08477174820072231,
     "converged": true
    },
    "uniform": {
     "cells": 577280,
-    "core_h": 6.371288888888889,
+    "core_h": 95.08808888888889,
     "Dh": 80.0,
     "C_D": 5.580115672449998,
     "C_L": 0.010562268725549998,
-    "dp": 0.1170777298400561,
+    "dp": 0.11707772984005607,
     "L_a": 0.08459966650300055,
     "converged": true
    },
    "amr": {
     "cells": 67271,
-    "core_h": 0.060033333333333334,
+    "core_h": 0.1361361111111111,
     "Dh": 80.0,
     "C_D": 5.579466748699998,
     "C_L": 0.010434831554899998,
@@ -191,42 +191,42 @@
   "re100": {
    "uniform_coarse": {
     "cells": 144320,
-    "core_h": 4.594377777777777,
+    "core_h": 11.236177777777778,
     "St": 0.30073158688974555,
-    "C_Dmax": 3.257504416509485,
-    "C_Dmin": 3.1925190567352395,
-    "C_Lmax": 1.0020548654836179,
-    "C_Lmin": -1.0388047593267706,
-    "residual_rms": 1.6763915197860325e-05,
-    "residual_max": 5.1694813192783046e-05
+    "C_Dmax": 3.257504416509488,
+    "C_Dmin": 3.1925190567352426,
+    "C_Lmax": 1.0020548654836172,
+    "C_Lmin": -1.0388047593267686,
+    "residual_rms": 1.6763915197863212e-05,
+    "residual_max": 5.1694813191477524e-05
    },
    "uniform": {
     "cells": 577280,
-    "core_h": 25.1192,
+    "core_h": 118.99671111111111,
     "St": 0.3015890767879925,
-    "C_Dmax": 3.231990860200097,
-    "C_Dmin": 3.1686971132162447,
-    "C_Lmax": 0.9875932359371794,
-    "C_Lmin": -1.0226873004927528,
-    "residual_rms": 1.9304828216240168e-05,
-    "residual_max": 5.994974453082675e-05
+    "C_Dmax": 3.2319908602000957,
+    "C_Dmin": 3.168697113216243,
+    "C_Lmax": 0.9875932359371786,
+    "C_Lmin": -1.0226873004927544,
+    "residual_rms": 1.930482821624e-05,
+    "residual_max": 5.994974453204172e-05
    },
    "amr": {
-    "cells": 102434,
-    "core_h": 3.3207999999999998,
-    "St": 0.30134461310293015,
-    "C_Dmax": 3.2318478190687574,
-    "C_Dmin": 3.1686267425282177,
-    "C_Lmax": 0.986067942297912,
-    "C_Lmin": -1.0211704160288806,
-    "residual_rms": 0.0036180858139972898,
-    "residual_max": 0.018408110871459375
+    "cells": 102476,
+    "core_h": 14.275577777777778,
+    "St": 0.3013443468017407,
+    "C_Dmax": 3.231833800046366,
+    "C_Dmin": 3.1686285348171888,
+    "C_Lmax": 0.9860357483440614,
+    "C_Lmin": -1.0211521950147917,
+    "residual_rms": 9.24528923144779e-05,
+    "residual_max": 0.00046102156979765924
    }
   },
   "osc": {
    "uniform_coarse": {
     "cells": 7056,
-    "core_h": 0.011016666666666666,
+    "core_h": 0.025402777777777778,
     "changes": [
      0,
      0
@@ -234,7 +234,7 @@
    },
    "uniform": {
     "cells": 28224,
-    "core_h": 0.058838888888888885,
+    "core_h": 0.12356944444444445,
     "changes": [
      0,
      0
@@ -242,7 +242,7 @@
    },
    "amr": {
     "cells": 9318,
-    "core_h": 0.012311111111111111,
+    "core_h": 0.033666666666666664,
     "changes": [
      38,
      34
@@ -252,7 +252,7 @@
   "gal": {
    "uniform_coarse": {
     "cells": 7056,
-    "core_h": 0.03318055555555555,
+    "core_h": 0.05,
     "changes": [
      0,
      0
@@ -260,7 +260,7 @@
    },
    "uniform": {
     "cells": 28224,
-    "core_h": 0.1839722222222222,
+    "core_h": 0.2557027777777778,
     "changes": [
      0,
      0
@@ -268,7 +268,7 @@
    },
    "amr": {
     "cells": 9333,
-    "core_h": 0.03867222222222222,
+    "core_h": 0.09249444444444445,
     "changes": [
      153,
      120
@@ -278,28 +278,28 @@
   "metrics": {
    "re20_uniform_C_D": 5.580115672449998,
    "re20_uniform_C_L": 0.010562268725549998,
-   "re20_uniform_dp": 0.1170777298400561,
+   "re20_uniform_dp": 0.11707772984005607,
    "re20_uniform_L_a": 0.08459966650300055,
    "re20_amr_C_D": 5.579466748699998,
    "re20_amr_C_L": 0.010434831554899998,
    "re20_amr_dp": 0.11709238057780155,
    "re20_amr_L_a": 0.08454413078943968,
    "re100_uniform_St": 0.3015890767879925,
-   "re100_uniform_C_Dmax": 3.231990860200097,
-   "re100_uniform_C_Dmin": 3.1686971132162447,
-   "re100_uniform_C_Lmax": 0.9875932359371794,
-   "re100_uniform_C_Lmin": -1.0226873004927528,
-   "re100_amr_St": 0.30134461310293015,
-   "re100_amr_C_Dmax": 3.2318478190687574,
-   "re100_amr_C_Dmin": 3.1686267425282177,
-   "re100_amr_C_Lmax": 0.986067942297912,
-   "re100_amr_C_Lmin": -1.0211704160288806,
-   "osc_amr": 0.0009668668427847317,
+   "re100_uniform_C_Dmax": 3.2319908602000957,
+   "re100_uniform_C_Dmin": 3.168697113216243,
+   "re100_uniform_C_Lmax": 0.9875932359371786,
+   "re100_uniform_C_Lmin": -1.0226873004927544,
+   "re100_amr_St": 0.3013443468017407,
+   "re100_amr_C_Dmax": 3.231833800046366,
+   "re100_amr_C_Dmin": 3.1686285348171888,
+   "re100_amr_C_Lmax": 0.9860357483440614,
+   "re100_amr_C_Lmin": -1.0211521950147917,
+   "osc_amr": 0.0009677842683448581,
    "osc_mesh": 0.003124903604462458,
-   "gal_amr": 0.0003042940324809476,
+   "gal_amr": 0.00030600011418732047,
    "gal_mesh": 0.002991528773340316
   }
  },
  "figures": [],
- "accepted_from": "39728b8"
+ "accepted_from": "a6a86fb"
 }
