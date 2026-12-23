@@ -10,7 +10,8 @@ commit touching src, applications or tutorials, so it is the suite key). Nothing
   the coupled patches of the old velocities unevaluated; two smaller defects on reversed and new faces fixed with it
   (`doc/validationSuite.md`, finding 56). G12 e) gained a check of a moving body through coarsening on 4 ranks.
 - Runs `~/runs/suite/a6a86fb`: G1–G11, V3 PASS with regressions; G12 and V9 pass every check, their regressions moved
-  as intended in the adaptive runs only.
+  as intended in the adaptive runs only; both baselines re-accepted from a6a86fb (user, 2026-12-23).
+- Report regenerated (106 pages): G12 and V9 chapters from a6a86fb, finding 56 resolved.
 - The V9 run of a6a86fb shared eridanus (32 cores) between more than 70 ranks: its core-hours are not usable, the cost
   figures stay those of 39728b8.
 

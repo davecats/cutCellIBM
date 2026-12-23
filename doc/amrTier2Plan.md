@@ -179,4 +179,5 @@ fixed meshes cannot do. The same-host cost benchmark of immersed against body-fi
   against 65016a7.
 - 2026-12-22: V9 (AMR against uniform, solution-adaptive 2D-2 and moving cylinders) PASS at 39728b8, baseline
   accepted (user). The force jumps after wake adaptations (finding 56) are
-  fixed in a6a86fb: coarsening did not evaluate the coupled patches.
+  fixed in a6a86fb: coarsening did not evaluate the coupled patches. G12 and V9 baselines
+  re-accepted from a6a86fb (user, 2026-12-23).

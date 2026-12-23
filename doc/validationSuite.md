@@ -1791,7 +1791,7 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
      The forced first update is now that of a background mesh only, and the schedule counts the time
      index: restart against continuous 2e-11.
    - Now: translation jump +0.009 against ±0.013 per ordinary step, mean drag +0.06 %; free cylinder
-     −0.26 % from t 5 on, constant (a mesh difference), the adaptation steps take 2.0e-3 (from 2.1e-2);
+     −0.24 to −0.41 % from t 5 on, not growing (a mesh difference; −0.26 % at t 20), the adaptation steps take 2.0e-3 (from 2.1e-2);
      at Re 0.1 within 0.09 %; the oscillating cylinder (Re 0.6) keeps a zero-mean one-step spike of
      1.8e-3 of the force rms (from 2.3e-3). G12 h) added: free cylinder against the uniform mesh, the
      velocity change over the adaptation steps, restart right after an adaptation.
@@ -1843,9 +1843,10 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
      refinement and coarsening, 4 ranks against serial, 1e-8: 2.6e-12 (before the fix 4.0e-3, FAIL).
    - Effect on results: G1–G11 and V3 at a6a86fb PASS with their regressions. G12: every check PASS, regression
      moved in the adaptive runs only: b) St, C_D, C_L amplitude by 0.015, 0.012, 0.043 %; d) 0.00639 →
-     0.00636; h) velocity against the uniform mesh −0.26 → −0.28 % (limit 1 %). V9: every check PASS; the uniform
+     0.00636; h) velocity against the uniform mesh −0.26 → −0.28 % (limit 1 %), its change summed over the
+     adaptation steps 2.0e-3 → 5e-5. V9: every check PASS; the uniform
      runs unchanged to round-off, 2D-2 adaptive within 3.3e-5, the force differences of the moving cylinders
-     by 0.1 and 0.6 %.
+     by 0.1 and 0.6 %. G12 and V9 baselines re-accepted from a6a86fb (user, 2026-12-23).
 
 57. **V12: the body-fitted reference was averaged over samples, not over time** (2026-12-22). `meshes.
    periodic_statistics` took the mean of the samples; the body-fitted runs followed a Courant number (maxCo
