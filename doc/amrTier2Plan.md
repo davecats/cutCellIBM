@@ -178,4 +178,5 @@ fixed meshes cannot do. The same-host cost benchmark of immersed against body-fi
   3-D, stock `dynamicRefineFvMesh` too. Runs `~/runs/cyclicamr`; G12 at 39728b8 PASS, regression 0
   against 65016a7.
 - 2026-12-22: V9 (AMR against uniform, solution-adaptive 2D-2 and moving cylinders) PASS at 39728b8, baseline
-  accepted (user). Open, its own topic (user): the force jumps after wake adaptations, finding 56.
+  accepted (user). The force jumps after wake adaptations (finding 56) are
+  fixed in a6a86fb: coarsening did not evaluate the coupled patches.

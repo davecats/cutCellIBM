@@ -37,8 +37,8 @@ step (user, 2026-12-21, `doc/hpcBudgetPlan.md` §5); their baselines change at t
 V8, V9 and the complete V12 pass at 39728b8, baselines accepted 2026-12-22, so every case of the plan has
 run. V8 (NACA 0012, SA): on the finest wall-resolved mesh C_D +0.11 % at 0°, C_L +0.27 % and C_D +2.4 % at
 10° against the body-fitted TMR grid; with wall functions the drag is 7–36 % too high. V9: adaptive meshes
-stay within half the effect of the last uniform refinement at 1–21 % of the core-hours; open: force jumps
-at the steps after a wake adaptation (finding 56). V12: rotation rates 0 to 4.
+stay within half the effect of the last uniform refinement at 1–21 % of the core-hours; the force jumps
+after wake adaptations in parallel runs are fixed (finding 56, a6a86fb). V12: rotation rates 0 to 4.
 Branch `feature_sa_iddes` adds the hybrid RANS–LES models: gate G11 passes; V17 (IDDES channel,
 Re_τ 2000) passes; V18 (shielding on a NACA 0012 at 10°) is closed as PASS, with `shielding ZDES2020`
 recommended for hybrid runs. The overview at the start of the report lists the newest run of every

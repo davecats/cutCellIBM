@@ -12,9 +12,9 @@ b) 2D-2 (Re 100, periodic), D/h = 80: the same mesh with the wake followed by vo
    adapted every ADAPT steps;
 c) the oscillating and the translating cylinder of V3 at 10/168, background 10/21 (three levels),
    adapted every 10 steps.
-The force jumps at the steps after an adaptation (interpolated fields), in 2D-2 by up to ~2 % of the lift
-amplitude: the extremes and St of all three meshes are those of a harmonic fit, which equal the extremes
-of the history within 2e-5 on the uniform meshes; the jumps are reported on their own.
+The extremes and St of 2D-2 are those of a harmonic fit on all three meshes, which equal the extremes of
+the history within 2e-5 on the uniform meshes. The largest deviation from the fit is reported on its own: it
+shows force jumps after an adaptation (1.8 % of the lift amplitude before a6a86fb, finding 56, 0.05 % since).
 The mesh effect of the uniform meshes (D/h 40 -> 80, 84 -> 168 cells) measures each difference: AMR
 is accurate enough when it changes the result by less than the last uniform refinement does."""
 import re

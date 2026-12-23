@@ -4,6 +4,16 @@ Branch `feature_iddes_from_scalar_secondOrder`, pushed to origin at 690bd53 (thi
 after). Main tree `~/Codes/openFoam.ibm`, built with OpenFOAM v2412 at 2190505 (2026-11-15; the last
 commit touching src, applications or tutorials, so it is the suite key). Nothing is running.
 
+## Status 2026-12-23
+
+- **Finding 56 fixed** (a6a86fb, now the suite key): force jumps after adaptations in parallel runs. Coarsening left
+  the coupled patches of the old velocities unevaluated; two smaller defects on reversed and new faces fixed with it
+  (`doc/validationSuite.md`, finding 56). G12 e) gained a check of a moving body through coarsening on 4 ranks.
+- Runs `~/runs/suite/a6a86fb`: G1–G11, V3 PASS with regressions; G12 and V9 pass every check, their regressions moved
+  as intended in the adaptive runs only.
+- The V9 run of a6a86fb shared eridanus (32 cores) between more than 70 ranks: its core-hours are not usable, the cost
+  figures stay those of 39728b8.
+
 ## Status 2026-12-22 (latest; the sections below are the history)
 
 - **V8, V9, V12 complete** at suite key 39728b8 on the workstations (HoreKa 2 down), all PASS, baselines
@@ -13,14 +23,13 @@ commit touching src, applications or tutorials, so it is the suite key). Nothing
   (C_D 1 % at 0°, C_L 1 % and C_D 3 % at 10°); all other meshes REPORT; physics class. Runs stop on stationary
   forces, not on residuals. Wall-function drag 7–36 % too high (limitation, in the report).
 - **V9** (`validation/suite/v9.py`, new): AMR against uniform meshes, limit 1 on the mesh effect; finest level
-  within one diameter of the body. **Finding 56 is open** (force jumps after wake adaptations), its own topic: start only
-  with the user.
+  within one diameter of the body. Finding 56 (force jumps after wake adaptations) is fixed, see above.
 - **V12**: α 0 to 4 with cost settings (`doc/hpcBudgetPlan.md` §7), body-fitted reference corrected (finding 57),
   α 1.9 judged on its means (finding 58).
 - **Report** regenerated (104 pages; chapters V8, V9 new, V12 rewritten, cost chapter). `latexreport.py` now stores
   PDF images with 8 bits: matplotlib 3.6 sheared images of 16 colours or fewer, which had spoiled the
   pictures of G2, G8, G10 and V18 in earlier PDFs (the PNGs were right).
-- Next: HoreKa 2 records (V17 161329, V18 153312) once it is back; finding 56; the same-host cost benchmark;
+- Next: HoreKa 2 records (V17 161329, V18 153312) once it is back; the same-host cost benchmark;
   V10/V14 with the new pressure solver at their next run; push and merge to main only with the user.
 
 ## Status 2026-12-21, afternoon

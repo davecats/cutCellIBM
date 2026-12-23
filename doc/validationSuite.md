@@ -66,7 +66,7 @@ fill these gaps.
 | G9 | stagnation flow onto a plane wall, exact NS solution (Hiemenz 2-D: tan α = 0 at cut fractions 0.1, 0.5, 0.9 and tan α = 1/3, 1; Homann 3-D: tan α = 0, 1/3), §11 | order ≥ 1.8 (L2 of u and p), ≥ 1.5 (tangential wall shear); errors within 1 % of the stored baseline |
 | G10 | turbulence model with a moving body: oscillating cylinder with ibmSpalartAllmaras (ν 0.01), continuous run against a restart at t 2.5, compared at 2.525 (the wall distance must follow the geometry; added 2026-12-01) | ν̃, ν_t ≤ 10⁻⁹ of their maximum; self-consistency, no baseline |
 | G11 | hybrid RANS-LES (`ibmSpalartAllmarasIDDES`, `ibmSpalartAllmarasDDES`, branch `feature_sa_iddes`, iddesPlan §14): a) RANS limit (IDDES fe false, DDES with Δ > y) = ibmSpalartAllmaras to the bit; b) immersed = body-fitted dTilda on a 3-D channel slab, IDDES filter width = stock OpenFOAM; c) serial vs 4 ranks with linked cut cells; d) G10 cylinder with IDDES, restart vs continuous; e) enhanced shielding `shielding ZDES2020` (Deck & Renard 2020): Cd3 0 = standard shielding, f_P = stock OpenFOAM v2412 away from the walls, immersed = body-fitted, serial vs 4 ranks (added 2026-12-02, e) 2026-12-04) | a) 0; b) 10⁻¹⁰, filter width 10⁻¹²; c), d) 10⁻⁹; e1) 10⁻¹⁴, e2) 10⁻¹⁰; no baseline |
-| G12 | adaptive mesh refinement (`ibmRefineFvMesh`, 2-D, 2026-12-20, `doc/amrTier2Plan.md` §2): a) refined once (distance and box regions) = its state after the first step continued static on the written mesh, steady cylinderRe1 and transient cylinderRe1_pimple; b) adaptive Re 100 wake (vorticity region) against the fixed mesh of the same rules, and the force change at adaptation steps; c) free stream around a translating body with refinement and coarsening, and with boxes refined across both cyclic pairs (finding 55); d) oscillating cylinder against the uniform mesh at the finest level; e) 4 ranks with load balancing against serial; f) restart; g) a) with IDDES; h) free cylinder (Re 20) with the band following it against the uniform mesh, the velocity change over the adaptation steps, restart after an adaptation (2026-12-21, finding 54) | a), g) 1e-10; b) St 1 %, C_D 0.5 %, C_L amplitude 3 %, adaptation-step change ≤ 5 × ordinary (user); c) 1e-10; d) 1 %; e) 1e-8; f) 1e-9; h) 1 %, 0.5 % (user), restart 1e-9 |
+| G12 | adaptive mesh refinement (`ibmRefineFvMesh`, 2-D, 2026-12-20, `doc/amrTier2Plan.md` §2): a) refined once (distance and box regions) = its state after the first step continued static on the written mesh, steady cylinderRe1 and transient cylinderRe1_pimple; b) adaptive Re 100 wake (vorticity region) against the fixed mesh of the same rules, and the force change at adaptation steps; c) free stream around a translating body with refinement and coarsening, and with boxes refined across both cyclic pairs (finding 55); d) oscillating cylinder against the uniform mesh at the finest level; e) 4 ranks with load balancing against serial, and the oscillating cylinder through refinement and coarsening on 4 ranks against serial (finding 56); f) restart; g) a) with IDDES; h) free cylinder (Re 20) with the band following it against the uniform mesh, the velocity change over the adaptation steps, restart after an adaptation (2026-12-21, finding 54) | a), g) 1e-10; b) St 1 %, C_D 0.5 %, C_L amplitude 3 %, adaptation-step change ≤ 5 × ordinary (user); c) 1e-10; d) 1 %; e) 1e-8; f) 1e-9; h) 1 %, 0.5 % (user), restart 1e-9 |
 
 ## 4. Validation cases
 
@@ -1824,21 +1824,28 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
      not a regression metric): 4.1e-13 over 15 refinements; G12 at 1111a44 (draco, 17 min) PASS,
      regression 0.
 
-56. **Force jumps at the steps after an adaptation, wake refinement: OPEN** (2026-12-22, V9, DFG 2D-2;
-   user: its own topic, to be addressed later). Runs `~/runs/suite/39728b8/{V9,V9_rule1}`,
-   `~/runs/v9/rules/`, evaluation `~/runs/v9/cmp.py`.
-   - Symptom: with the wake refined by vorticity (level 2, every 6 steps) C_L departs from its periodic
-     signal at the step after an adaptation by 0.5 % of the amplitude (median) and up to 1.8 to 2.5 %, and by
-     0.1 to 0.2 % at the steps between adaptations; uniform mesh 0.002 %. St and the mean amplitude are
-     not affected (V9 PASS), but single-step extremes are not usable. Independent of load balancing.
-   - Known: the size of the finest band around the body does not change it (two cell layers, D/2, D). With
-     a static level-2 box over the wake, where only cells outside the box change, it drops to 0.003 %
-     (median; largest 0.04 %). So it comes from the wake cells that change level, not from the cells at the
-     body. This is with findings 53 and 54 fixed (flux projection, linear prolongation of U).
-   - Not known: which mapped quantity causes it (U and its old-time level at coarsening, the flux
-     projection with its ddtCorr, the pressure).
-   - To start from: refinement and coarsening apart (`unrefine false`), then the mapped fields one at a time, on
-     2D-2 from a developed state; judge by the deviation from the harmonic fit (`v9.harmonics`).
+56. **Force jumps at the steps after an adaptation in parallel runs: RESOLVED, a6a86fb** (2026-12-22, V9,
+   DFG 2D-2 on 8 ranks). Diagnosis `~/runs/v9/jumps/`, runs `~/runs/suite/a6a86fb/{V9,G12}`.
+   - Symptom: C_L departed from its periodic signal at the step after an adaptation by up to 1.8 % of the
+     amplitude (uniform mesh 0.006 %). St and the mean amplitude were not affected.
+   - Cause: coarsening left the values of the old neighbour cells on the coupled patches of the mapped fields
+     (refinement and load balancing evaluated them). The solver does not evaluate the old levels of U
+     again; `ddtCorr` took their face flux, different on the two sides of a processor face: a mass source
+     ~1/Δt for two steps (continuity error 7e-7, then a third of it, then 1e-11). Without coarsening, no jumps.
+     The mapped pressure and the number of outer correctors had no effect.
+   - Fix: `ibmRefineFvMesh` evaluates all coupled patches after every topology change. Largest deviation of C_L
+     1.8 % → 0.046 % (r.m.s. 0.4 % → 0.009 %; uniform 0.006 %, 0.002 %).
+   - Two smaller defects of the same path, found by comparing 4 ranks with serial: a face only reversed by
+     the adaptation counted as changed, so its flux was rebuilt in serial but not on a processor patch (it
+     now keeps its flux, with the sign); the wet-face fraction two steps back on new faces was that of an
+     arbitrary other face (now that of the rebuilt geometry; also registered, so it is resized after a restart).
+   - Why G12 missed it: no parallel run of it coarsened. New check in e): oscillating cylinder through
+     refinement and coarsening, 4 ranks against serial, 1e-8: 2.6e-12 (before the fix 4.0e-3, FAIL).
+   - Effect on results: G1–G11 and V3 at a6a86fb PASS with their regressions. G12: every check PASS, regression
+     moved in the adaptive runs only: b) St, C_D, C_L amplitude by 0.015, 0.012, 0.043 %; d) 0.00639 →
+     0.00636; h) velocity against the uniform mesh −0.26 → −0.28 % (limit 1 %). V9: every check PASS; the uniform
+     runs unchanged to round-off, 2D-2 adaptive within 3.3e-5, the force differences of the moving cylinders
+     by 0.1 and 0.6 %.
 
 57. **V12: the body-fitted reference was averaged over samples, not over time** (2026-12-22). `meshes.
    periodic_statistics` took the mean of the samples; the body-fitted runs followed a Courant number (maxCo
@@ -1956,11 +1963,10 @@ following the vorticity in 2D-2):
   was 2.6 % low (mesh effect 1.5 %) and the translating cylinder failed (1.27). Finest level within D/2:
   −1.0 %, within D: −0.15 %. A static level-2 box over the wake does not change the amplitude: the
   error comes from the shear layers next to the body.
-- **Force jumps.** The force jumps at the step after an adaptation (interpolated fields): in 2D-2 by up to
-  1.8 % of the lift amplitude (r.m.s. of the deviation from the periodic signal 0.4 %, uniform 0.002 %). The
-  peaks and St of all meshes are taken from a harmonic fit (equal to the extremes of the history
-  within 2e-5 on the uniform meshes); the jump is a REPORT (user, 2026-12-22; finding 56, open). Extremes of a single step are not reliable on
-  an adapting mesh.
+- **Force jumps** (finding 56, resolved in a6a86fb): C_L departs from its periodic signal by at most
+  0.046 % of the amplitude (r.m.s. 0.009 %; uniform 0.006 %, 0.002 %); at 39728b8 it was 1.8 %. The peaks and St
+  of all meshes are taken from a harmonic fit (equal to the extremes of the history within 2e-5 on the
+  uniform meshes); the deviation is a REPORT.
 - 2D-1 needs far fewer cells and iterations than the uniform mesh, and runs serially.
 
 ### V12 complete (2026-12-22, key 39728b8; baseline accepted by the user)

@@ -126,10 +126,14 @@ adaptation has the following steps.
    otherwise fall inside its own refinement band and be split again at the next
    adaptation.
 4. **Rebuild.** The cut-cell geometry is recomputed on the new mesh
-   (`cutCellGeometry::updateMesh`). The flux is kept where the faces did not change; on
+   (`cutCellGeometry::updateMesh`). All coupled patches of the mapped fields are evaluated, old
+   levels too: the solver does not do it, and `ddtCorr` takes the old flux from them (finding 56).
+   The flux is kept where the faces did not change (with the other sign on a face only
+   reversed); on
    new, split and merged faces it is the cut-cell flux of the mapped velocity, at every
    stored time level of the flux (`correctFluxes`; a level deeper than the velocity's takes the
-   oldest stored velocity). The wall distance of the turbulence models is updated last,
+   oldest stored velocity). The old wet-face fractions of these faces are those of the new
+   geometry. The wall distance of the turbulence models is updated last,
    because `ibmLevelSet` waits for the geometry (it skips the call `wallDist` makes during
    the topology change and resizes y, which `wallDist` does not register). The solver blanks
    the cells that have become solid, finds the pressure reference cell again and projects every
@@ -140,7 +144,7 @@ adaptation has the following steps.
    times their offset (`prolongate`, default U at every stored level; the copy left a step in the
    boundary layer ahead of a moving body, and a free body lost momentum at every adaptation).
    A run restarted on its adapted mesh adapts at the time indices of the continuous run. Gate
-   G12 checks all of it (findings 53, 54).
+   G12 checks all of it (findings 53, 54, 56).
 
 The refinement engine itself, `hexRef3D` (3-D, 1 → 8) and `hexRef4` (2-D one cell thick,
 1 → 4), with the 2:1 balance and the refinement history for unrefinement and restarts, is
@@ -289,7 +293,8 @@ redistribution.
   - Moving bodies in parallel: after some adaptations the two sides of a coupled face
     carry fluxes that differ by up to 1e-3 (also without balancing). The solver replaces
     the flux by `ibm.flux(U)` at the start of every step of a moving-body run, so it does
-    not persist; its origin has not been traced.
+    not persist. Seen before finding 56, whose defects make the two sides differ; not measured
+    again since. A moving body on 4 ranks now agrees with serial to 2.6e-12 (G12 e).
   - The scalar source of `scalarTransportProperties` (`source { centre; radius; rate; }`)
     is selected once, by cell centre, when the solver starts. In an adaptive run it is
     selected on the background mesh and then inherited by the refined cells; a restart
