@@ -83,7 +83,7 @@ def matrix(d, res):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.patches import Rectangle
-    fig, ax = plt.subplots(figsize=(1.0 + 0.45*len(res), 0.4*len(COMPONENTS) + 1.2))
+    fig, ax = plt.subplots(figsize=(0.8 + 0.31*len(res), 0.26*len(COMPONENTS) + 1.2))
     for j, r in enumerate(res):
         for i, k in enumerate(COMPONENTS):
             if k in r["STRESSES"]:
@@ -108,7 +108,7 @@ def matrix(d, res):
     for s in ax.spines.values():
         s.set_visible(False)
     ax.set_title("components stressed, by the checks against exact and reference data\n"
-                 "(green PASS, red FAIL, grey REPORT; the change against the baseline not included)", fontsize=9, pad=16)
+                 "(green PASS, red FAIL, grey REPORT; the change against the baseline not included)", fontsize=9, pad=22)
     fig.tight_layout()
-    fig.savefig(d / "matrix.png", dpi=130)
+    fig.savefig(d / "matrix.png", dpi=200)
     plt.close(fig)

@@ -132,6 +132,20 @@ def fmt(v):
     return str(v)
 
 
+def baseline_of(r):
+    """the baseline stored now, {} without one"""
+    f = common.SUITE / "baseline" / ("%s.json" % r["id"])
+    return json.loads(f.read_text()) if f.exists() else {}
+
+
+def regression_badge(r, status):
+    """badge of a regression check. A FAIL against a baseline that has since been replaced by this run or a
+    later one is a change the user has accepted: CHANGED, not FAIL"""
+    if status == "FAIL" and baseline_of(r).get("started", "") >= r["started"]:
+        return r"\stchanged"
+    return r"\st" + status.lower()
+
+
 def table(out, r, name=None, keep=lambda c: True, notes=True):
     L = [r"\begin{longtable}{%s}" % COLS, r"\toprule",
          r"status & check & value & reference & tol. & note\\", r"\midrule", r"\endhead"]
@@ -139,8 +153,12 @@ def table(out, r, name=None, keep=lambda c: True, notes=True):
         if not keep(c) or c["name"] == "baseline":
             continue
         note = (c["note"] or "") if notes else ""
-        L.append(r"\st%s & %s & %s & %s & {\scriptsize %s} & {\scriptsize %s}\\" % (
-            c["status"].lower(), brk(c["name"]), tex(fmt(c["value"])), tex(fmt(c["ref"])),
+        new = re.search(r"not in baseline: (.*)", note)   # one row must fit on a page
+        if new and new.group(1).count(",") >= 6:
+            note = note[:new.start()] + "not in baseline: %d metrics" % (new.group(1).count(",") + 1)
+        badge = regression_badge(r, c["status"]) if report.is_regression(c) else r"\st" + c["status"].lower()
+        L.append(r"%s & %s & %s & %s & {\scriptsize %s} & {\scriptsize %s}\\" % (
+            badge, brk(c["name"]), tex(fmt(c["value"])), tex(fmt(c["ref"])),
             brk(c["tol"] or "--"), brk(note)))
     L += [r"\bottomrule", r"\end{longtable}"]
     (out.d / "tables" / ("%s.tex" % (name or r["id"]))).write_text("\n".join(L) + "\n")
@@ -152,11 +170,12 @@ def current(commit, other, status, pin=None):
     ids = ["G%d" % i for i in range(1, 13)] + ["V%d" % i for i in range(1, 19)] + ["V6G"]
     res = []
     for k in ids:
-        dirs = {pin[k]} if pin and k in pin else {commit, other.get(k, commit), *(status or commit).split(",")}
+        dirs = [pin[k]] if pin and k in pin else [commit, other.get(k, commit), *(status or commit).split(",")]
         cand = [common.SUITE / "results" / c / ("%s.json" % k) for c in dirs]
         cand = [dict(json.loads(f.read_text()), _dir=f.parent.name) for f in cand if f.exists()]
         if cand:
-            res.append(max(cand, key=lambda r: r["started"]))
+            # a run copied into two directories (_hk2, _hk2v2506): the one that names its platform in full
+            res.append(max(cand, key=lambda r: (r["started"], len(r["_dir"]))))
     # gates, then tier 1, then tier 2
     return sorted(res, key=lambda r: (r["id"][0] == "V", str(r["TIER"]), int(re.match(r"\d+", r["id"][1:]).group()),
                                       r["id"]))
@@ -170,34 +189,27 @@ def run_label(r):
     return r"\texttt{%s}%s" % (r["commit"], r" {\scriptsize %s}" % plat if d != r["commit"] else "")
 
 
-# baselines accepted on another branch (the module and its baseline live there)
-BASELINE_ELSEWHERE = {"V6G": r"accepted from this run (branch \texttt{feature\_free\_motion}, \texttt{554da12})"}
-
-
 def summary_table(out, res):
     """overview: the checks against exact and reference data of the newest run of every gate and case,
     and separately its baseline (baseline/<ID>.json): accepted from this run, or the change against it
     (a FAIL there is a change, intended or not, not a wrong result)"""
-    L = [r"\begin{tabular}{@{}l l >{\raggedright\arraybackslash}p{0.28\textwidth} l c r r r >{\raggedright\arraybackslash}p{0.15\textwidth}@{}}", r"\toprule",
-         r"& id & title & run & checks & P & F & R & baseline\\", r"\midrule"]
+    L = [r"\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}l >{\raggedright\arraybackslash}p{0.38\textwidth} l c r r r "
+         r">{\raggedright\arraybackslash}p{0.19\textwidth}@{}}", r"\toprule",
+         r"id & title & run & checks & P & F & R & baseline\\"]
     group = None
     for r in res:
         g = "gates" if r["id"].startswith("G") else "tier %s" % r["TIER"]
-        if group and g != group:
-            L.append(r"\midrule")
-        lab = g if g != group else ""
+        if g != group:
+            L += [r"\midrule", r"\multicolumn{8}{@{}l}{\itshape %s}\\" % g]
         group = g
         cs = [c for c in r["checks"] if c["name"] != "baseline" and not report.is_regression(c)]
         n = {s: sum(c["status"] == s for c in cs) for s in STATUS}
         st = "\\st" + report.reference_status(r).lower()
-        f = common.SUITE / "baseline" / ("%s.json" % r["id"])
-        bj = json.loads(f.read_text()) if f.exists() else {}
+        bj = baseline_of(r)
         b = bj.get("commit")
-        if b is None and r["id"] in BASELINE_ELSEWHERE:
-            base = BASELINE_ELSEWHERE[r["id"]]
-        elif b is None:
+        if b is None:
             base = "none"
-        elif bj.get("accepted_from", b) == r["_dir"]:
+        elif bj["started"] == r["started"] or bj.get("accepted_from", b) == r["_dir"]:   # the same run, also a copy of it
             base = r"accepted from this run"
         elif not any(report.is_regression(c) for c in r["checks"]):
             base = r"\texttt{%s}, not compared" % b
@@ -205,10 +217,10 @@ def summary_table(out, res):
             bs = report.baseline_status(r)   # against the baseline at evaluation time, which may since have changed
             was = sorted({m for c in r["checks"] if report.is_regression(c)
                           for m in re.findall(r"baseline (\w+)", c["name"] + " " + str(c.get("note") or ""))})
-            base = (r"\st%s vs.\ \texttt{%s}" % (bs.lower(), ", ".join(was) or "?") if bs else "")
+            base = r"%s vs.\ \texttt{%s}" % (regression_badge(r, bs), ", ".join(was) or "?") if bs else ""
             base += (r" (now \texttt{%s})" % b) if was != [b] else ""
-        L.append(r"{\scriptsize\itshape %s} & \hyperref[sec:%s]{%s} & %s & %s & %s & %d & %d & %d & {\scriptsize %s}\\" % (
-            lab, r["id"], r["id"], tex(r["TITLE"]), run_label(r), st, n["PASS"], n["FAIL"], n["REPORT"], base))
+        L.append(r"\hyperref[sec:%s]{%s} & %s & %s & %s & %d & %d & %d & {\scriptsize %s}\\" % (
+            r["id"], r["id"], tex(r["TITLE"]), run_label(r), st, n["PASS"], n["FAIL"], n["REPORT"], base))
     L += [r"\bottomrule", r"\end{tabular}"]
     (out.d / "tables" / "summary.tex").write_text("\n".join(L) + "\n")
 
@@ -259,7 +271,7 @@ def g2(out, r):
 
 def g3(out, r):
     rows = r["data"]["rows"]
-    fig, ax = plt.subplots(1, 2, figsize=(5.6, 2.4))
+    fig, ax = plt.subplots(1, 2, figsize=(5.8, 2.4), layout="constrained")
     for i, ma in enumerate((0.0, 0.5)):
         s = sorted([x for x in rows if float(x["ma"]) == ma], key=lambda x: x["N"])
         lab = "mergeAlpha %g" % ma
@@ -409,7 +421,7 @@ def v3(out, r):
         Cf, _ = read_field(str(d / "0" / "Cf"))
         return dat[:, 0], (dat[:, 1] + dat[:, 4])/(2*Cf[:, 2].max())
 
-    fig, ax = plt.subplots(1, 2, figsize=(7.0, 2.5))
+    fig, ax = plt.subplots(1, 2, figsize=(9.0, 2.5), layout="constrained")
     h = np.load(common.VALIDATION / "ref_osc_fill.npz", allow_pickle=True)["history"]
     s = h[:, 0] > 0.3
     ax[0].plot(h[s, 0], h[s, 5], color=REF, lw=2.6, alpha=0.35, label="notebook (--fillUncovered)")
@@ -419,7 +431,7 @@ def v3(out, r):
         ax[0].plot(t[s], F[s], color=C[i], lw=0.9, label="OpenFOAM, %s options" % opt)
     ax[0].set_xlabel("t")
     ax[0].set_ylabel("$F_x$")
-    ax[0].set_title("oscillating cylinder, $F_x$ (after the impulsive start)")
+    ax[0].set_title("oscillating cylinder, after the impulsive start")
     ax[0].legend(loc="lower right")
     for i, (case, ref, lab) in enumerate((("osc_notebook", "ref_osc_fill.npz", "oscillating"),
                                           ("gal_notebook", "ref_gal_seamFix_fill.npz", "translating"))):
@@ -431,7 +443,7 @@ def v3(out, r):
                    label="%s (steps 1-2: %.1e of the peak)" % (lab, np.abs(F[:3] - h[:3, 5]).max()/np.abs(h[:n, 5]).max()))
     ax[1].set_xlabel("$t / t_{end}$")
     ax[1].set_ylabel("$(F_x - F_{x,nb})$ / max$|F_{x,nb}|$")
-    ax[1].set_title("notebook options: difference after step 10 (finding 5 resolved)")
+    ax[1].set_title("OpenFOAM $-$ notebook, notebook options, after step 10")
     ax[1].legend(loc="upper left", bbox_to_anchor=(1.02, 1))
     out.save(fig, "V3_moving")
 
@@ -463,7 +475,7 @@ def v5(out, r, diag):
     import reference_dfg as dfg
     st = r["data"]["steady"]
     B = dfg.BENCH1
-    fig, ax = plt.subplots(1, 3, figsize=(8.4, 2.4))
+    fig, ax = plt.subplots(1, 3, figsize=(8.4, 2.4), layout="constrained")
     for a, q, lab in zip(ax, ("C_D", "C_L", "dp"), ("$C_D$", "$C_L$", "$\\Delta p$")):
         Dh = [x["Dh"] for x in st]
         series(a, 0, Dh, [x[q] for x in st], "immersed")
@@ -531,7 +543,7 @@ def v5(out, r, diag):
 
 
 def v7(out, r):
-    from channelSA_compare import load
+    from channelSA_compare import load, NU
     root = Path(r["cases"])
     names = [("bf_wr", "body-fitted"), ("ibm_wr_f0.05_ma0.5", "immersed, f 0.05"),
              ("ibm_wr_f0.3_ma0.5", "immersed, f 0.3"), ("ibm_wr_f0.5_ma0.5", "immersed, f 0.5"),
@@ -544,7 +556,7 @@ def v7(out, r):
         o = np.argsort(d["yp"][m])
         yp, up = d["yp"][m][o], d["up"][m][o]
         if bf is None:
-            bf = (yp, up)
+            bf, Re_tau = (yp, up), d["utau"]/NU
             ax[0].plot(yp, up, color=REF, lw=2.6, alpha=0.35, label=lab)
             continue
         ax[0].plot(yp, up, color=C[i - 1], lw=0, marker=M[i - 1], ms=2.5, label=lab)
@@ -556,9 +568,9 @@ def v7(out, r):
         a.set_xlabel("$y^+$")
     ax[0].set_ylabel("$u^+$")
     ax[1].set_ylabel("$u^+ - u^+_{bf}$")
-    ax[0].set_title("lower wall, $Re_\\tau \\approx$ %.0f" % (bf[0].max()))
+    ax[0].set_title("lower wall, $Re_\\tau \\approx$ %.0f" % Re_tau)
     ax[1].set_title("difference to the body-fitted profile")
-    ax[0].legend(loc="upper left")
+    ax[0].legend(loc="lower right", fontsize=6)
     out.save(fig, "V7_channel")
 
 
@@ -830,7 +842,7 @@ def v15t2(out, r):
     import reference_tmr as tmr
     rows = {x["name"]: x for x in r["data"]["rows"]}
     ref = rows["bf_273"]
-    fig, ax = plt.subplots(1, 3, figsize=(7.0, 2.4), gridspec_kw={"width_ratios": [1.2, 1.2, 1]})
+    fig, ax = plt.subplots(1, 3, figsize=(7.2, 3.1), gridspec_kw={"width_ratios": [1.2, 1.2, 1]})
     for a, mesh, title in ((ax[0], "273", "wall-resolved 273 x 193"), (ax[1], "h90", "wall function, $h^+ \\approx 90$")):
         a.plot(ref["cfx"], ref["cf"], color=REF, lw=1.0, label="body-fitted 273 (wall-resolved)")
         if mesh != "273":
@@ -845,8 +857,8 @@ def v15t2(out, r):
         a.set_xlabel("x")
         a.set_title(title)
     ax[0].set_ylabel("$C_f$")
-    ax[0].legend(fontsize=6)
-    ax[1].legend(fontsize=6)
+    ax[0].legend(fontsize=6, loc="upper center", bbox_to_anchor=(0.5, -0.22))
+    ax[1].legend(fontsize=6, loc="upper center", bbox_to_anchor=(0.5, -0.22))
     meshes = ["137", "273", "545", "h30", "h90"]
     for i, f in enumerate((0.25, 0.5, 0.75)):
         y = [100*(rows["ibm_%s_f%g_ma0.5" % (m, f)]["cf097"]/ref["cf097"] - 1) for m in meshes]
@@ -856,9 +868,9 @@ def v15t2(out, r):
     ax[2].axhspan(-3, 3, color="#ececec", lw=0, zorder=0)
     ax[2].set_xticks(range(len(meshes)))
     ax[2].set_xticklabels(["137", "273", "545", "$h^+$30", "$h^+$90"])
-    ax[2].set_ylabel("$C_f(0.97)$ vs body-fitted 273 [%]")
-    ax[2].set_title("skin friction at x = 0.97 (band: 3 %)")
-    ax[2].legend(fontsize=6)
+    ax[2].set_ylabel("vs body-fitted 273 [%]")
+    ax[2].set_title("$C_f$ at x = 0.97 (band: 3 %)")
+    ax[2].legend(fontsize=6, loc="upper center", bbox_to_anchor=(0.5, -0.22))
     fig.tight_layout()
     out.save(fig, "V15_cf")
 
@@ -868,7 +880,7 @@ def v16(out, r):
     Spalding, immersed on the three first-cell bands"""
     import reference_tmr as tmr
     rows = {x["name"]: x for x in r["data"]["rows"]}
-    fig, ax = plt.subplots(1, 3, figsize=(7.2, 2.5))
+    fig, ax = plt.subplots(1, 3, figsize=(7.2, 3.1))
     xt, cpt = tmr.bump_cp()
     cpt = cpt/tmr.prandtl_glauert(tmr.BUMP["mach"])   # the incompressible reference, as v16.py judges it
     for a in ax[:2]:
@@ -887,7 +899,7 @@ def v16(out, r):
     ax[0].set_xlabel("x")
     ax[0].set_ylabel("$C_p$")
     ax[0].set_title("wall pressure")
-    ax[0].legend(fontsize=5.5, loc="lower left")
+    ax[0].legend(fontsize=5.5, loc="upper center", bbox_to_anchor=(0.5, -0.22))
     q = rows["bf_wr"]
     ax[1].plot(q["x"], q["cf"], color=REF, ls=":", lw=1.0, label="body-fitted 705")
     cf = tmr.bump_cf()
@@ -897,11 +909,11 @@ def v16(out, r):
         ax[1].plot([x0], [vv[np.argmin(hh)]], "o", color=REF, mfc="none", ms=5)
     ax[1].plot([], [], "o", color=REF, mfc="none", label="TMR CFL3D finest")
     ax[1].set_xlim(0, 1.5)
-    ax[1].set_ylim(0, 0.0115)   # headroom for the legend above the curves
+    ax[1].set_ylim(0, 0.0085)
     ax[1].set_xlabel("x")
     ax[1].set_ylabel("$C_f$")
     ax[1].set_title("skin friction")
-    ax[1].legend(fontsize=5.5, loc="upper right")
+    ax[1].legend(fontsize=5.5, loc="upper center", bbox_to_anchor=(0.5, -0.22))
     ref = rows["bf_wr"]
     labels = ["$C_L$"] + ["$C_f$(%.3g)" % x for x in tmr.BUMP["x_cf"]]
     keys = ["C_L"] + ["cf_%g" % x for x in tmr.BUMP["x_cf"]]
@@ -919,7 +931,7 @@ def v16(out, r):
     ax[2].set_xticklabels(labels, fontsize=6)
     ax[2].set_ylabel("vs TMR [%]")
     ax[2].set_title("$C_L$ and $C_f$ at the stations")
-    ax[2].legend(fontsize=5.5)
+    ax[2].legend(fontsize=5.5, loc="upper center", bbox_to_anchor=(0.5, -0.22))
     fig.tight_layout()
     out.save(fig, "V16_bump")
 
@@ -1247,6 +1259,8 @@ def main():
             table(out, r)
             if fn:
                 fn(out, r)
+    if "V2" in other:   # the V2 chapter shows this run (zero shear)
+        table(out, json.loads((common.SUITE / "results" / other["V2"] / "V2.json").read_text()), "V2zs")
     if "V7t2" in other:   # V7 tier 2: the run with --tier2 (V7t2=commit)
         f = common.SUITE / "results" / other["V7t2"] / "V7.json"
         if f.exists():
