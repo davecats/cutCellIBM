@@ -1,0 +1,836 @@
+{
+ "id": "V6G",
+ "TITLE": "MIG in the laboratory frame: free sphere in a still pipe (Galilean check of V6)",
+ "STRESSES": [
+  "K9",
+  "K8",
+  "K10",
+  "K1",
+  "K3",
+  "K7"
+ ],
+ "RELIES": [
+  "V6",
+  "V13",
+  "G4"
+ ],
+ "KIND": "case",
+ "TIER": 2,
+ "commit": "33fd1a6",
+ "suite": "4b60fef",
+ "status": "PASS",
+ "started": "2026-12-10 07:29:36",
+ "seconds": 162475.9,
+ "cases": "/hfs2/work/workspace/scratch/ka_xt8786-ibm/suite_hk2/33fd1a6/V6G",
+ "checks": [
+  {
+   "name": "G1 free sphere, Stokes box, implicit rho_s/rho 1: terminal velocity (static drag on the same mesh)",
+   "status": "PASS",
+   "value": 0.999717359511412,
+   "ref": 1.0,
+   "tol": "1 %",
+   "note": "drift -2.5e-06, std 2.1e-04, force balance 2.9e-04, 500 steps; deviation -0.0283 %"
+  },
+  {
+   "name": "G1 free sphere, Stokes box, implicit rho_s/rho 0.5: terminal velocity (static drag on the same mesh)",
+   "status": "PASS",
+   "value": 0.9997373080647601,
+   "ref": 1.0,
+   "tol": "1 %",
+   "note": "drift 1.0e-05, std 2.2e-04, force balance 4.8e-04, 500 steps; deviation -0.0263 %"
+  },
+  {
+   "name": "G1 free sphere, Stokes box, implicit rho_s/rho 0.1: terminal velocity (static drag on the same mesh)",
+   "status": "PASS",
+   "value": 0.9997431402853479,
+   "ref": 1.0,
+   "tol": "1 %",
+   "note": "drift -8.3e-07, std 2.2e-04, force balance 9.1e-04, 500 steps; deviation -0.0257 %"
+  },
+  {
+   "name": "G1 free sphere, Stokes box, explicit rho_s/rho 10: terminal velocity (static drag on the same mesh)",
+   "status": "PASS",
+   "value": 0.9997473971243039,
+   "ref": 1.0,
+   "tol": "1 %",
+   "note": "drift 2.2e-07, std 1.6e-04, force balance 4.3e-04, 500 steps; deviation -0.0253 %"
+  },
+  {
+   "name": "G1 implicit rho_s/rho 1, dt 0.005: terminal velocity",
+   "status": "REPORT",
+   "value": 1.0084209873736,
+   "ref": 1.0,
+   "tol": null,
+   "note": "deviation +0.842 %"
+  },
+  {
+   "name": "G1 implicit rho_s/rho 1, dt 0.0025: terminal velocity",
+   "status": "REPORT",
+   "value": 1.0017457141918351,
+   "ref": 1.0,
+   "tol": null,
+   "note": "deviation +0.175 %"
+  },
+  {
+   "name": "G1 implicit rho_s/rho 1, dt 0.001: terminal velocity",
+   "status": "REPORT",
+   "value": 0.999885024134336,
+   "ref": 1.0,
+   "tol": null,
+   "note": "deviation -0.0115 %"
+  },
+  {
+   "name": "Re 2 eps/eps* 0.4 implicit rho_s/rho 1 dt 0.00125: settled (halves of the last third, in units of TOL, end time 0.5)",
+   "status": "PASS",
+   "value": 0.0039470247513943395,
+   "ref": null,
+   "tol": "<= 0.1",
+   "note": "V 0.000, Omega 0.000, f/Re 0.003, beta 0.004"
+  },
+  {
+   "name": "Re 2 eps/eps* 0.9 implicit rho_s/rho 1 dt 0.00125: settled (halves of the last third, in units of TOL, end time 1.25)",
+   "status": "PASS",
+   "value": 0.0013237224673600413,
+   "ref": null,
+   "tol": "<= 0.1",
+   "note": "V 0.000, Omega 0.001, f/Re 0.001, beta 0.000"
+  },
+  {
+   "name": "Re 128 eps/eps* 0.4 implicit rho_s/rho 1 dt 0.0025: settled (halves of the last third, in units of TOL, end time 12)",
+   "status": "PASS",
+   "value": 0.054418376617171096,
+   "ref": null,
+   "tol": "<= 0.1",
+   "note": "V 0.007, Omega 0.045, f/Re 0.015, beta 0.054"
+  },
+  {
+   "name": "Re 2 eps/eps* 0.4 implicit rho_s/rho 0.5 dt 0.00125: settled (halves of the last third, in units of TOL, end time 0.5)",
+   "status": "PASS",
+   "value": 0.008531485509997511,
+   "ref": null,
+   "tol": "<= 0.1",
+   "note": "V 0.000, Omega 0.000, f/Re 0.009, beta 0.000"
+  },
+  {
+   "name": "Re 2 eps/eps* 0.4 explicit rho_s/rho 2 dt 0.00125: settled (halves of the last third, in units of TOL, end time 0.5)",
+   "status": "PASS",
+   "value": 0.012737315721226649,
+   "ref": null,
+   "tol": "<= 0.1",
+   "note": "V 0.000, Omega 0.001, f/Re 0.013, beta 0.000"
+  },
+  {
+   "name": "Re 2 eps/eps* 0.4 implicit rho_s/rho 1 dt 0.000625: settled (halves of the last third, in units of TOL, end time 1)",
+   "status": "PASS",
+   "value": 0.013102966874847804,
+   "ref": null,
+   "tol": "<= 0.1",
+   "note": "V 0.000, Omega 0.001, f/Re 0.013, beta 0.002"
+  },
+  {
+   "name": "Re 2 eps/eps* 0.9 implicit rho_s/rho 1 dt 0.000625: settled (halves of the last third, in units of TOL, end time 2)",
+   "status": "PASS",
+   "value": 0.08230024778182377,
+   "ref": null,
+   "tol": "<= 0.1",
+   "note": "V 0.000, Omega 0.004, f/Re 0.082, beta 0.000"
+  },
+  {
+   "name": "Re 128 eps/eps* 0.4 implicit rho_s/rho 1 dt 0.00125: settled (halves of the last third, in units of TOL, end time 16.5)",
+   "status": "PASS",
+   "value": 0.0642028650843533,
+   "ref": null,
+   "tol": "<= 0.1",
+   "note": "V 0.001, Omega 0.064, f/Re 0.016, beta 0.019"
+  },
+  {
+   "name": "Re 2 eps/eps* 0.4: sphere-frame balance on the V6G mesh (|F_x|, |T_z| / V_B)",
+   "status": "PASS",
+   "value": 1.9556320651759052e-07,
+   "ref": null,
+   "tol": "<= 0.0003",
+   "note": "4 solves"
+  },
+  {
+   "name": "Re 2 eps/eps* 0.4: V, lab frame (Richardson) vs sphere frame (same mesh)",
+   "status": "PASS",
+   "value": 1.6651051369196037,
+   "ref": 1.6651064213895947,
+   "tol": "0.5 %",
+   "note": "dt 1.66513, dt/2 1.66512; V6 (its mesh) 1.66508; deviation -7.71e-05 %"
+  },
+  {
+   "name": "Re 2 eps/eps* 0.4: Omega, lab frame (Richardson) vs sphere frame (same mesh)",
+   "status": "PASS",
+   "value": 0.915150791781644,
+   "ref": 0.9152963511773933,
+   "tol": "0.5 %",
+   "note": "dt 0.91457, dt/2 0.91486; V6 (its mesh) 0.916621; deviation -0.0159 %"
+  },
+  {
+   "name": "Re 2 eps/eps* 0.4: f/Re, lab frame (Richardson) vs sphere frame (same mesh)",
+   "status": "PASS",
+   "value": 0.28971989024827755,
+   "ref": 0.2891374658084033,
+   "tol": "\u00b1 0.01",
+   "note": "dt 0.28923, dt/2 0.289475; V6 (its mesh) 0.299632; deviation +0.000582"
+  },
+  {
+   "name": "Re 2 eps/eps* 0.4: beta, lab frame (Richardson) vs sphere frame (same mesh)",
+   "status": "PASS",
+   "value": 0.6128266017576232,
+   "ref": 0.6126673254116514,
+   "tol": "2 %",
+   "note": "dt 0.612922, dt/2 0.612874; V6 (its mesh) 0.611293; deviation +0.026 %"
+  },
+  {
+   "name": "Re 2 eps/eps* 0.9: sphere-frame balance on the V6G mesh (|F_x|, |T_z| / V_B)",
+   "status": "PASS",
+   "value": 9.682065712054007e-08,
+   "ref": null,
+   "tol": "<= 0.0003",
+   "note": "4 solves"
+  },
+  {
+   "name": "Re 2 eps/eps* 0.9: V, lab frame (Richardson) vs sphere frame (same mesh)",
+   "status": "PASS",
+   "value": 1.0551288572901492,
+   "ref": 1.055134243078292,
+   "tol": "0.5 %",
+   "note": "dt 1.05516, dt/2 1.05515; V6 (its mesh) 1.05523; deviation -0.00051 %"
+  },
+  {
+   "name": "Re 2 eps/eps* 0.9: Omega, lab frame (Richardson) vs sphere frame (same mesh)",
+   "status": "PASS",
+   "value": 1.7865583631553776,
+   "ref": 1.7874304368717577,
+   "tol": "0.5 %",
+   "note": "dt 1.78609, dt/2 1.78632; V6 (its mesh) 1.78867; deviation -0.0488 %"
+  },
+  {
+   "name": "Re 2 eps/eps* 0.9: f/Re, lab frame (Richardson) vs sphere frame (same mesh)",
+   "status": "PASS",
+   "value": -0.5650487915956567,
+   "ref": -0.5626652801384905,
+   "tol": "\u00b1 0.01",
+   "note": "dt -0.564597, dt/2 -0.564823; V6 (its mesh) -0.554825; deviation -0.00238"
+  },
+  {
+   "name": "Re 2 eps/eps* 0.9: beta, lab frame (Richardson) vs sphere frame (same mesh)",
+   "status": "PASS",
+   "value": 3.222141321879923,
+   "ref": 3.2211949709484915,
+   "tol": "2 %",
+   "note": "dt 3.22261, dt/2 3.22238; V6 (its mesh) 3.22008; deviation +0.0294 %"
+  },
+  {
+   "name": "Re 128 eps/eps* 0.4: sphere-frame balance on the V6G mesh (|F_x|, |T_z| / V_B)",
+   "status": "PASS",
+   "value": 2.127696172804505e-06,
+   "ref": null,
+   "tol": "<= 0.0003",
+   "note": "4 solves"
+  },
+  {
+   "name": "Re 128 eps/eps* 0.4: V, lab frame (Richardson) vs sphere frame (same mesh)",
+   "status": "PASS",
+   "value": 1.6374975187076461,
+   "ref": 1.6385279469093414,
+   "tol": "0.5 %",
+   "note": "dt 1.64104, dt/2 1.63927; V6 (its mesh) 1.6387; deviation -0.0629 %"
+  },
+  {
+   "name": "Re 128 eps/eps* 0.4: Omega, lab frame (Richardson) vs sphere frame (same mesh): first-order lab-frame time error, REPORT",
+   "status": "REPORT",
+   "value": 0.8361718129246424,
+   "ref": 0.841142592111486,
+   "tol": null,
+   "note": "dt 0.77238, dt/2 0.804276; V6 (its mesh) 0.839559"
+  },
+  {
+   "name": "Re 128 eps/eps* 0.4: f/Re, lab frame (Richardson) vs sphere frame (same mesh)",
+   "status": "PASS",
+   "value": 0.20028517732396564,
+   "ref": 0.19659065845886484,
+   "tol": "\u00b1 0.01",
+   "note": "dt 0.194093, dt/2 0.197189; V6 (its mesh) 0.197665; deviation +0.00369"
+  },
+  {
+   "name": "Re 128 eps/eps* 0.4: beta, lab frame (Richardson) vs sphere frame (same mesh): first-order lab-frame time error, REPORT",
+   "status": "REPORT",
+   "value": 0.7256278717429445,
+   "ref": 0.6995439176785706,
+   "tol": null,
+   "note": "dt 0.702228, dt/2 0.713928; V6 (its mesh) 0.695235"
+  },
+  {
+   "name": "Re 2 eps/eps* 0.4 implicit rho_s/rho 0.5: V vs implicit rho_s/rho 1",
+   "status": "PASS",
+   "value": 1.6651274426786566,
+   "ref": 1.6651269426941044,
+   "tol": "0.5 %",
+   "note": "deviation +3e-05 %"
+  },
+  {
+   "name": "Re 2 eps/eps* 0.4 implicit rho_s/rho 0.5: Omega vs implicit rho_s/rho 1",
+   "status": "PASS",
+   "value": 0.9145749854900597,
+   "ref": 0.914569792716888,
+   "tol": "0.5 %",
+   "note": "deviation +0.000568 %"
+  },
+  {
+   "name": "Re 2 eps/eps* 0.4 implicit rho_s/rho 0.5: f/Re vs implicit rho_s/rho 1",
+   "status": "PASS",
+   "value": 0.2896574839994801,
+   "ref": 0.2892301553794921,
+   "tol": "\u00b1 0.01",
+   "note": "deviation +0.000427"
+  },
+  {
+   "name": "Re 2 eps/eps* 0.4 implicit rho_s/rho 0.5: beta vs implicit rho_s/rho 1",
+   "status": "PASS",
+   "value": 0.6129173085983648,
+   "ref": 0.6129218888800656,
+   "tol": "2 %",
+   "note": "deviation -0.000747 %"
+  },
+  {
+   "name": "Re 2 eps/eps* 0.4 explicit rho_s/rho 2: V vs implicit rho_s/rho 1",
+   "status": "PASS",
+   "value": 1.6651279429285077,
+   "ref": 1.6651269426941044,
+   "tol": "0.5 %",
+   "note": "deviation +6.01e-05 %"
+  },
+  {
+   "name": "Re 2 eps/eps* 0.4 explicit rho_s/rho 2: Omega vs implicit rho_s/rho 1",
+   "status": "PASS",
+   "value": 0.9145801428300149,
+   "ref": 0.914569792716888,
+   "tol": "0.5 %",
+   "note": "deviation +0.00113 %"
+  },
+  {
+   "name": "Re 2 eps/eps* 0.4 explicit rho_s/rho 2: f/Re vs implicit rho_s/rho 1",
+   "status": "PASS",
+   "value": 0.2894967420208602,
+   "ref": 0.2892301553794921,
+   "tol": "\u00b1 0.01",
+   "note": "deviation +0.000267"
+  },
+  {
+   "name": "Re 2 eps/eps* 0.4 explicit rho_s/rho 2: beta vs implicit rho_s/rho 1",
+   "status": "PASS",
+   "value": 0.6128984144668242,
+   "ref": 0.6129218888800656,
+   "tol": "2 %",
+   "note": "deviation -0.00383 %"
+  }
+ ],
+ "data": {
+  "gate_static": {
+   "G": 22.1599393185,
+   "Gchange": 0.0,
+   "converged": true,
+   "iterations": 2071,
+   "F": [
+    703.316536744,
+    2.52103484683e-05,
+    -0.909345639745
+   ],
+   "Fp": [
+    216.592246499,
+    -0.00399411127663,
+    -1.35410725651
+   ],
+   "Fv": [
+    486.724290244,
+    0.0040193216251,
+    0.444761616768
+   ],
+   "T": [
+    -0.01327937999,
+    173.061012663,
+    -0.0549929587541
+   ],
+   "Vf": 63.476395547389956,
+   "drag": 1418.2359905824992,
+   "K": 1.5172078850449964,
+   "F1": 1429.9347436877604
+  },
+  "gate": [
+   {
+    "coupling": "implicit",
+    "rho": 1.0,
+    "dt": 0.0005,
+    "Ut": 0.999717359511412,
+    "dUt": -2.5466992239486785e-06,
+    "sUt": 0.00020957194968652165,
+    "Fbal": 0.0002914479105607364,
+    "steps": 500
+   },
+   {
+    "coupling": "implicit",
+    "rho": 0.5,
+    "dt": 0.0005,
+    "Ut": 0.9997373080647601,
+    "dUt": 1.0225854191747707e-05,
+    "sUt": 0.00022196810571950345,
+    "Fbal": 0.0004787677222936897,
+    "steps": 500
+   },
+   {
+    "coupling": "implicit",
+    "rho": 0.1,
+    "dt": 0.0005,
+    "Ut": 0.9997431402853479,
+    "dUt": -8.304432720374066e-07,
+    "sUt": 0.00022461320756901392,
+    "Fbal": 0.0009080129317086637,
+    "steps": 500
+   },
+   {
+    "coupling": "explicit",
+    "rho": 10.0,
+    "dt": 0.0005,
+    "Ut": 0.9997473971243039,
+    "dUt": 2.2100846397421492e-07,
+    "sUt": 0.0001639519669124106,
+    "Fbal": 0.0004347584711248536,
+    "steps": 500
+   }
+  ],
+  "gate_dt_scan": [
+   {
+    "coupling": "implicit",
+    "rho": 1.0,
+    "dt": 0.005,
+    "Ut": 1.0084209873736,
+    "dUt": 0.00036016310759978687,
+    "sUt": 0.0010622165478239003,
+    "Fbal": 0.0037453696011525497,
+    "steps": 200
+   },
+   {
+    "coupling": "implicit",
+    "rho": 1.0,
+    "dt": 0.0025,
+    "Ut": 1.0017457141918351,
+    "dUt": 7.340847153014529e-05,
+    "sUt": 0.0008183690184230204,
+    "Fbal": 0.000890976417574338,
+    "steps": 400
+   },
+   {
+    "coupling": "implicit",
+    "rho": 1.0,
+    "dt": 0.001,
+    "Ut": 0.999885024134336,
+    "dUt": -1.8214011328288038e-05,
+    "sUt": 0.00030169980306917393,
+    "Fbal": 0.0007279776120967541,
+    "steps": 500
+   }
+  ],
+  "cases": [
+   {
+    "name": "rigid_d0.4_e0.1200_Re2_h80_implicit_rho1_dtx0.5_settle_ptol1e-05_ctol1e-06_fl",
+    "Re": 2.0,
+    "epsr": 0.4,
+    "e": 0.12,
+    "coupling": "implicit",
+    "rho": 1.0,
+    "T": 0.5,
+    "dt": 0.00125,
+    "steps": 400,
+    "cells": 408480,
+    "nouter": 58.57,
+    "V": 1.6651269426941044,
+    "dV": 2.5562105965271087e-06,
+    "sV": 3.6129655554815065e-06,
+    "Om": 0.914569792716888,
+    "dOm": 9.39353089646211e-07,
+    "sOm": 4.2252575273448427e-05,
+    "fRe": 0.2892301553794921,
+    "sfRe": 0.00718115983750551,
+    "G": 16.12080107401194,
+    "G0": 15.9814886585,
+    "beta": 0.6129218888800656,
+    "settled": true,
+    "drifts": {
+     "V": 0.0003070289154520879,
+     "Om": 0.00020541966225578039,
+     "fRe": 0.0027036652835480944,
+     "beta": 0.0039470247513943395
+    },
+    "adaptive": true,
+    "Fx_res": 0.44119714546914174,
+    "Mz_res": 0.0019674083189847326
+   },
+   {
+    "name": "rigid_d0.4_e0.2700_Re2_h80_implicit_rho1_dtx0.5_settle_ptol1e-05_ctol1e-06_fl",
+    "Re": 2.0,
+    "epsr": 0.9,
+    "e": 0.27,
+    "coupling": "implicit",
+    "rho": 1.0,
+    "T": 1.25,
+    "dt": 0.00125,
+    "steps": 1000,
+    "cells": 348000,
+    "nouter": 55.468,
+    "V": 1.0551638621347006,
+    "dV": -8.998064076060075e-07,
+    "sV": 9.425182711935544e-06,
+    "Om": 1.7860906749789223,
+    "dOm": -7.968238802558147e-06,
+    "sOm": 0.00013158245001581675,
+    "fRe": -0.5645969722876892,
+    "sfRe": 0.02358584112562836,
+    "G": 16.711183310127844,
+    "G0": 15.9788297955,
+    "beta": 3.2226143689052864,
+    "settled": true,
+    "drifts": {
+     "V": 0.00017055292355930583,
+     "Om": 0.0008922546782404741,
+     "fRe": 0.0013237224673600413,
+     "beta": 0.0003277153701348411
+    },
+    "adaptive": true,
+    "Fx_res": 0.2965061787021648,
+    "Mz_res": 0.0060213966417341615
+   },
+   {
+    "name": "rigid_d0.4_e0.1200_Re128_h80_implicit_rho1_settle_ptol1e-05_ctol1e-06_fl",
+    "Re": 128.0,
+    "epsr": 0.4,
+    "e": 0.12,
+    "coupling": "implicit",
+    "rho": 1.0,
+    "T": 12.0,
+    "dt": 0.0025,
+    "steps": 4800,
+    "cells": 408480,
+    "nouter": 11.198125,
+    "V": 1.6410410043262373,
+    "dV": -6.137090574975801e-05,
+    "sV": 4.4662612184030194e-05,
+    "Om": 0.7723803085263444,
+    "dOm": 0.00017488923676622914,
+    "sOm": 0.0001225394142693234,
+    "fRe": 0.19409259922116692,
+    "sfRe": 0.000895110552436558,
+    "G": 0.2522046814524325,
+    "G0": 0.249710760289,
+    "beta": 0.7022277758511641,
+    "settled": true,
+    "drifts": {
+     "V": 0.0074795091150028975,
+     "Om": 0.04528578339857146,
+     "fRe": 0.014935638958493789,
+     "beta": 0.054418376617171096
+    },
+    "adaptive": true,
+    "Fx_res": 0.0211315936238867,
+    "Mz_res": 0.0003618322485001234
+   },
+   {
+    "name": "rigid_d0.4_e0.1200_Re2_h80_implicit_rho0.5_dtx0.5_settle_ptol1e-05_ctol1e-06_fl",
+    "Re": 2.0,
+    "epsr": 0.4,
+    "e": 0.12,
+    "coupling": "implicit",
+    "rho": 0.5,
+    "T": 0.5,
+    "dt": 0.00125,
+    "steps": 400,
+    "cells": 408480,
+    "nouter": 58.49,
+    "V": 1.6651274426786566,
+    "dV": -4.703805966954633e-07,
+    "sV": 4.074048173748881e-06,
+    "Om": 0.9145749854900597,
+    "dOm": 1.7497054926041145e-06,
+    "sOm": 5.53136324411106e-05,
+    "fRe": 0.2896574839994801,
+    "sfRe": 0.005998573232078108,
+    "G": 16.120800032949255,
+    "G0": 15.9814886585,
+    "beta": 0.6129173085983648,
+    "settled": true,
+    "drifts": {
+     "V": 5.649784931041333e-05,
+     "Om": 0.0003826270169999377,
+     "fRe": 0.008531485509997511,
+     "beta": 8.64261769523471e-05
+    },
+    "adaptive": true,
+    "Fx_res": 0.22134911456049283,
+    "Mz_res": 0.0010574591442337302
+   },
+   {
+    "name": "rigid_d0.4_e0.1200_Re2_h80_explicit_rho2_dtx0.5_settle_ptol1e-05_ctol1e-06_fl",
+    "Re": 2.0,
+    "epsr": 0.4,
+    "e": 0.12,
+    "coupling": "explicit",
+    "rho": 2.0,
+    "T": 0.5,
+    "dt": 0.00125,
+    "steps": 400,
+    "cells": 408480,
+    "nouter": 58.5125,
+    "V": 1.6651279429285077,
+    "dV": -6.790507467435702e-08,
+    "sV": 2.4912676236880768e-06,
+    "Om": 0.9145801428300149,
+    "dOm": -3.627732507616166e-06,
+    "sOm": 3.1880324659864964e-05,
+    "fRe": 0.2894967420208602,
+    "sfRe": 0.007414577788269246,
+    "G": 16.120795738458956,
+    "G0": 15.9814886585,
+    "beta": 0.6128984144668242,
+    "settled": true,
+    "drifts": {
+     "V": 8.156138987726125e-06,
+     "Om": 0.0007933110151267347,
+     "fRe": 0.012737315721226649,
+     "beta": 0.00016677694188914132
+    },
+    "adaptive": true,
+    "Fx_res": 0.2289199232582277,
+    "Mz_res": 0.0046013324792228355
+   }
+  ],
+  "half": [
+   {
+    "name": "rigid_d0.4_e0.1200_Re2_h80_implicit_rho1_dtx0.25_settle_ptol1e-05_ctol1e-06_fl_init",
+    "Re": 2.0,
+    "epsr": 0.4,
+    "e": 0.12,
+    "coupling": "implicit",
+    "rho": 1.0,
+    "T": 1.0,
+    "dt": 0.000625,
+    "steps": 800,
+    "cells": 408480,
+    "nouter": 32.1125,
+    "V": 1.665116039806854,
+    "dV": 1.3797921125657808e-06,
+    "sV": 3.0217277711314416e-06,
+    "Om": 0.914860292249266,
+    "dOm": -6.727333807243774e-06,
+    "sOm": 4.1572353353858503e-05,
+    "fRe": 0.2894750228138848,
+    "sfRe": 0.007408292424382439,
+    "G": 16.12079024499813,
+    "G0": 15.9814886585,
+    "beta": 0.6128742453188444,
+    "settled": true,
+    "drifts": {
+     "V": 0.00016572924403825096,
+     "Om": 0.0014706800293417524,
+     "fRe": 0.013102966874847804,
+     "beta": 0.002263854637876915
+    },
+    "adaptive": true,
+    "Fx_res": 0.0037742415896970475,
+    "Mz_res": 0.0007275924508950047
+   },
+   {
+    "name": "rigid_d0.4_e0.2700_Re2_h80_implicit_rho1_dtx0.25_settle_ptol1e-05_ctol1e-06_fl_init",
+    "Re": 2.0,
+    "epsr": 0.9,
+    "e": 0.27,
+    "coupling": "implicit",
+    "rho": 1.0,
+    "T": 2.0,
+    "dt": 0.000625,
+    "steps": 1200,
+    "cells": 348000,
+    "nouter": 30.383333333333333,
+    "V": 1.0551463597124249,
+    "dV": -4.254690499916336e-07,
+    "sV": 8.984396502738414e-06,
+    "Om": 1.78632451906715,
+    "dOm": -3.2055030600108836e-05,
+    "sOm": 0.000135796967626464,
+    "fRe": -0.564822881941673,
+    "sfRe": 0.029913823225749973,
+    "G": 16.71112955910275,
+    "G0": 15.9788297955,
+    "beta": 3.2223778453926046,
+    "settled": true,
+    "drifts": {
+     "V": 8.0646451760037e-05,
+     "Om": 0.003588936977347043,
+     "fRe": 0.08230024778182377,
+     "beta": 0.00033664680396129463
+    },
+    "adaptive": true,
+    "Fx_res": 0.011071788075148114,
+    "Mz_res": 0.001766103087495058
+   },
+   {
+    "name": "rigid_d0.4_e0.1200_Re128_h80_implicit_rho1_dtx0.5_settle_ptol1e-05_ctol1e-06_fl_init",
+    "Re": 128.0,
+    "epsr": 0.4,
+    "e": 0.12,
+    "coupling": "implicit",
+    "rho": 1.0,
+    "T": 16.5,
+    "dt": 0.00125,
+    "steps": 3600,
+    "cells": 408480,
+    "nouter": 16.308611111111112,
+    "V": 1.6392692615169417,
+    "dV": -1.0541519716689152e-05,
+    "sV": 6.5126427892333595e-06,
+    "Om": 0.8042760607254934,
+    "dOm": 0.00025818413708667,
+    "sOm": 0.00015372637970137584,
+    "fRe": 0.19718888827256628,
+    "sfRe": 0.0013473199794743923,
+    "G": 0.2522462334932216,
+    "G0": 0.249710760289,
+    "beta": 0.7139278237970543,
+    "settled": true,
+    "drifts": {
+     "V": 0.0012861242462308203,
+     "Om": 0.0642028650843533,
+     "fRe": 0.01602896721695813,
+     "beta": 0.019116631267863306
+    },
+    "adaptive": true,
+    "Fx_res": 0.001212850279203184,
+    "Mz_res": 0.00024182241229032419
+   }
+  ],
+  "metrics": {
+   "Re 2 eps/eps* 0.4": {
+    "richardson": {
+     "V": 1.6651051369196037,
+     "Om": 0.915150791781644,
+     "fRe": 0.28971989024827755,
+     "beta": 0.6128266017576232
+    },
+    "dt": 0.00125,
+    "dt2": 0.000625
+   },
+   "Re 2 eps/eps* 0.9": {
+    "richardson": {
+     "V": 1.0551288572901492,
+     "Om": 1.7865583631553776,
+     "fRe": -0.5650487915956567,
+     "beta": 3.222141321879923
+    },
+    "dt": 0.00125,
+    "dt2": 0.000625
+   },
+   "Re 128 eps/eps* 0.4": {
+    "richardson": {
+     "V": 1.6374975187076461,
+     "Om": 0.8361718129246424,
+     "fRe": 0.20028517732396564,
+     "beta": 0.7256278717429445
+    },
+    "dt": 0.0025,
+    "dt2": 0.00125
+   }
+  },
+  "balance": [
+   {
+    "interface": "rigid",
+    "d": 0.4,
+    "e": 0.12,
+    "eps": 0.4,
+    "Re": 2.0,
+    "hf": 0.0125,
+    "L": 3.0,
+    "V": 1.6651064213895947,
+    "Om": 0.9152963511773933,
+    "f": 0.5782749316168067,
+    "fRe": 0.2891374658084033,
+    "residual": [
+     1.9556320651759052e-07,
+     5.2841062377290224e-09
+    ],
+    "balanced": true,
+    "solves": 4,
+    "G": 16.1207432137,
+    "G0": 15.9814886585,
+    "beta_aG": 0.008713490850299044,
+    "beta": 0.6126673254116514,
+    "converged": true,
+    "Gchange": 1.264830005837167e-08,
+    "iterations": 794,
+    "name": "rigid_d0.4_e0.1200_Re2_h80",
+    "dh": 32,
+    "epsr": 0.4
+   },
+   {
+    "interface": "rigid",
+    "d": 0.4,
+    "e": 0.27,
+    "eps": 0.9000000000000001,
+    "Re": 2.0,
+    "hf": 0.0125,
+    "L": 3.0,
+    "V": 1.055134243078292,
+    "Om": 1.7874304368717577,
+    "f": -1.125330560276981,
+    "fRe": -0.5626652801384905,
+    "residual": [
+     8.886066993341046e-08,
+     9.682065712054007e-08
+    ],
+    "balanced": true,
+    "solves": 4,
+    "G": 16.7108607456,
+    "G0": 15.9788297955,
+    "beta_aG": 0.04581255069793411,
+    "beta": 3.2211949709484915,
+    "converged": true,
+    "Gchange": 5.86504798333528e-08,
+    "iterations": 650,
+    "name": "rigid_d0.4_e0.2700_Re2_h80",
+    "dh": 32,
+    "epsr": 0.9
+   },
+   {
+    "interface": "rigid",
+    "d": 0.4,
+    "e": 0.12,
+    "eps": 0.4,
+    "Re": 128.0,
+    "hf": 0.0125,
+    "L": 3.0,
+    "V": 1.6385279469093414,
+    "Om": 0.841142592111486,
+    "f": 25.1636042827347,
+    "fRe": 0.19659065845886484,
+    "residual": [
+     -2.127696172804505e-06,
+     -1.5982127348847235e-08
+    ],
+    "balanced": true,
+    "solves": 4,
+    "G": 0.252195149886,
+    "G0": 0.249710760289,
+    "beta_aG": 0.00994906905142856,
+    "beta": 0.6995439176785706,
+    "converged": true,
+    "Gchange": 3.199109893255383e-08,
+    "iterations": 768,
+    "name": "rigid_d0.4_e0.1200_Re128_h80",
+    "dh": 32,
+    "epsr": 0.4
+   }
+  ]
+ },
+ "figures": [],
+ "accepted_from": "33fd1a6_hk2v2506"
+}

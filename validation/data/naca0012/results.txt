@@ -1,0 +1,208 @@
+# NACA 0012, Re = 1e6, SA; runs of 2026-10-30 (tutorials/turbulence/naca0012/makeCase.py)
+# tmr_wr/tmr_wf: body-fitted simpleFoam on the TMR grid n0012_449-129 (wf: wall lines removed to a first cell 2e-3)
+# ibm: ibmSimpleFoam, h = 2e-3, R = 500, mergeAlpha 0.5 (with the merged-cell pressure-velocity coupling, 07fca55); so = secondOrder
+## validation/naca0012_compare.py (dCd, dCl relative to the first case of each block)
+tmr_wr_a0              alpha  0.0  its 10000  Cl -0.00000 (p -0.00000 v +0.00000)  Cd 0.011054 (p 0.002087 v 0.008967)  dCl/500 2.5e-06 dCd/500 8.2e-06
+tmr_wf_a0              alpha  0.0  its 10000  Cl -0.00000 (p -0.00000 v +0.00000)  Cd 0.010027 (p 0.000434 v 0.009593)  dCl/500 8.7e-10 dCd/500 5.9e-10  dCd -9.29%
+ibm_a0                 alpha  0.0  its 10000  Cl -0.00001 (p -0.00001 v -0.00000)  Cd 0.012742 (p 0.002358 v 0.010384)  dCl/500 3.1e-07 dCd/500 8.4e-09  dCd +15.28%
+ibm_so_a0              alpha  0.0  its 10000  Cl 0.00010 (p 0.00010 v +0.00000)  Cd 0.012820 (p 0.002414 v 0.010407)  dCl/500 3.6e-07 dCd/500 1.1e-08  dCd +15.98%
+tmr_wr_a10             alpha 10.0  its 10000  Cl 1.04770 (p 1.04736 v +0.00034)  Cd 0.015852 (p 0.008119 v 0.007733)  dCl/500 4.8e-05 dCd/500 2.1e-06
+tmr_wf_a10             alpha 10.0  its 10000  Cl 0.51062 (p 0.51109 v -0.00047)  Cd 0.146347 (p 0.142161 v 0.004186)  dCl/500 2.3e-02 dCd/500 2.7e-04  dCd +823.18% dCl -51.26%
+ibm_a10                alpha 10.0  its 10000  Cl 0.97270 (p 0.97266 v +0.00004)  Cd 0.027402 (p 0.019968 v 0.007434)  dCl/500 4.6e-06 dCd/500 2.4e-07  dCd +72.86% dCl -7.16%
+ibm_so_a10             alpha 10.0  its 10000  Cl 0.98392 (p 0.98389 v +0.00003)  Cd 0.026029 (p 0.018244 v 0.007785)  dCl/500 8.8e-06 dCd/500 1.9e-06  dCd +64.20% dCl -6.09%
+## validation/naca0012_surface.py, cell values (IBM: the wall shear the solver applies; Cf noise = staircase sawtooth)
+tmr_wr_a0            wall points  256  min Cp -0.408  Cf noise 0.002  upper: Cf(0.5) 0.00423, rms dCf/Cf 0.000, rms dCp 0.0000  lower: Cf(0.5) 0.00423, rms dCf/Cf 0.000, rms dCp 0.0000
+tmr_wf_a0            wall points  256  min Cp -0.463  Cf noise 0.002  upper: Cf(0.5) 0.00554, rms dCf/Cf 0.329, rms dCp 0.0210  lower: Cf(0.5) 0.00554, rms dCf/Cf 0.329, rms dCp 0.0210
+ibm_a0               wall points 1062  min Cp -0.458  Cf noise 0.102  upper: Cf(0.5) 0.00529, rms dCf/Cf 0.267, rms dCp 0.0115  lower: Cf(0.5) 0.00529, rms dCf/Cf 0.267, rms dCp 0.0115
+ibm_so_a0            wall points 1064  min Cp -0.455  Cf noise 0.090  upper: Cf(0.5) 0.00528, rms dCf/Cf 0.264, rms dCp 0.0112  lower: Cf(0.5) 0.00528, rms dCf/Cf 0.264, rms dCp 0.0112
+tmr_wr_a10           wall points  256  min Cp -5.393  Cf noise 0.005  upper: Cf(0.5) 0.00336, rms dCf/Cf 0.000, rms dCp 0.0000  lower: Cf(0.5) 0.00373, rms dCf/Cf 0.000, rms dCp 0.0000
+ibm_a10              wall points 1062  min Cp -5.132  Cf noise 0.112  upper: Cf(0.5) 0.00212, rms dCf/Cf 0.374, rms dCp 0.0709  lower: Cf(0.5) 0.00484, rms dCf/Cf 0.305, rms dCp 0.0295
+ibm_so_a10           wall points 1064  min Cp -5.079  Cf noise 0.099  upper: Cf(0.5) 0.00239, rms dCf/Cf 0.291, rms dCp 0.0628  lower: Cf(0.5) 0.00482, rms dCf/Cf 0.302, rms dCp 0.0253
+## validation/naca0012_surface.py --image 3e-3 (the same estimator for all runs; not valid near the nose)
+tmr_wr_a0            wall points 7898  min Cp -0.400  Cf noise 0.005  upper: Cf(0.5) 0.00462, rms dCf/Cf 0.000, rms dCp 0.0000  lower: Cf(0.5) 0.00462, rms dCf/Cf 0.000, rms dCp 0.0000
+tmr_wf_a0            wall points 7898  min Cp -0.458  Cf noise 0.002  upper: Cf(0.5) 0.00518, rms dCf/Cf 0.195, rms dCp 0.0257  lower: Cf(0.5) 0.00518, rms dCf/Cf 0.195, rms dCp 0.0257
+ibm_a0               wall points 7898  min Cp -0.437  Cf noise 0.010  upper: Cf(0.5) 0.00443, rms dCf/Cf 0.084, rms dCp 0.0048  lower: Cf(0.5) 0.00443, rms dCf/Cf 0.084, rms dCp 0.0046
+ibm_so_a0            wall points 7898  min Cp -0.438  Cf noise 0.011  upper: Cf(0.5) 0.00441, rms dCf/Cf 0.083, rms dCp 0.0049  lower: Cf(0.5) 0.00441, rms dCf/Cf 0.083, rms dCp 0.0047
+tmr_wr_a10           wall points 7898  min Cp -4.246  Cf noise 0.011  upper: Cf(0.5) 0.00366, rms dCf/Cf 0.000, rms dCp 0.0000  lower: Cf(0.5) 0.00424, rms dCf/Cf 0.000, rms dCp 0.0000
+ibm_a10              wall points 7898  min Cp -3.960  Cf noise 0.016  upper: Cf(0.5) 0.00186, rms dCf/Cf 0.532, rms dCp 0.0625  lower: Cf(0.5) 0.00398, rms dCf/Cf 0.073, rms dCp 0.0279
+ibm_so_a10           wall points 7898  min Cp -4.062  Cf noise 0.016  upper: Cf(0.5) 0.00207, rms dCf/Cf 0.471, rms dCp 0.0540  lower: Cf(0.5) 0.00396, rms dCf/Cf 0.072, rms dCp 0.0232
+
+# Control-volume forces and converged references (2026-11-01)
+# validation/naca0012_compare.py --cv: CV = momentum balance of a box of whole cells (validation/cvforce.py),
+# box (-1,2)x(-1,1); spread = range of CV Cd over five boxes from (-0.25,1.25)x(-0.25,0.25) to (-5,10)x(-5,5).
+# IBM runs: CV = wall force to 4 digits, spread < 1e-5 (all runs of 2026-10-30/31).
+# tmr_wr_a0 after 10000 its is not converged: the wake lies on the skewed, 2e-6 thin cells of the C-grid wake
+# cut, which are far out of momentum balance (cell residual checked with OpenFOAM's operators); the normalised
+# residual (1.8e-7) does not show it. Continued to 50000 its:
+#   its      wall Cd     CV Cd box (-0.25,1.25)  (-1,2)   (-5,10)
+#   10000    0.011054    0.00849                 0.00558  0.00289
+#   20000    0.010945    0.00957                 0.00662  0.00349
+#   30000    0.010890    0.01018                 0.00748  0.00404
+#   40000    0.010857    0.01051                 0.00817  0.00455
+#   50000    0.010836    0.01067                 0.00874  0.00501
+# wall Cd still falls ~1e-5 per 5000 its (geometric, ratio ~0.8): converged about 0.0108 (-2% from the 10000-it value).
+# tmr_wr_a10 continued to 30000 its: Cl 1.04734, Cd 0.015833 (wall) / 0.015820 (CV, spread 4e-8); the 1.3% gap
+# between wall and CV Cd at 10000 its was also convergence.
+
+# Wall-law variants at alpha = 3 (2026-11-01; doc/iddesPlan.md section 8)
+# references (scratch, TMR grid n0012_449-129): tmr_wr_a3 60000 its (CV Cd still rising 0.00996 / 0.01031 /
+# 0.01055 / 0.01071 at 30k/40k/50k/60k, box (-1,2)x(-1,1); extrapolated ~0.0110-0.0111 = the wall value);
+# tmr_wf_a3 20000 its. IBM: makeCase.py --alpha 3, linked (mergeAlpha 0.5) unless NL;
+# h2: h = 2e-3 (y+ ~ 80), 4 procs; h1: --levels 1 --nFine 25, h = 1e-3 (y+ ~ 40), 6 procs; 10000 its;
+# wr: --levels 6 --nFine 10 --nBand 6, h = 3.1e-5 (y+ ~ 1), 1.39M cells, 22-30 procs, 30000 its.
+# variants as in channelSA/results.txt (Inclined walls); sampleCap = sample after the nu_w cap,
+# sampleSO = sample with secondOrder true. Runs in /home/ws/xt8786/runs/ibmSA_study/naca3.
+## naca0012_compare.py --cv (dCd, dCl vs tmr_wr_a3 wall forces; CV of the IBM runs = wall to 4 digits)
+tmr_wr_a3              Cl 0.32436  Cd 0.011147 (p 0.002301 v 0.008846)
+tmr_wf_a3              Cl 0.34708  Cd 0.012108 (p 0.004179 v 0.007929)  dCd  +8.63% dCl +7.00%
+h2_old                 Cl 0.32222  Cd 0.013487 (p 0.003351 v 0.010136)  dCd +20.99% dCl -0.66%
+h2_centroidSA          Cl 0.32343  Cd 0.012915 (p 0.003293 v 0.009622)  dCd +15.86% dCl -0.29%
+h2_groupCentroid       Cl 0.32326  Cd 0.012953                          dCd +16.21% dCl -0.34%
+h2_sample(Cap)         Cl 0.32336  Cd 0.012607 (p 0.003274 v 0.009333)  dCd +13.10% dCl -0.31%
+h2_cellAverage         Cl 0.31998  Cd 0.014103 (p 0.003550 v 0.010553)  dCd +26.52% dCl -1.35%
+h2_halfCell            Cl 0.32258  Cd 0.013103 (p 0.003333 v 0.009770)  dCd +17.55% dCl -0.55%
+h2_sampleNL            diverged (FPE at 2448 its)
+h1_old                 Cl 0.31932  Cd 0.013427 (p 0.003024 v 0.010403)  dCd +20.45% dCl -1.55%
+h1_centroidSA          Cl 0.32182  Cd 0.012585 (p 0.002853 v 0.009732)  dCd +12.90% dCl -0.78%
+h1_groupCentroid       Cl 0.32163  Cd 0.012622                          dCd +13.24% dCl -0.84%
+h1_sample(Cap)         Cl 0.32346  Cd 0.012032 (p 0.002765 v 0.009267)  dCd  +7.94% dCl -0.28%
+h1_cellAverage         Cl 0.31769  Cd 0.014056 (p 0.003215 v 0.010841)  dCd +26.10% dCl -2.06%
+h1_halfCell            Cl 0.32106  Cd 0.012641 (p 0.002869 v 0.009772)  dCd +13.40% dCl -1.02%
+h1_sampleNL            diverged (FPE at 1354 its)
+wr_old                 Cl 0.32366  Cd 0.011307 (p 0.002403 v 0.008904)  dCd  +1.43% dCl -0.22%
+wr_sample              Cl 0.32367  Cd 0.011305 (p 0.002402 v 0.008903)  dCd  +1.42% dCl -0.21%
+wr_sampleSO            Cl 0.32350  Cd 0.011368 (p 0.002410 v 0.008958)  dCd  +1.98% dCl -0.26%
+wr_sampleNL            Cl 0.32478  Cd 0.010968 (p 0.002239 v 0.008729)  dCd  -1.60% dCl +0.13%
+# (sample and sampleCap identical to all printed digits: started from the free stream, never in the
+#  second steady state; wr runs: wr_sample* after the cap, wr_old before, nu_w ~ nu there)
+## naca0012_surface.py --window 0.008 (wr: 0.002); IBM Cf from ibmWallShear
+tmr_wf_a3            min Cp -1.129  upper: Cf(0.5) 0.00480, rms dCf/Cf 0.496, rms dCp 0.0814  lower: Cf(0.5) 0.00498, rms dCf/Cf 0.184
+h1_old               min Cp -1.036  upper: Cf(0.5) 0.00551, rms dCf/Cf 0.237, rms dCp 0.0064  lower: Cf(0.5) 0.00554, rms dCf/Cf 0.243
+h1_centroidSA        min Cp -1.038  upper: Cf(0.5) 0.00522, rms dCf/Cf 0.191, rms dCp 0.0046  lower: Cf(0.5) 0.00521, rms dCf/Cf 0.176
+h1_groupCentroid     min Cp -1.038  upper: Cf(0.5) 0.00521, rms dCf/Cf 0.190, rms dCp 0.0047  lower: Cf(0.5) 0.00521, rms dCf/Cf 0.178
+h1_sample(Cap)       min Cp -1.041  upper: Cf(0.5) 0.00429, rms dCf/Cf 0.090, rms dCp 0.0038  lower: Cf(0.5) 0.00429, rms dCf/Cf 0.081
+h1_halfCell          min Cp -1.036  upper: Cf(0.5) 0.00483, rms dCf/Cf 0.193, rms dCp 0.0048  lower: Cf(0.5) 0.00484, rms dCf/Cf 0.177
+h1_cellAverage       min Cp -1.026  upper: Cf(0.5) 0.00575, rms dCf/Cf 0.283, rms dCp 0.0073  lower: Cf(0.5) 0.00581, rms dCf/Cf 0.307
+h2_sampleCap         min Cp -1.083  upper: Cf(0.5) 0.00421, rms dCf/Cf 0.105, rms dCp 0.0089  lower: Cf(0.5) 0.00445, rms dCf/Cf 0.109
+h2_groupCentroid     min Cp -1.083  upper: Cf(0.5) 0.00474, rms dCf/Cf 0.196, rms dCp 0.0085  lower: Cf(0.5) 0.00503, rms dCf/Cf 0.208
+wr_old / wr_sample   min Cp -1.033  upper: Cf(0.5) 0.00426, rms dCf/Cf 0.023, rms dCp 0.0009  lower: Cf(0.5) 0.00425, rms dCf/Cf 0.025
+wr_sampleSO          min Cp -1.032  upper: Cf(0.5) 0.00427, rms dCf/Cf 0.019, rms dCp 0.0010  lower: Cf(0.5) 0.00426, rms dCf/Cf 0.022
+wr_sampleNL          min Cp -1.037  upper: Cf(0.5) 0.00417, rms dCf/Cf 0.020, rms dCp 0.0002  lower: Cf(0.5) 0.00413, rms dCf/Cf 0.017
+# (tmr_wr_a3: Cf(0.5) 0.00418 upper, 0.00416 lower, min Cp -1.036)
+
+# ---------------------------------------------------------------------------------------------
+# alpha 3: linked/unlinked spread (wall-resolved) and wall-function nose drag (2026-11-02)
+# Runs in /home/ws/xt8786/runs/ibmSA_study/naca3/{wr3,wf3,slip,nose}; tmr897_wr_a3 = TMR 897x257 grid
+# (150k its; its C_d drifts slowly, all in the pressure part: 0.011238 at 66k).
+# L5/L6/L7 = --levels 5/6/7 (--h 2e-3 --nFine 10 --nBand 6 --R 500), wall h 6.25e-5/3.1e-5/1.56e-5,
+# 0.77M/1.39M/2.63M cells; _L linked (mergeAlpha 0.5), _NL unlinked; L6 = wr_sample(NL) above.
+## naca0012_compare.py (solver forces; dCd vs tmr_wr_a3)
+tmr_wr_a3 (449)        Cl 0.32436  Cd 0.011147 (p 0.002301 v 0.008846)
+tmr897_wr_a3 (897)     Cl 0.32328  Cd 0.011164 (p 0.002341 v 0.008823)  150k its, dCd/500 2e-7
+# against 897: L5/L6/L7 linked +5.47/+1.26/+0.57 %, unlinked -1.84/-1.75/-0.82 %, L6_NL_SO +0.60 %
+L5_L                   Cl 0.32205  Cd 0.011775 (p 0.002561 v 0.009213)  dCd +5.63% dCl -0.71%
+L6_L (wr_sample)       Cl 0.32367  Cd 0.011305 (p 0.002402 v 0.008903)  dCd +1.42% dCl -0.21%
+L7_L                   Cl 0.32394  Cd 0.011227 (p 0.002377 v 0.008850)  dCd +0.72% dCl -0.13%
+L5_NL                  Cl 0.32486  Cd 0.010958 (p 0.002168 v 0.008790)  dCd -1.69% dCl +0.15%
+L6_NL (wr_sampleNL)    Cl 0.32478  Cd 0.010968 (p 0.002239 v 0.008729)  dCd -1.60% dCl +0.13%
+L7_NL                  Cl 0.32441  Cd 0.011072 (p 0.002280 v 0.008792)  dCd -0.67% dCl +0.01%
+L6_NL_SO               Cl 0.32400  Cd 0.011231 (p 0.002337 v 0.008894)  dCd +0.75% dCl -0.11%
+L6_none                Cl 0.32366  Cd 0.011307 (p 0.002403 v 0.008904)  dCd +1.43%  (wallFunction none = L6_L)
+# linked - unlinked C_d: 7.3 / 3.0 / 1.4 % (first order in h); linked from above, unlinked from
+# below; mean of L7_L and L7_NL 0.011150. Viscous: linked 9213/8903/8850 -> bf 8830..8846.
+## wall functions, second order and leading-edge refinement (dCd vs tmr_wr_a3)
+h1_SO                  Cl 0.32353  Cd 0.012045 (p 0.002756 v 0.009289)  dCd  +8.06%  (h1_sampleCap +7.94%)
+h2_SO                  Cl 0.32366  Cd 0.012601 (p 0.003237 v 0.009364)  dCd +13.04%  (h2_sampleCap +13.10%)
+h1n                    Cl 0.32357  Cd 0.011962 (p 0.002622 v 0.009341)  dCd  +7.32%
+h2n                    Cl 0.32478  Cd 0.012363 (p 0.002703 v 0.009660)  dCd +10.91%
+# h1n/h2n = h1/h2 plus two refinement levels to 5e-4 for x < 0.05 only (+2.5k cells; case-local
+# refineSet.py with an x limit). CV = wall force to 1e-6 in all of them.
+## free slip, laminar (no boundary layer): --h 2e-3 --levels 0..3, wall h 2e-3 .. 2.5e-4
+slip L0 (2e-3)         Cl 0.32909  Cd 0.001570
+slip L1 (1e-3, nFine 25) Cl 0.33556 Cd 0.000879
+slip L2 (5e-4)         Cl 0.34296  Cd 0.000565
+slip L3 (2.5e-4)       Cl 0.34937  Cd 0.000503
+## chordwise pressure drag (1e-4 C_d), x bins 0 .002 .01 .05 .2 .5 .8 .95 .99 1
+#                          <0.002 <0.01  <0.05   <0.2   <0.5   <0.8  <0.95  <0.99    <1  total
+# free slip minus slip L3:
+#  L2 (5e-4)                 2.28   0.76   0.11  -0.47  -0.94  -0.64  -0.45  -0.23   0.20   0.63
+#  L1 (1e-3)                 8.61  -0.49   0.67  -0.75  -1.65  -1.68  -1.19  -0.30   0.55   3.76
+#  L0 (2e-3)                15.63   0.37   1.63  -0.78  -2.72  -2.03  -2.20  -0.16   0.93  10.67
+# wall functions minus L6_L:
+#  h1_sampleCap              4.97  -2.82   1.53   0.40   0.08  -0.13  -0.10  -0.12  -0.16   3.63
+#  h1n                       0.57  -0.09   1.10   0.99   0.11  -0.10  -0.10  -0.13  -0.16   2.19
+#  h2_sampleCap             10.24  -3.55   1.61   0.91   0.02   0.20  -0.28  -0.18  -0.26   8.72
+#  h2n                       0.39  -0.16   0.73   2.12   0.25   0.40  -0.23  -0.23  -0.28   3.01
+# 449 vs 897 body-fitted: +3.8 (0.2-0.5) / -4.2 (0.5-0.8), the pattern every IBM run shows against
+# the 449 grid; against 897 the IBM runs agree there to 1.1.
+# ---------------------------------------------------------------------------------------------
+# alpha 3: SIMPLEC references and second-order linked cells (2026-11-02, later)
+# Runs in /home/ws/xt8786/runs/ibmSA_study/naca3/{bf,simplec,wr4}. New reference: TMR 897 grid with
+# SIMPLEC (consistent yes, p 1, U/nuTilda 0.9), 100k its, drift -5e-8 per 1000 its; the SIMPLE
+# value above (0.011164) was +0.27 % high. TMR 449 with SIMPLEC: Cd 0.011137, Cl 0.32435.
+# nNonOrthogonalCorrectors 1/2 change nothing on either grid.
+## IBM relaxation (SIMPLEC p 1), L6 linked first order, Cd (SIMPLE 0.7/0.7 p 0.3: 0.011305)
+# U 0.9 nuTilda 0.9: limit cycle 0.011302 +- 1.7e-5, period ~12k its, nuTilda residual 8e-5
+# U 0.9 nuTilda 0.7: 0.011304 +- 0.7e-5, nuTilda residual 1.5e-5
+# U 0.7 nuTilda 0.7: 0.011305 steady, within 1e-4 of it after 1.9k its (SIMPLE ~6k), 1e-5 after 7.3k
+# wall functions h1_sampleCap, U/nuTilda 0.9: 0.012033, settled after 1k its (SIMPLE ~4k)
+# -> naca0012 makeCase.py: SIMPLEC, p 1, U/nuTilda 0.7
+## wall-resolved series against 897 SIMPLEC (naca0012_compare.py; (1st) = secondOrder false)
+# _SO with linking = group-centroid value point (see validation/data/secondOrder/taylorCouette_linked.txt)
+tmr897_simplec (897)   Cl 0.32319  Cd 0.011134 (p 0.002314 v 0.008820)  100k its
+L5_L (1st)             Cl 0.32205  Cd 0.011775 (p 0.002561 v 0.009213)  dCd +5.75% (p +10.7% v +4.46%) dCl -0.35%
+L6_L (1st)             Cl 0.32367  Cd 0.011305 (p 0.002402 v 0.008903)  dCd +1.53% (p +3.8% v +0.93%) dCl +0.15%
+L7_L (1st)             Cl 0.32394  Cd 0.011227 (p 0.002377 v 0.008850)  dCd +0.83% (p +2.7% v +0.33%) dCl +0.23%
+L5_NL (1st)            Cl 0.32486  Cd 0.010958 (p 0.002168 v 0.008790)  dCd -1.58% (p -6.3% v -0.34%) dCl +0.52%
+L6_NL (1st)            Cl 0.32478  Cd 0.010968 (p 0.002239 v 0.008729)  dCd -1.49% (p -3.3% v -1.03%) dCl +0.49%
+L7_NL (1st)            Cl 0.32441  Cd 0.011072 (p 0.002280 v 0.008792)  dCd -0.56% (p -1.5% v -0.32%) dCl +0.38%
+L5_L_SO                Cl 0.32207  Cd 0.011747 (p 0.002541 v 0.009206)  dCd +5.50% (p +9.8% v +4.37%) dCl -0.35%
+L6_L_SO                Cl 0.32374  Cd 0.011285 (p 0.002383 v 0.008901)  dCd +1.35% (p +3.0% v +0.92%) dCl +0.17%
+L7_L_SO                Cl 0.32397  Cd 0.011217 (p 0.002361 v 0.008856)  dCd +0.74% (p +2.0% v +0.40%) dCl +0.24%
+L5_NL_SO               Cl 0.32340  Cd 0.011455 (p 0.002381 v 0.009074)  dCd +2.88% (p +2.9% v +2.88%) dCl +0.07%
+L6_NL_SO               Cl 0.32400  Cd 0.011231 (p 0.002337 v 0.008894)  dCd +0.87% (p +1.0% v +0.83%) dCl +0.25%
+L7_NL_SO               Cl 0.32401  Cd 0.011207 (p 0.002337 v 0.008870)  dCd +0.65% (p +1.0% v +0.56%) dCl +0.25%
+# second order: linked - unlinked Cd 2.6 / 0.48 / 0.09 % at L5/L6/L7 (first order 7.3 / 3.0 / 1.4 %);
+# both series extrapolate to about +0.65 %: pressure +1.0 % (unlinked L6 = L7), viscous +0.4..0.6 %.
+# wr5 (2026-11-03): second order with the second-order continuity flux (commit a550df6), SIMPLE as wr4,
+# 30k / 26k / 16-17k iterations (L5 / L6 / L7), dCd/500 <= 1e-9. Runs in naca3/wr5.
+L5_L_SO                Cl 0.32214  Cd 0.011722 (p 0.002577 v 0.009145)  dCd +5.28% (p +11.4% v +3.68%) dCl -0.32%
+L6_L_SO                Cl 0.32377  Cd 0.011274 (p 0.002420 v 0.008854)  dCd +1.26% (p +4.6% v +0.39%) dCl +0.18%
+L7_L_SO                Cl 0.32398  Cd 0.011213 (p 0.002395 v 0.008817)  dCd +0.70% (p +3.5% v -0.03%) dCl +0.24%
+L5_NL_SO               Cl 0.32347  Cd 0.011442 (p 0.002443 v 0.008999)  dCd +2.76% (p +5.6% v +2.03%) dCl +0.09%
+L6_NL_SO               Cl 0.32402  Cd 0.011227 (p 0.002385 v 0.008842)  dCd +0.83% (p +3.1% v +0.25%) dCl +0.26%
+L7_NL_SO               Cl 0.32402  Cd 0.011206 (p 0.002382 v 0.008824)  dCd +0.64% (p +2.9% v +0.05%) dCl +0.26%
+# linked - unlinked Cd 2.5 / 0.42 / 0.06 % at L5/L6/L7. At L7 the viscous drag is within 0.03 % of 897;
+# the remaining +0.64 % is pressure drag (+2.9..3.5 %, larger than before the flux fix: +1.0..2.0 %),
+# consistent with the first-order cut-cell pressure (doc/secondOrderStudy.md, Fix of 2026-11-02).
+# wrC/wrN (2026-11-03): linking by default (mergeAlpha 0.5, alpha_min 0; commit 0fe162c), second order, 30k its
+# (wrC, nuTilda clipped by bound() in ~97 % of the iterations, nuTilda residual stalled at 1e-5), then restarted
+# with SA-neg (e99057b, wrN): residual control met after 65 / 69 / 78 iterations, coefficients unchanged.
+L5_L_SO  Cl 0.32205 Cd 0.011737 (p 0.002574 v 0.009163)  dCd +5.41% dCl -0.35%
+L6_L_SO  Cl 0.32376 Cd 0.011276 (p 0.002416 v 0.008860)  dCd +1.27% dCl +0.18%
+L7_L_SO  Cl 0.32398 Cd 0.011213 (p 0.002392 v 0.008821)  dCd +0.70% dCl +0.25%
+# Point 4 (2026-11-04): mechanism of the linked L5 excess. Restarts from wrC (linked) / wr5 (unlinked) L5-L7
+# converged solutions, run a fixed number of iterations (residualControl off: wall-local changes give
+# normalised residuals ~1e-9, so residual control stops a restart after 1-7 iterations). Runs: naca3/mech.
+# Viscous drag by chord bin and cell class: validation/naca0012_wallClasses.py --ref tmr897_simplec.
+# 0.13 points (wr5 +5.28 -> default +5.41 %): sliver absorption. alphaMin 0.02 on the current code:
+L5_L_abs     Cl 0.32214 Cd 0.011722 (p 0.002577 v 0.009145)  dCd +5.28%   (1414 slivers absorbed instead of linked)
+# wall law (hPlusModelled 10, weight 0.37 at L5) off: excess remains, linked - unlinked unchanged
+L5_L_noWF    Cl 0.32185 Cd 0.011785 (p 0.002585 v 0.009200)  dCd +5.84%
+L5_NL_noWF   Cl 0.32346 Cd 0.011449 (p 0.002441 v 0.009009)  dCd +2.83%
+# ibmConvection true: convective face values (U, nuTilda) of cut and linked cells from the upwind value
+# point extrapolated to the wet-face centroid with the least-squares gradient (8000 / 5000 its restarts;
+# drift <= 5e-7 per 1000 its). Default (off) for comparison: linked wrN +5.41/+1.27/+0.70, unlinked +2.76/+0.83/+0.64.
+L5_L_conv    Cl 0.32435 Cd 0.011260 (p 0.002391 v 0.008869)  dCd +1.13% p +3.3% v +0.56%
+L6_L_conv    Cl 0.32422 Cd 0.011187 (p 0.002376 v 0.008811)  dCd +0.47% p +2.7% v -0.10%
+L7_L_conv    Cl 0.32404 Cd 0.011202 (p 0.002385 v 0.008817)  dCd +0.61% p +3.1% v -0.04%
+L5_NL_conv   Cl 0.32385 Cd 0.011375 (p 0.002410 v 0.008964)  dCd +2.16% p +4.2% v +1.64%
+L6_NL_conv   Cl 0.32409 Cd 0.011215 (p 0.002378 v 0.008836)  dCd +0.73% p +2.8% v +0.19%
+L7_NL_conv   Cl 0.32403 Cd 0.011204 (p 0.002381 v 0.008823)  dCd +0.63% p +2.9% v +0.04%
+# L5 viscous drag minus 897 by chord bin, 1e-4 C_d (bins <.002 <.01 <.05 <.2 <.5 <.8 <.95 <.99 <1):
+#   linked default   +0.10 +0.27 +0.40 +0.69 +0.71 +1.30 +0.08 +0.07 +0.00  total +3.62
+#   linked conv      +0.07 +0.04 -1.13 -0.91 +1.01 +1.35 +0.12 +0.09 +0.00  total +0.64
+#   unlinked default +0.08 +0.09 -0.41 -0.32 +0.83 +1.29 +0.09 +0.08 +0.00  total +1.75
+#   unlinked conv    +0.09 +0.07 -0.69 -0.57 +0.91 +1.34 +0.11 +0.08 +0.00  total +1.34
+# The linked-specific excess (x < 0.2) is gone; the 0.2-0.8 excess is common to all variants (L5 resolution).
+# Remaining at L6/L7: pressure drag +2.7..3.1 %, level-independent, linked = unlinked.

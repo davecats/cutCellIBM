@@ -1,0 +1,453 @@
+{
+ "id": "G7",
+ "TITLE": "regression: forces and moments of every tutorial",
+ "STRESSES": [
+  "K1",
+  "K3",
+  "K4",
+  "K5",
+  "K6",
+  "K8",
+  "K9"
+ ],
+ "RELIES": [],
+ "KIND": "gate",
+ "TIER": 0,
+ "commit": "f2fca63",
+ "suite": "f2fca63",
+ "status": "FAIL",
+ "started": "2026-12-13 07:28:05",
+ "seconds": 96.2,
+ "cases": "/home/ws/xt8786/runs/suite/f2fca63/G7",
+ "checks": [
+  {
+   "name": "cylinderRe1/cylinder: max |F - F_base| / max(|F_base|, |M_base|/L)",
+   "status": "PASS",
+   "value": 1.3633522709623912e-13,
+   "ref": null,
+   "tol": "<= 1e-06",
+   "note": "baseline 8c37f28, L 1.062"
+  },
+  {
+   "name": "cylinderRe1/cylinder: max |M - M_base| / max(|M_base|, L |F_base|)",
+   "status": "PASS",
+   "value": 7.923609093674627e-15,
+   "ref": null,
+   "tol": "<= 1e-06",
+   "note": "baseline 8c37f28, L 1.062"
+  },
+  {
+   "name": "cylinderRe1_stl/cylinder: max |F - F_base| / max(|F_base|, |M_base|/L)",
+   "status": "PASS",
+   "value": 5.570021156963476e-12,
+   "ref": null,
+   "tol": "<= 1e-06",
+   "note": "baseline 8c37f28, L 1.062"
+  },
+  {
+   "name": "cylinderRe1_stl/cylinder: max |M - M_base| / max(|M_base|, L |F_base|)",
+   "status": "PASS",
+   "value": 3.933609872686417e-13,
+   "ref": null,
+   "tol": "<= 1e-06",
+   "note": "baseline 8c37f28, L 1.062"
+  },
+  {
+   "name": "cylinderRe1_alphaField/cylinder: max |F - F_base| / max(|F_base|, |M_base|/L)",
+   "status": "PASS",
+   "value": 2.7961584208104017e-12,
+   "ref": null,
+   "tol": "<= 1e-06",
+   "note": "baseline 8c37f28, L 1.062"
+  },
+  {
+   "name": "cylinderRe1_alphaField/cylinder: max |M - M_base| / max(|M_base|, L |F_base|)",
+   "status": "PASS",
+   "value": 4.4832776664756805e-15,
+   "ref": null,
+   "tol": "<= 1e-06",
+   "note": "baseline 8c37f28, L 1.062"
+  },
+  {
+   "name": "cylinderRe1_pimple/cylinder: max |F - F_base| / max(|F_base|, |M_base|/L)",
+   "status": "PASS",
+   "value": 5.803180323013854e-13,
+   "ref": null,
+   "tol": "<= 1e-06",
+   "note": "baseline 8c37f28, L 1.062"
+  },
+  {
+   "name": "cylinderRe1_pimple/cylinder: max |M - M_base| / max(|M_base|, L |F_base|)",
+   "status": "PASS",
+   "value": 2.333048763085572e-13,
+   "ref": null,
+   "tol": "<= 1e-06",
+   "note": "baseline 8c37f28, L 1.062"
+  },
+  {
+   "name": "cylinderRe1_pimple_freeSlip/cylinder: max |F - F_base| / max(|F_base|, |M_base|/L)",
+   "status": "PASS",
+   "value": 1.8276203838469718e-11,
+   "ref": null,
+   "tol": "<= 1e-06",
+   "note": "baseline 8c37f28, L 1.062"
+  },
+  {
+   "name": "cylinderRe1_pimple_freeSlip/cylinder: max |M - M_base| / max(|M_base|, L |F_base|)",
+   "status": "PASS",
+   "value": 8.485407299741509e-11,
+   "ref": null,
+   "tol": "<= 1e-06",
+   "note": "baseline 8c37f28, L 1.062"
+  },
+  {
+   "name": "twoCylinders/bigNoSlip: max |F - F_base| / max(|F_base|, |M_base|/L)",
+   "status": "PASS",
+   "value": 2.4028602294449348e-11,
+   "ref": null,
+   "tol": "<= 1e-06",
+   "note": "baseline 8c37f28, L 1.085"
+  },
+  {
+   "name": "twoCylinders/bigNoSlip: max |M - M_base| / max(|M_base|, L |F_base|)",
+   "status": "PASS",
+   "value": 3.986468234619602e-12,
+   "ref": null,
+   "tol": "<= 1e-06",
+   "note": "baseline 8c37f28, L 1.085"
+  },
+  {
+   "name": "twoCylinders/smallFreeSlip: max |F - F_base| / max(|F_base|, |M_base|/L)",
+   "status": "PASS",
+   "value": 2.4864586315429473e-10,
+   "ref": null,
+   "tol": "<= 1e-06",
+   "note": "baseline 8c37f28, L 0.783"
+  },
+  {
+   "name": "twoCylinders/smallFreeSlip: max |M - M_base| / max(|M_base|, L |F_base|)",
+   "status": "PASS",
+   "value": 1.1941548932481481e-10,
+   "ref": null,
+   "tol": "<= 1e-06",
+   "note": "baseline 8c37f28, L 0.783"
+  },
+  {
+   "name": "oscillatingCylinder/cylinder: max |F - F_base| / max(|F_base|, |M_base|/L)",
+   "status": "FAIL",
+   "value": 5.5463590868538634e-05,
+   "ref": null,
+   "tol": "<= 1e-06",
+   "note": "baseline 8c37f28, L 1.062"
+  },
+  {
+   "name": "oscillatingCylinder/cylinder: max |M - M_base| / max(|M_base|, L |F_base|)",
+   "status": "FAIL",
+   "value": 3.223755790785206e-06,
+   "ref": null,
+   "tol": "<= 1e-06",
+   "note": "baseline 8c37f28, L 1.062"
+  },
+  {
+   "name": "galileanTranslating/cylinder: max |F - F_base| / max(|F_base|, |M_base|/L)",
+   "status": "FAIL",
+   "value": 1.2708493644620013e-05,
+   "ref": null,
+   "tol": "<= 1e-06",
+   "note": "baseline 8c37f28, L 1.062"
+  },
+  {
+   "name": "galileanTranslating/cylinder: max |M - M_base| / max(|M_base|, L |F_base|)",
+   "status": "PASS",
+   "value": 7.386662278614359e-07,
+   "ref": null,
+   "tol": "<= 1e-06",
+   "note": "baseline 8c37f28, L 1.062"
+  },
+  {
+   "name": "order/taylorCouette/inner: max |F - F_base| / max(|F_base|, |M_base|/L)",
+   "status": "PASS",
+   "value": 1.5279004302196908e-12,
+   "ref": null,
+   "tol": "<= 1e-06",
+   "note": "baseline 8c37f28, L 0.5337"
+  },
+  {
+   "name": "order/taylorCouette/inner: max |M - M_base| / max(|M_base|, L |F_base|)",
+   "status": "PASS",
+   "value": 1.145215918826539e-13,
+   "ref": null,
+   "tol": "<= 1e-06",
+   "note": "baseline 8c37f28, L 0.5337"
+  },
+  {
+   "name": "order/taylorCouette/outer: max |F - F_base| / max(|F_base|, |M_base|/L)",
+   "status": "PASS",
+   "value": 7.539568191131369e-12,
+   "ref": null,
+   "tol": "<= 1e-06",
+   "note": "baseline 8c37f28, L 1.544"
+  },
+  {
+   "name": "order/taylorCouette/outer: max |M - M_base| / max(|M_base|, L |F_base|)",
+   "status": "PASS",
+   "value": 1.9532197974579445e-13,
+   "ref": null,
+   "tol": "<= 1e-06",
+   "note": "baseline 8c37f28, L 1.544"
+  }
+ ],
+ "data": {
+  "forces": {
+   "cylinderRe1": {
+    "cylinder": [
+     0.718114474819,
+     3.65546578467e-08,
+     2.07466100306e-32
+    ]
+   },
+   "cylinderRe1_stl": {
+    "cylinder": [
+     0.718114240571,
+     3.65544031039e-08,
+     2.24052022855e-32
+    ]
+   },
+   "cylinderRe1_alphaField": {
+    "cylinder": [
+     0.71525123243,
+     3.64732114463e-08,
+     1.02866261891e-18
+    ]
+   },
+   "cylinderRe1_pimple": {
+    "cylinder": [
+     0.718115239443,
+     3.61895843154e-13,
+     1.95759644142e-32
+    ]
+   },
+   "cylinderRe1_pimple_freeSlip": {
+    "cylinder": [
+     0.492444876892,
+     -1.20272368453e-12,
+     -7.89733198392e-28
+    ]
+   },
+   "twoCylinders": {
+    "bigNoSlip": [
+     0.624255579483,
+     -0.000795895939289,
+     -1.54649550343e-32
+    ],
+    "smallFreeSlip": [
+     0.273480144366,
+     0.000795932282185,
+     1.99245065162e-33
+    ]
+   },
+   "oscillatingCylinder": {
+    "cylinder": [
+     0.478508811081,
+     8.70230536937e-14,
+     1.55719740123e-32
+    ]
+   },
+   "galileanTranslating": {
+    "cylinder": [
+     -0.719312408483,
+     2.21633312831e-12,
+     4.99650615175e-32
+    ]
+   },
+   "order/taylorCouette": {
+    "inner": [
+     -2.06222775528e-08,
+     -3.93744281137e-08,
+     1.05884596554e-33
+    ],
+    "outer": [
+     2.06240386825e-08,
+     3.93743956798e-08,
+     -1.63320326518e-35
+    ]
+   }
+  },
+  "moments": {
+   "cylinderRe1": {
+    "cylinder": [
+     -2.2564603606e-09,
+     0.044328054001,
+     3.18456444009e-10
+    ]
+   },
+   "cylinderRe1_stl": {
+    "cylinder": [
+     -2.25644463604e-09,
+     0.0443280395412,
+     3.18439836444e-10
+    ]
+   },
+   "cylinderRe1_alphaField": {
+    "cylinder": [
+     -8.91225828081e-19,
+     1.96284750751e-18,
+     3.17907299173e-10
+    ]
+   },
+   "cylinderRe1_pimple": {
+    "cylinder": [
+     -2.23397689236e-14,
+     0.0443281012,
+     -4.50940317259e-14
+    ]
+   },
+   "cylinderRe1_pimple_freeSlip": {
+    "cylinder": [
+     7.42430680194e-14,
+     0.0303978319068,
+     -3.87609933777e-10
+    ]
+   },
+   "twoCylinders": {
+    "bigNoSlip": [
+     4.91293789683e-05,
+     0.0385342950297,
+     -0.014414631832
+    ],
+    "smallFreeSlip": [
+     -4.91316223569e-05,
+     0.0168814903929,
+     -3.18895262645e-05
+    ]
+   },
+   "oscillatingCylinder": {
+    "cylinder": [
+     -5.37269610312e-15,
+     0.0295375809308,
+     -2.01255611026e-13
+    ]
+   },
+   "galileanTranslating": {
+    "cylinder": [
+     -1.36811833292e-13,
+     -0.0444020005235,
+     -8.12153871986e-13
+    ]
+   },
+   "order/taylorCouette": {
+    "inner": [
+     1.57497712472e-09,
+     -8.24891102734e-10,
+     -0.280645068513
+    ],
+    "outer": [
+     -1.5749758272e-09,
+     8.24961545557e-10,
+     0.281218442858
+    ]
+   }
+  },
+  "sizes": {
+   "cylinderRe1": {
+    "cylinder": 1.0620154650746914
+   },
+   "cylinderRe1_stl": {
+    "cylinder": 1.062015465074695
+   },
+   "cylinderRe1_alphaField": {
+    "cylinder": 1.0620154650747144
+   },
+   "cylinderRe1_pimple": {
+    "cylinder": 1.0620154650746914
+   },
+   "cylinderRe1_pimple_freeSlip": {
+    "cylinder": 1.0620154650746914
+   },
+   "twoCylinders": {
+    "bigNoSlip": 1.084957339135847,
+    "smallFreeSlip": 0.783026379712451
+   },
+   "oscillatingCylinder": {
+    "cylinder": 1.0620154650746914
+   },
+   "galileanTranslating": {
+    "cylinder": 1.0620154650746914
+   },
+   "order/taylorCouette": {
+    "inner": 0.5336665625650538,
+    "outer": 1.5440207252495035
+   }
+  },
+  "metrics": {
+   "cylinderRe1/cylinder_Fx": 0.718114474819,
+   "cylinderRe1/cylinder_Fy": 3.65546578467e-08,
+   "cylinderRe1/cylinder_Fz": 2.07466100306e-32,
+   "cylinderRe1/cylinder_Mx": -2.2564603606e-09,
+   "cylinderRe1/cylinder_My": 0.044328054001,
+   "cylinderRe1/cylinder_Mz": 3.18456444009e-10,
+   "cylinderRe1_stl/cylinder_Fx": 0.718114240571,
+   "cylinderRe1_stl/cylinder_Fy": 3.65544031039e-08,
+   "cylinderRe1_stl/cylinder_Fz": 2.24052022855e-32,
+   "cylinderRe1_stl/cylinder_Mx": -2.25644463604e-09,
+   "cylinderRe1_stl/cylinder_My": 0.0443280395412,
+   "cylinderRe1_stl/cylinder_Mz": 3.18439836444e-10,
+   "cylinderRe1_alphaField/cylinder_Fx": 0.71525123243,
+   "cylinderRe1_alphaField/cylinder_Fy": 3.64732114463e-08,
+   "cylinderRe1_alphaField/cylinder_Fz": 1.02866261891e-18,
+   "cylinderRe1_alphaField/cylinder_Mx": -8.91225828081e-19,
+   "cylinderRe1_alphaField/cylinder_My": 1.96284750751e-18,
+   "cylinderRe1_alphaField/cylinder_Mz": 3.17907299173e-10,
+   "cylinderRe1_pimple/cylinder_Fx": 0.718115239443,
+   "cylinderRe1_pimple/cylinder_Fy": 3.61895843154e-13,
+   "cylinderRe1_pimple/cylinder_Fz": 1.95759644142e-32,
+   "cylinderRe1_pimple/cylinder_Mx": -2.23397689236e-14,
+   "cylinderRe1_pimple/cylinder_My": 0.0443281012,
+   "cylinderRe1_pimple/cylinder_Mz": -4.50940317259e-14,
+   "cylinderRe1_pimple_freeSlip/cylinder_Fx": 0.492444876892,
+   "cylinderRe1_pimple_freeSlip/cylinder_Fy": -1.20272368453e-12,
+   "cylinderRe1_pimple_freeSlip/cylinder_Fz": -7.89733198392e-28,
+   "cylinderRe1_pimple_freeSlip/cylinder_Mx": 7.42430680194e-14,
+   "cylinderRe1_pimple_freeSlip/cylinder_My": 0.0303978319068,
+   "cylinderRe1_pimple_freeSlip/cylinder_Mz": -3.87609933777e-10,
+   "twoCylinders/bigNoSlip_Fx": 0.624255579483,
+   "twoCylinders/bigNoSlip_Fy": -0.000795895939289,
+   "twoCylinders/bigNoSlip_Fz": -1.54649550343e-32,
+   "twoCylinders/smallFreeSlip_Fx": 0.273480144366,
+   "twoCylinders/smallFreeSlip_Fy": 0.000795932282185,
+   "twoCylinders/smallFreeSlip_Fz": 1.99245065162e-33,
+   "twoCylinders/bigNoSlip_Mx": 4.91293789683e-05,
+   "twoCylinders/bigNoSlip_My": 0.0385342950297,
+   "twoCylinders/bigNoSlip_Mz": -0.014414631832,
+   "twoCylinders/smallFreeSlip_Mx": -4.91316223569e-05,
+   "twoCylinders/smallFreeSlip_My": 0.0168814903929,
+   "twoCylinders/smallFreeSlip_Mz": -3.18895262645e-05,
+   "oscillatingCylinder/cylinder_Fx": 0.478508811081,
+   "oscillatingCylinder/cylinder_Fy": 8.70230536937e-14,
+   "oscillatingCylinder/cylinder_Fz": 1.55719740123e-32,
+   "oscillatingCylinder/cylinder_Mx": -5.37269610312e-15,
+   "oscillatingCylinder/cylinder_My": 0.0295375809308,
+   "oscillatingCylinder/cylinder_Mz": -2.01255611026e-13,
+   "galileanTranslating/cylinder_Fx": -0.719312408483,
+   "galileanTranslating/cylinder_Fy": 2.21633312831e-12,
+   "galileanTranslating/cylinder_Fz": 4.99650615175e-32,
+   "galileanTranslating/cylinder_Mx": -1.36811833292e-13,
+   "galileanTranslating/cylinder_My": -0.0444020005235,
+   "galileanTranslating/cylinder_Mz": -8.12153871986e-13,
+   "order/taylorCouette/inner_Fx": -2.06222775528e-08,
+   "order/taylorCouette/inner_Fy": -3.93744281137e-08,
+   "order/taylorCouette/inner_Fz": 1.05884596554e-33,
+   "order/taylorCouette/outer_Fx": 2.06240386825e-08,
+   "order/taylorCouette/outer_Fy": 3.93743956798e-08,
+   "order/taylorCouette/outer_Fz": -1.63320326518e-35,
+   "order/taylorCouette/inner_Mx": 1.57497712472e-09,
+   "order/taylorCouette/inner_My": -8.24891102734e-10,
+   "order/taylorCouette/inner_Mz": -0.280645068513,
+   "order/taylorCouette/outer_Mx": -1.5749758272e-09,
+   "order/taylorCouette/outer_My": 8.24961545557e-10,
+   "order/taylorCouette/outer_Mz": 0.281218442858
+  }
+ },
+ "figures": [],
+ "accepted_from": "f2fca63"
+}

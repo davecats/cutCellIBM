@@ -37,8 +37,8 @@
 \SetAlFnt{\small}
 \SetKwComment{tcp}{// }{}
 
-\title{\bf A cut-cell immersed boundary method\\
-in a collocated finite-volume solver\\[3pt]
+\title{\bf A cut-cell immersed boundary method for static and moving bodies\\
+with passive scalar transport in a collocated finite-volume solver\\[3pt]
 \large Formulation, implementation in OpenFOAM and verification}
 \author{}
 \date{\today}
@@ -49,6 +49,8 @@ in a collocated finite-volume solver\\[3pt]
 \begin{abstract}
 We present a cut-cell immersed boundary method for the incompressible Navier--Stokes
 equations on a fixed, non body-fitted mesh%
+, its extension to rigid bodies moving through the mesh%
+, and the transport of passive scalars in the same framework%
 . The body is described by a level set; each face of the mesh carries the fraction of its
 area that lies in the fluid and each cell the fraction of its volume. The wall segment of a
 cut cell is not computed independently but \emph{defined} by the geometric closure of the
@@ -57,11 +59,25 @@ pressure force is absorbed into a face sum, no-penetration follows from discrete
 and the difference between a free-slip and a no-slip wall is one diagonal coefficient. No
 ghost values, no extrapolation into the solid and no coupling between velocity components
 appear.
+For a moving body only continuity changes: it acquires the flux swept by the wall as a
+source, and taking that flux --- rather than the geometric volume change --- as the primary
+quantity makes the discrete geometric conservation law hold by construction, so that a free
+stream is preserved to machine precision at any body speed.
+Passive scalars are transported by the same face fluxes and see the wall either as a
+fixed-value or as a zero-flux surface; their budgets close to round-off.
+A second-order wall treatment (the default) replaces the cell centres by the centroids of the
+fluid parts, with a centroid-consistent diffusive face flux and a centroid wall distance; it
+raises the operators and the velocity from first to second order without ghost values or
+stencil growth.
 The method is implemented in OpenFOAM without modifying the mesh: the fractions enter the
 standard operators explicitly, which keeps the pressure--velocity coupling of
 \code{simpleFoam}/\code{pimpleFoam} and the linear algebra untouched%
+, and the whole moving-body extension sits behind a single run-time switch%
 . The implementation is verified against an independent reference implementation of the
 same discretisation on a cylinder at $Re_D=1$%
+\ at rest, oscillating and translating through a periodic seam%
+, by conservation tests for the scalar%
+, and by order-of-accuracy studies on manufactured and exact solutions%
 .
 \end{abstract}
 
@@ -74,6 +90,9 @@ not conform to it. Among them, cut-cell methods are distinguished by being conse
 the fluid part of every cell is a well-defined control volume, and fluxes are accounted for on
 its actual boundary. Their classical difficulties are the description of the cut geometry,
 the small-cell problem%
+, and, for moving bodies, the consistency between the change of the fluid
+volume of a cell and the flux swept by its wall, i.e.\ the discrete geometric
+conservation law%
 .
 
 The method described here addresses these points with a minimum of machinery. Its central
@@ -82,9 +101,11 @@ segment form a closed surface, so the wall area vector equals minus the sum of t
 area vectors. Rather than computing the wall segment from the geometry and then enforcing
 consistency, the method defines the wall segment through the identity. Every consequence of
 the boundary condition --- pressure force, no-penetration, wall traction%
+, and for a moving body the volume swept%
 \ --- is then expressed with the same face fractions that the flux operators use, and the
 resulting discrete properties (exactness for uniform flow, no spurious force from a uniform
 pressure, exact compatibility of the pressure system%
+, free-stream preservation%
 ) hold to round-off by construction.
 
 The document is organised as follows. Section~\ref{sec:equations} states the equations,
@@ -92,6 +113,9 @@ Section~\ref{sec:geom} defines the geometry and how it is computed,
 Section~\ref{sec:static} derives the discretisation for a body at rest and its properties,
 and Section~\ref{sec:coupling} the pressure--velocity coupling, the forces and the flow-rate
 forcing.
+Section~\ref{sec:moving} extends the method to moving bodies.
+Section~\ref{sec:scalar} treats passive scalars.
+Section~\ref{sec:secondorder} derives the second-order wall treatment.
 Section~\ref{sec:impl} describes the implementation in OpenFOAM, Section~\ref{sec:verif}
 the verification, and Section~\ref{sec:limits} the limitations.
 
@@ -107,9 +131,19 @@ We solve the incompressible Navier--Stokes equations
 \end{equation}
 with $p$ the kinematic pressure, $\nu$ the kinematic viscosity and $\bm{g}$ a body force, in
 a domain $\Omega$ containing one or more rigid bodies $B_i$%
-\ at rest. On each body surface one of two conditions is imposed: \emph{no slip}, $\uu=\bm 0$,
-or \emph{free slip}, $\uu\cdot\nn=0$ together with zero tangential traction,
+\ with prescribed velocity $\ub(\xx,t)$: zero for a body at rest,
+$\ub=\bm U(t)+\bm\omega\times(\xx-\bm c(t))$ for a rigid body with centre $\bm c(t)$. On each
+body surface one of two conditions is imposed: \emph{no slip}, $\uu=\ub$, or \emph{free slip},
+$(\uu-\ub)\cdot\nn=0$ together with zero tangential traction,
 $(\bm I-\nn\nn)\cdot(\nabla\uu+\nabla\uu^{\!\top})\cdot\nn=\bm 0$.
+Passive scalars $T_k$, $k=1,\dots,K$, obey
+\begin{equation}
+\frac{\partial T}{\partial t}+\nabla\!\cdot\!(\uu T)-\nabla\!\cdot\!(D\nabla T)=q,
+\label{eq:scalar}
+\end{equation}
+each with its own constant diffusivity $D$, volumetric source $q$ and, on each body, either a
+fixed value $T=T_w$ or zero diffusive flux $\partial T/\partial n=0$. The coupling is one-way:
+the flow does not depend on the scalars.
 
 The discretisation is a collocated finite-volume method with SIMPLE(C) pressure--velocity
 coupling in the arrangement of OpenFOAM's \code{simpleFoam} (steady) and \code{pimpleFoam}
@@ -183,6 +217,7 @@ for the wall area vector, pointing from the fluid into the body. In the implemen
 is never computed from the level set: it is \emph{defined} by \eqref{eq:Sw} from the same
 $\theta_f$ that weight every flux operator, so the identity holds to round-off however the wall
 is inclined or curved%
+\ and, for a moving body, however fast it moves%
 . Figure~\ref{fig:geometry}c shows the construction. Two consequences are used throughout.
 First, every property that follows from the divergence theorem for a closed surface holds
 discretely: a constant field has zero net flux, a uniform pressure exerts no force. Second,
@@ -198,7 +233,8 @@ cases need no distinction in any operator.
 \subsection{Computation of the fractions}
 \label{sec:geomcomp}
 
-The fractions are computed once, when the solver starts, as follows.
+The fractions are computed once for bodies at rest and at every time step when a body moves,
+as follows.
 \begin{enumerate}\itemsep3pt
 \item \emph{Evaluation.} The union level set is evaluated at the mesh points, the face
       centres and the cell centres.
@@ -225,6 +261,12 @@ The fractions are computed once, when the solver starts, as follows.
       \emph{fluid-connected}: the walk yields one polygon joining both fluid corners. The
       wet part of the face is thus approximated by the polygon whose edges are chords of the
       wall's trace on the face, a second-order approximation in the mesh spacing.
+      The centroid $\xx'_f$ of the polygon, by fan triangulation with the triangles weighted
+      by their area projected on the face normal, and the fraction are kept as computed,
+      before absorption and synchronisation (the geometric cut, $\theta^{\rm geo}_f$), for the
+      rotating-wall source of Section~\ref{sec:ubpoint}%
+      \ and the wall pieces of Section~\ref{sec:grad2}%
+      .
 \item \emph{Cell fractions.} A cell is a candidate for sub-sampling when the level set
       at its centre, its face centres and its vertices does not have one sign; the others
       have $\alpha_P=1$ or $0$. For a candidate, $\alpha_P$ is the fraction of fluid points
@@ -241,6 +283,7 @@ The fractions are computed once, when the solver starts, as follows.
       three-dimensional one $n_s^3$. This midpoint quadrature has an error of order
       $1/n_s$ per cell for a generic cut (about $10^{-3}$ for $n_s=32$), which is small
       compared with the discretisation error%
+      \ but, as Section~\ref{sec:primary} shows, not small enough to be differentiated in time%
       .
 \item \emph{Sliver absorption and coupled faces}, Section~\ref{sec:absorb}.
 \item \emph{Derived quantities}, Section~\ref{sec:derived}.
@@ -259,8 +302,9 @@ $\Sw$ is built from $\theta_f$ alone.
 A cut cell with a tiny fluid volume but open faces is the source of the small-cell problem.
 The fractions are therefore post-processed in two steps (Fig.~\ref{fig:sliver}).
 
-\emph{Absorption.} Every cell with $\alpha_P<\alpha_{\min}$ ($\alpha_{\min}=0.02$ by default)
-is absorbed into the body: $\alpha_P:=0$ and \emph{all its faces are closed}, $\theta_f:=0$.
+\emph{Absorption.} Every cell with $\alpha_P<\alpha_{\min}$ is absorbed into the body
+($\alpha_{\min}=0$ by default, i.e.\ only cells without fluid, since the small cells are linked,
+Section~\ref{sec:linking}; $0.02$ by default without linking): $\alpha_P:=0$ and \emph{all its faces are closed}, $\theta_f:=0$.
 The same rule closes the faces of every cell that has $\alpha_P=0$ from the start, so a solid
 cell never has an open face. Closing the faces is essential: an open face between an absorbed
 cell and a fluid neighbour would let the neighbour exchange flux with a cell that carries no
@@ -281,6 +325,7 @@ which also propagates the closing of an absorbed cell across the boundary. The o
 (Fig.~\ref{fig:sliver}c): synchronising first and absorbing second would close the face on the
 side of the absorbed cell only, and its partner cell would keep an open face into a cell
 without equation.
+Section~\ref{sec:galilean} shows the effect on a body crossing a periodic seam.
 A difference larger than $10^{-10}$ between the two copies before synchronisation is reported
 as a warning (a body that is not periodic although the mesh is).
 
@@ -337,6 +382,7 @@ From the fractions the following fields are formed.
 the thickness $\alpha V/\Aw$ of the slab with the same volume on the same wall area;
 the distance $d_c$ of the fluid centroid $\xx_c$ from the wall is the quantity it
 approximates.
+The second-order treatment of Section~\ref{sec:secondorder} uses $d_c$ itself.
 (b)~Ratio of the two over all cut cells of a cylinder of radius $1$ for 40 random offsets of a
 mesh of spacing $0.1$: the estimate is within $25\%$ for $\alpha_P\lesssim0.8$ and
 overestimates the distance in cells cut near a corner, whose small wall area makes $\dw$ large
@@ -349,6 +395,7 @@ overestimates the distance in cells cut near a corner, whose small wall area mak
 
 Table~\ref{tab:bodies} lists the body descriptions. Every body carries a wall condition
 (\code{wallType noSlip} or \code{freeSlip}%
+, and per scalar a fixed value or zero gradient%
 ) and may be inverted ($\varphi\to-\varphi$, e.g.\ fluid inside a cylinder).
 
 \begin{table}[htbp]\centering\small
@@ -375,12 +422,14 @@ test, e.g.\ \code{triSurfaceMesh} reading an STL file) uses the signed distance 
 as level set, so that the same bisection applies. A surface without a volume type is
 rejected.
 A body given as a fluid-fraction field $\alpha$ is intended for fractions produced by
-another model.
+another model (e.g.\ a deposit or a particle, re-read every step when the body is flagged as
+moving).
 Its cell fractions are the field values (clipped to $[0,1]$, optionally converted from a
 solid fraction); point values are obtained by inverse-distance interpolation, $\alpha-\tfrac12$
 serves as a point level set, edge crossings are found by linear interpolation of that level
-set, and the same polygon construction gives $\theta_f$. This route smears the wall over about
-one cell (Section~\ref{sec:limits}).
+set, and the same polygon construction gives $\theta_f$. The wall position has an $O(h^2)$
+error, but $\theta_f$ is not consistent with $\alpha$ cell by cell
+(Section~\ref{sec:limits}).
 
 The level sets of all bodies with a level set are combined by their minimum before the
 fractions are computed, so overlapping bodies form an exact union; fraction-field bodies are
@@ -388,7 +437,9 @@ merged afterwards with the minimum of $\alpha$ and of $\theta$. Every cut or sol
 attributed to the body with the most negative level set at its centre (for a fraction-field
 body: every cell whose fraction it lowered), and a wall cell that is not cut inherits the
 body across its closed face. The attribution selects the wall condition, the wall
+velocity, the
 body to which the cell's force contribution is added%
+, and the scalar wall condition%
 . A wall cell without a body is treated as no-slip and its force is added to the first body.
 \section{Discretisation for a body at rest}
 \label{sec:static}
@@ -410,7 +461,7 @@ term & wall contribution & discrete operator\\
 \midrule
 unsteady & --- & $\alpha_PV_P\,(\uu_P^{n+1}-\uu_P^{n})/\dt$\\[3pt]
 convective & zero ($\uu\cdot\nn_w=0$) & $\sum_f\phi_f\,\bar\uu_f$, \quad $\phi_f=\theta_f\,\bar\uu_f\cdot\Sf$\\[3pt]
-viscous, free slip & zero (no tangential traction) & $\sum_f\theta_f\,\Gamma_f\,\delta_f|\Sf|\,(\uu_N-\uu_P)$\\[3pt]
+viscous, free slip & $\nu\Aw\big(\mathsf H_w\cdot\uu_{t,w}+\partial_nu_n\,\nn\big)$ (Section~\ref{sec:zeroshear}) & $\sum_f\theta_f\,\Gamma_f\,\delta_f|\Sf|\,(\uu_N-\uu_P)$\\[3pt]
 viscous, no slip & $\nu\,(\bm 0-\uu_P)\Aw/\dw$ & same, plus $-\nu\,\cns V_P\,\uu_P$\\[3pt]
 pressure & $p_P\Sw$, absorbed by closure & $\sum_f\theta_f\,(p_f-p_P)\,\Sf$\\[3pt]
 continuity & zero & $\sum_f\phi_f=0$\\
@@ -438,8 +489,14 @@ and multiplied by $\theta_f$,
 (+\text{ the usual non-orthogonal correction on non-orthogonal meshes}).
 \label{eq:viscface}
 \end{equation}
-On the wall segment, free slip means zero tangential traction and, since $\uu\cdot\nn_w=0$,
-no normal viscous flux either, so the wall contributes nothing. For no slip the wall shear is
+On the wall segment, free slip means zero tangential \emph{stress}. In the Laplacian form the wall
+flux is $\nu\,\partial\uu/\partial n$, not the stress, and on a curved wall the two differ:
+the stress-free wall has $\mathsf P\,\partial\uu/\partial n=\mathsf H\cdot\uu_t$ ($\mathsf H$ the
+curvature tensor) and $\partial u_n/\partial n=-\nabla_{\!s}\cdot\uu_t\ne0$. Leaving the wall out,
+$\partial\uu/\partial n=\bm 0$, is OpenFOAM's \code{slip} condition, not a stress-free wall; it was the
+free slip of this method until 2026-11 (\code{zeroShear false}), and on the periodic cylinder it
+gives a drag 25\,\% below the stress-free one. Section~\ref{sec:zeroshear} gives the wall flux of the
+stress-free wall. For no slip the wall shear is
 approximated by a two-point difference between the cell value and the wall value $\bm 0$ over
 the distance \eqref{eq:dwall},
 \begin{equation}
@@ -502,9 +559,9 @@ inside the cell, since only the area vector $\Sw$ enters.
 
 Proposition~\ref{prop:nopen} is the structural point of the method: the no-penetration
 condition is never written down, it is a consequence of enforcing mass conservation on the cut
-cell with fluxes and wall segment taken from the same fractions. The free-slip condition
-appears only as the \emph{absence} of a wall term in the viscous operator, and the no-slip
-condition as the presence of the single diagonal term $\nu\cns V_P$.
+cell with fluxes and wall segment taken from the same fractions. The no-slip condition appears
+as the single diagonal term $\nu\cns V_P$, the free-slip condition as the wall flux of the
+stress-free wall (Section~\ref{sec:zeroshear}), neither of which touches continuity.
 
 \begin{proposition}[Small cells strengthen the diagonal]
 \label{prop:smallcell}
@@ -518,7 +575,7 @@ The small-cell limit therefore drives $\uu_P$ onto the wall value and increases 
 diagonal dominance of the momentum rows instead of degrading them; together with sliver
 absorption it is what keeps the system well conditioned without cell merging. The price is
 paid by the pressure (Section~\ref{sec:simplec}, and
-Section~\ref{sec:limits}%
+Section~\ref{sec:smallcellp}%
 ).
 
 \begin{proposition}[Discrete conservation]
@@ -542,9 +599,9 @@ compatible (Section~\ref{sec:reference}).
 Measured on manufactured solutions of Poisson and convection--diffusion problems on a disk,
 the free-slip (Neumann) treatment is second-order accurate and the no-slip (Dirichlet)
 treatment first-order accurate.
-The cause is the pair of two-point differences in \eqref{eq:viscface} and
-\eqref{eq:noslipwall}: the cell value of a cut cell is the average over its fluid part and lives
-at the centroid of that part, not at the cell centre or at the distance $\dw$ from the wall.
+Section~\ref{sec:secondorder} shows that the first-order error comes mainly from the
+diffusive fluxes through the faces of cut cells, which assume the two cell values to sit on the
+cell centres, and only secondarily from the wall distance \eqref{eq:dwall}.
 
 \section{Pressure--velocity coupling, forces and flow-rate forcing}
 \label{sec:coupling}
@@ -559,14 +616,16 @@ that the linear solvers see a well-posed system.
 \item \emph{Momentum.} The blanking diagonal $\nu\,b_PV_P=\nu\sum_f|\Sf|\delta_f$, the
       viscous diagonal of an unobstructed cell. The right-hand side is zero in a solid cell
       (the gradient \eqref{eq:grad} vanishes, the forcing is weighted with $\alpha_P=0$),
-      so $\uu_P=\bm 0$ exactly.
+      and the blanking source $\nu b_PV_P\ub(\xx_P)$ is added, so $\uu_P=\ub$
+      exactly, independently of the size of $b_P$.
 \item \emph{Pressure.} The diagonal $-\bar a$, with $\bar a$ the mean magnitude of the
-      diagonal over the non-solid cells, and a zero source, so $p_P=0$.
+      diagonal over the non-solid cells, and a zero source, so $p_P=0$. The diagonal includes
+      the coefficients of coupled faces, which OpenFOAM keeps apart from it: $\bar a$ enters
+      the normalisation of the solver residual, which must not depend on the decomposition.
 \end{itemize}
 Neither value affects the fluid. The coefficient of the momentum row matters only for the
 rate at which an iterative solver converges; its size makes the solid rows neither dominate nor
 spoil the scaling of the matrix.
-Velocity and pressure are also set to zero in the solid when the solver starts.
 
 \subsection{SIMPLEC with cut-cell operators}
 \label{sec:simplec}
@@ -604,17 +663,21 @@ transient Rhie--Chow correction (below). The pressure equation is the discrete d
 the corrected flux, with the Laplacian weighted by the same $\theta_f$ as the flux,
 \begin{equation}
 \sum_f\theta_f\,(r_{At})_f\,|\Sf|\,\partial_np_f=\sum_f\phi_{H,f}
+\;+\;S_P
 ,
 \qquad
 \phi_f=\phi_{H,f}-\theta_f(r_{At})_f|\Sf|\,\partial_np_f ,
 \label{eq:peqn}
 \end{equation}
+where $S_P$ is the mass source of a moving wall (zero for a body at rest,
+Section~\ref{sec:moving}),
 and the cell velocity is corrected with the cut-cell gradient,
 $\uu_P=r_A\bm H_P/V_P-(r_{At})_P\gradV p|_P/V_P+\big((r_{At})_P-(r_A)_P\big)\gradV p^{\rm old}|_P/V_P$
 (the last two terms combine into the familiar SIMPLEC update with
 $\bm H/a_P$ modified by $(r_A-r_{At})\nabla p^{\rm old}$). Laplacian and flux in
 \eqref{eq:peqn} carry the same $\theta_f$, so a closed face transports neither flux nor
 pressure information, and $\phi_f$ is discretely divergence-free
+(or equal to $-S_P$)
 after the solve.
 
 \paragraph{Floors of the mobility.} In a cut cell dominated by its wall term, $a_P$ can be
@@ -639,7 +702,20 @@ c_f=1-\min\!\Big(\frac{|\phi^n_f-\theta_f\bar\uu^n_f\cdot\Sf|}{|\phi^n_f|+\epsil
 \label{eq:ddtcorr}
 \end{equation}
 the Euler form of OpenFOAM's \code{ddtCorr} with $\theta$-weighted interpolation. It is added
-to \eqref{eq:phiH} with the coefficient $(r_A)_f$.
+to \eqref{eq:phiH} with the coefficient $(r_A\alpha^n)_f$, the interpolate of the cell product,
+where $\alpha^n$ is the old fluid fraction (in a linked group the cell-volume mean
+$\Sigma_G[\alpha^nV]/\Sigma_G[V]$, as in the merged $A_G$ of Section~\ref{sec:linking}). The
+factor is the coefficient of $\uu^n$ in the unsteady term $\alpha V\partial_t\uu$: $\bm H$
+contains $\alpha^nV\uu^n/\dt$, and the correction replaces the interpolate of exactly that part
+by the old flux, as the density does in OpenFOAM's compressible
+\code{ddtCorr}$(\rho,\uu,\phi)$. Where $\alpha=1$ it is the incompressible form, bit for bit.
+Without it the gain of the old flux is $(r_A)_f/\dt$, of order $1/\alpha$ in a small cut cell
+and above one: a perturbation of the old flux is returned amplified, which a decomposition
+exposed (Section~\ref{sec:decomp}).
+For a moving body the old flux lives on the old wet faces and is first rescaled to the new
+ones, $\phi^n_f\to\phi^n_f\,\theta^{n+1}_f/\theta^n_f$ where $\theta^n_f>0$, and replaced by
+$\theta^{n+1}_f\bar\uu^n_f\cdot\Sf$ (no correction) on faces that have just opened. For a rigid
+free stream the rescaled old flux equals the interpolated one and the correction vanishes.
 Other time schemes fall back to the Euler form with a warning.
 
 \subsection{Compatibility and the pressure reference}
@@ -665,9 +741,15 @@ Left-multiply $L'p=\bm b$ by $\bm 1^{\!\top}$ and use $\bm 1^{\!\top}L=\bm 0$.
 
 The right-hand side of \eqref{eq:peqn} is compatible because $\sum_P\sum_f\phi_{H,f}$
 telescopes (each internal and coupled face appears twice with opposite sign)%
+\ and $\sum_PS_P=0$ (Section~\ref{sec:primary})%
 . In a domain with inflow and outflow boundaries the steady solver additionally balances the
 boundary fluxes (\code{adjustPhi}). The reference cell must be a fluid cell; this is checked
 at start-up.
+For moving bodies the user's reference cell is kept while it is fluid and otherwise replaced by
+the non-solid cell with the largest level set at its centre, i.e.\ the cell farthest from the
+bodies, so that a body cannot swallow it (without a level set, the first fluid cell). The
+pressure level then jumps; forces on closed bodies are unaffected because $\sum_P\bm S_{w,P}=\bm 0$
+over a closed body.
 
 \subsection{Algorithm}
 \label{sec:algstatic}
@@ -675,20 +757,30 @@ at start-up.
 Algorithm~\ref{alg:pimple} summarises one time step of the transient solver; the steady solver
 is the same loop without the unsteady term, with one pass per iteration and relaxation of
 $\uu$ and $p$.
+The lines marked $\triangleright$ exist only when a body moves
+(Section~\ref{sec:algo}).
 
 \begin{algorithm}[htbp]
 \caption{One time step of the transient cut-cell solver (\code{ibmPimpleFoam}).}
 \label{alg:pimple}
+\If(\tcp*[f]{$\triangleright$ moving bodies only}){a body moves}{
+  move the bodies to $t^{n+1}$ and rebuild $\theta_f,\alpha_P,\Sw,\Aw,\dw,\cns$, cell sets\;
+  $\ub$ in the body-owned cells; $S_P=\ub\cdot\Sw$; store $\alpha^n_P=\alpha^{n+1}_P-\dt S_P/V_P$\;
+  re-interpolate the flux, $\phi_f:=\theta^{n+1}_f\,\bar\uu^n_f\cdot\Sf$; relocate the pressure reference if needed\;
+}
 \For{outer iteration $k=1,\dots,n_{\rm outer}$}{
   assemble $\alpha V\,\partial_t\uu+\nabla\!\cdot(\phi\uu)-\nabla\!\cdot(\theta\nu\nabla\uu)+\nu\cns V\uu+\nu bV\uu=\bm s$\;
+  $\triangleright$ add the sources $\nu(\cns+b)V\ub$\;
   solve the predictor with $-\gradV p$ (optional)\;
   \For{corrector $j=1,\dots,n_{\rm corr}$}{
     $r_A$, $r_{At}$ (floored), $\bm H/a_P$, $\phi_H$ by \eqref{eq:phiH} with $\theta_f$\;
     solve $\sum_f\theta_f(r_{At})_f|\Sf|\partial_np_f=\sum_f\phi_{H,f}$ %
+    $\;+\,S_P$ ($\triangleright$) %
     with regular solid rows and the reference\;
-    $\phi:=\phi_H-\theta r_{At}|\Sf|\partial_np$; correct $\uu$ with $\gradV p$; update the flow-rate forcing\;
+    $\phi:=\phi_H-\theta r_{At}|\Sf|\partial_np$, single-valued on coupled faces (Section~\ref{sec:decomp}); correct $\uu$ with $\gradV p$; update the flow-rate forcing\;
   }
 }
+solve the passive scalars with the final $\phi$ (Section~\ref{sec:scalar})\;
 \end{algorithm}
 
 \subsection{Force on the body}
@@ -698,6 +790,7 @@ By closure, the pressure force on a body is the sum of the wall terms of \eqref{
 \begin{equation}
 \bm F_p=\sum_{P\in\text{wall}}p_P\bm S_{w,P},\qquad
 \bm F_v=\sum_{P\in\text{wall}}\nu\,\cns V_P\,(\uu_P
+-\ub
 ),
 \label{eq:forces}
 \end{equation}
@@ -734,8 +827,1046 @@ increment, and the velocity is corrected by $\bm e\,(r_{At})_P\alpha_P\delta g$.
 stock OpenFOAM controller uses the gain $1/A$, which underestimates the bulk response by
 the diffusion number $\nu\dt/h^2$ when the viscous term is implicit, and overshoots by two
 orders of magnitude in the cases of Section~\ref{sec:verif}.
-The mobility is floored at $A-H1\ge10^{-3}A$. The target must be non-zero (the flow direction
-is taken from it).
+The mobility is floored at $A-H1\ge\max(10^{-3}A,\alpha_P/\dt)$ in transient runs, the second
+bound covering the cells emerging from a moving body. The flow direction may be given
+separately, so a zero target (a body moving through fluid at rest on average) is allowed.
+\section{Cell linking}
+\label{sec:linking}
+
+Absorption (Section~\ref{sec:absorb}) keeps the small cells out of the equations by removing
+them, at the price of an $O(\alpha_{\min}h)$ displacement of the boundary and of a flux that the
+closed faces lose. Linking keeps every cell with fluid and merges the small ones with a larger
+neighbour into one control volume. It is on by default (\code{mergeAlpha 0.5}); with it,
+$\alpha_{\min}=0$, i.e.\ only the cells without fluid are removed.
+
+\subsection{Groups}
+
+Every cell with $0<\alpha_P<\alpha_{\rm m}$ ($\alpha_{\rm m}=$ \code{mergeAlpha}) is a
+\emph{slave}: it links through one open face to a neighbour with more fluid, the face of
+largest score
+\begin{equation}
+s_f=\theta_f|\Sf|\,\bigl(1+\max(0,-\nn_w\cdot\Sf/|\Sf|)\bigr)\,\alpha_N ,
+\end{equation}
+i.e.\ a large wet face, away from the wall, to a full neighbour. Candidates are the internal
+faces and the faces of coupled patches whose transform is a translation (processor faces,
+translational cyclics); the neighbour fraction across a coupled face comes from a swap of the
+boundary values. Scores equal to a relative $10^{-10}$ (frequent on symmetric geometry) are
+decided by the face centre (lexicographically), not by the order of the faces, which differs
+between decompositions. Since $\alpha$ increases along a link the links form trees; their roots
+are the \emph{masters} (cells that are not linked but linked into), and a master with its
+slaves is a \emph{group}. The group of a cell is the global index of its master; it is found by
+passing the index down the links in sweeps, locally until nothing changes and then across the
+coupled faces, together with the number of hops and the fluid centroid relative to the master's,
+$\bm\rho_P=\xx_{c,P}-\xx_{c,M}$, accumulated from the cell-centre differences along the chain
+(translation invariant, so a group may span a periodic seam). A chain longer than ten hops is
+left unlinked; the length is a property of the link graph, so this does not depend on the order
+in which cells are visited. A slave without a candidate face stays unlinked; it then acts as a
+master for the slaves linking into it.
+
+All group quantities are sums over the group,
+\begin{equation}
+\Sigma_G[f]=\sum_{Q\in G}f_Q ,
+\end{equation}
+which one primitive provides on every cell of the group: the partial sums of each processor
+are sent to the processor of the master, added there in processor order and returned. With it:
+\begin{itemize}\itemsep2pt
+\item the group centroid
+      $\xx_G=\xx_{c,P}-\bm\rho_P+\Sigma_G[\alpha V\bm\rho]/\Sigma_G[\alpha V]$, where the shared value of
+      the group lives (second order, Section~\ref{sec:centroids});
+\item the wall distance of the group centroid: the volume-weighted level set at the fluid
+      centroids, or, without a level set, each wall cell's centroid distance extended along
+      its wall normal to $\xx_G$, weighted with the wall area. The walls of the slaves (and of a
+      master that is a cut cell, at second order) use it for their wall coefficient
+      $\Aw/(d_GV_P)$, and so do the turbulence model and the wall functions;
+\item the gradient: the least-squares sums of all members (outer faces only) are added and
+      every member solves the same system;
+\item averages: \code{groupMean} (cell-volume weighted, for $\gradV p/V$) and
+      \code{groupAverage} (fluid-volume weighted, for $\nabla\uu$ and $\nabla\tilde\nu$ in the
+      turbulence model).
+\end{itemize}
+
+\subsection{Linked equations}
+
+An assembled equation (momentum, pressure, $\tilde\nu$, scalars) is linked by a conductance on
+every link face,
+\begin{equation}
+c=c_{\rm pen}\max(|a_P|,|a_N|)\,{\rm sgn}(a_P+a_N),\qquad c_{\rm pen}=10^4
+\ (\code{mergePenalty}),
+\end{equation}
+added to both diagonals and subtracted from the two off-diagonal coefficients: the sum of the
+two rows is unchanged (the merged equation) and the two values coincide as $c$ grows, without a
+change of the sparsity. The diagonals are those before linking and include the coefficients of
+the coupled faces, which OpenFOAM holds in the patch \code{internalCoeffs} (on an internal face
+they are part of the diagonal); otherwise a cell next to a processor face would get a different
+$c$ than in the serial run. On a coupled link face each side adds $c$ to its own row, to
+\code{internalCoeffs} and \code{boundaryCoeffs} as the coupled patches of the Gauss Laplacian.
+
+The pressure equation needs the coefficients of the merged control volume, not the
+penalty-dominated ones of the linked momentum matrix: $A$, $H$ and $H1$ are formed from the
+unlinked matrix and merged,
+\begin{equation}
+A_G=\frac{\Sigma_G[V A]+\sum_{l}(a^{\rm own}_l+a^{\rm nei}_l)}{\Sigma_G[V]},\qquad
+\bm H_G=\frac{\Sigma_G[V\bm H]+\sum_{l}(a^{\rm own}_l\uu_{\rm nei}+a^{\rm nei}_l\uu_{\rm own})}{\Sigma_G[V]},
+\end{equation}
+over the link faces $l$ of the group, where each side adds the coupling of its own row (on a
+coupled face $-$\code{boundaryCoeffs}). The pressure gradient is merged with \code{groupMean},
+so the corrected velocity $\uu=r_A(\bm H-\gradV p)$ is uniform in a group.
+
+A uniform velocity does not satisfy the individual rows of the linked momentum matrix, only
+their sum; the linked solution differs by $O(1/c)$. In a steady run the predictor is then the
+result of a partial linear solve that never converges (the momentum residual stalls), and the
+fixed point depends on the smoother and hence on the decomposition. The momentum predictor
+therefore moves the residual of every group cell at the current velocity, less its share
+$V_P/\Sigma_G[V]$ of the group residual, to the source,
+\begin{equation}
+\bm b_P\;\leftarrow\;\bm b_P+\bm r_P-\frac{V_P}{\Sigma_G[V]}\,\Sigma_G[\bm r],\qquad
+\bm r=A\uu-\bm b ,
+\end{equation}
+which leaves the merged equation unchanged and makes a converged group-uniform velocity satisfy
+every linked row: the momentum residual converges, and the result depends neither on the
+linear solver nor on $c$. The pressure keeps the plain penalty: its link flux makes every cell,
+not only the group, divergence free, and the pressure equation is solved to convergence.
+
+\subsection{Decomposition independence}
+\label{sec:decomp}
+
+With links across coupled faces, global group indices and the group sums, the groups, the
+merged coefficients and the fields of a parallel run equal those of the serial run to solver
+tolerance. Two further dependences on the decomposition were removed with them: the samples of
+the wall law of the turbulence extension (\code{doc/iddesPlan.md}) that lie on another
+processor are looked up there, and a cell that a moving body uncovers takes the pressure of its
+fluid neighbours instead of the solid value $0$, which made a jump of the size of the pressure
+level --- set by the reference cell, which differs between decompositions --- in $\gradV p$.
+Verified (drag, or fields after \code{reconstructPar}): the periodic cylinder on 2$\times$2,
+4$\times$2, scotch 8 and 16 ranks and shifted across the periodic seam (serial and scotch 8),
+$5\times10^{-12}$; Taylor--Couette at second order with 188 links (10 over processor faces),
+pressure $10^{-10}$; the oscillating cylinder with and without linking, $10^{-12}$; a linked
+scalar, wall flux $10^{-11}$; an inclined wall-function channel with a link over the cyclic and
+all its wall-law samples on other processors, $2\times10^{-9}$ (residual control); the
+wall-law samples of a NACA~0012 identical on 1, 4 and 8 ranks.
+
+\emph{Single-valued flux on coupled faces.} The flux of a processor or cyclic face is stored on
+both sides, each computed from its own copy of the interpolated fields; the two agree only to
+round-off. The pressure correction cannot remove a difference between them: each cell satisfies
+continuity with its own copy. The difference is harmless while nothing amplifies it, but the
+transient Rhie--Chow correction feeds the old flux back, and with the coefficient $(r_A)_f$
+alone its gain exceeded one in a merged small-$\alpha$ group (Section~\ref{sec:simplec}). The
+rotating cylinder at Re~200, $\omega R/U=2$, $D/h=40$, with a decomposition that put a
+processor face between two group masters, showed it: the two copies of that face's flux drifted
+apart by about 10\,\% per step from $t\approx3.4$ ($1.5\times10^{-13}$ at $t=3.46$,
+$1.2\times10^{-4}$ at $t=4.1$) and the run left the serial solution (rms lift 0.020 against
+0.148 with another decomposition); with \code{ddtCorr} off the difference stayed zero. A restart
+hides the effect, since \code{reconstructPar} keeps one side and the old flux is not written.
+Two changes remove it: the factor $\alpha^n$ in \eqref{eq:ddtcorr}, which is the consistent
+coefficient, and \code{syncCoupledFlux}, which after every pressure correction sets the two
+copies of each processor and cyclic face flux to their antisymmetric mean, so the flux is
+single-valued by construction (both solvers). The same case, run to $t=150$, then gives the
+same mean drag 0.31028, mean lift $-5.14907$ and rms lift 0.04917 serial, on the old
+decomposition and on the link-constrained one (force histories within $10^{-7}$).
+
+Steady runs reach the same solution only as far as they are converged, and a link across a
+processor face converges slowly in parallel: its penalty is a stiff coupling that the
+agglomeration of GAMG cannot merge across processors (one pressure solve to $10^{-15}$: 164
+iterations serial, more than 3000 on 8 ranks). With an absolute pressure tolerance the
+pressure solve stops before that mode is resolved, so the forces of a converged NACA~0012
+(wall functions, 175k cells) differ by $10^{-6}$ (lift) between 1, 8 and 16 ranks after
+20000 iterations, while one iteration from the same state with the pressure solved to
+$10^{-17}$ by PCG gives the same pressure to $4\times10^{-11}$ and velocity to $10^{-10}$:
+the discretisation is independent of the decomposition, the residual difference is the
+iteration.
+
+\section{Moving bodies}
+\label{sec:moving}
+
+\subsection{What the wall sweeps}
+
+The mesh never moves: no face carries a mesh velocity and no mesh-motion term appears in any
+operator, so the method is not an arbitrary Lagrangian--Eulerian scheme. Only $\theta_f$,
+$\alpha_P$ and $\Sw$ depend on time, and they are recomputed from the level set at every time
+step. The entire modification lives on the wall segment.
+
+Let $\Omega_P(t)$ be the fluid part of cell $P$. Its boundary consists of the wet parts of the
+faces, which lie in fixed planes and sweep no volume, and the wall segment, which moves with
+$\ub$. The Reynolds transport theorem for the volume of $\Omega_P(t)$ gives
+\begin{equation}
+\frac{\dd(\alpha_PV_P)}{\dd t}=\int_{\rm wall}\ub\cdot\nn_w\dd S\simeq\ub\cdot\Sw ,
+\label{eq:volume}
+\end{equation}
+and continuity over the same region, with $(\uu-\ub)\cdot\nn_w=0$ on the wall under either
+condition,
+\begin{equation}
+0=\oint_{\partial\Omega_P}\uu\cdot\nn\dd S=\sum_f\phi_f+\int_{\rm wall}\ub\cdot\nn_w\dd S
+\quad\Longrightarrow\quad
+\boxed{\;\sum_f\phi_f=-\int_{\rm wall}\ub\cdot\nn_w\dd S\equiv-S_P ,\;}
+\label{eq:continuity}
+\end{equation}
+with $\phi_f=\theta_f\bar\uu_f\cdot\Sf$ the wet face flux as before. For a translation $\ub$ is
+uniform and $S_P=\ub\cdot\Sw$ exactly; a rotation needs more care
+(Section~\ref{sec:ubpoint}). The sign is as it must be:
+a body advancing into the fluid has $\ub\cdot\nn_w<0$ ($\nn_w$ points into the body), the cell
+loses volume, $S_P<0$, and the net outflow through its faces is positive.
+
+\begin{table}[htbp]\centering\small
+\caption{Every term for a body at rest and a body moving. Only three rows differ.}
+\label{tab:moving}
+\begin{tabular}{@{}lll@{}}
+\toprule
+term & body at rest & body moving\\
+\midrule
+continuity & $\sum_f\phi_f=0$ & $\sum_f\phi_f=-S_P$, $\;S_P=\bm U\cdot\Sw+S^{\rm rot}_P$\\
+convective & no wall term & no wall term\\
+pressure & $p_P\Sw$, absorbed by closure & same\\
+viscous, free slip & stress-free flux (Sec.~\ref{sec:zeroshear}) & same with $\uu-\ub$, plus $\nu\Aw\,\bm\omega\times\nn$\\
+viscous, no slip & $\nu(\bm 0-\uu_P)\Aw/\dw$ & $\nu(\ub-\uu_P)\Aw/\dw$\\
+unsteady & $\alpha_PV_P(\uu^{n+1}-\uu^n)/\dt$ & $(\alpha^{n+1}_P\uu^{n+1}-\alpha^n_P\uu^n)V_P/\dt$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:moving} lists every term. The convective row is the one that is easy to get
+wrong: the absolute mass flux through the wall is not zero, but the momentum balance over the
+\emph{time-varying} region is
+\begin{equation}
+\frac{\dd}{\dd t}\int_{\Omega_P(t)}\uu\dd V+\oint_{\partial\Omega_P(t)}\uu\,(\uu-\bm w)\cdot\nn\dd S
+=\dots,
+\end{equation}
+with $\bm w$ the velocity of the boundary: on the wall $\bm w=\ub$ and $(\uu-\ub)\cdot\nn=0$, on
+the fixed faces $\bm w=\bm 0$ and the flux is the absolute one. So the convective operator is
+untouched, provided the unsteady term is the two-level one of Table~\ref{tab:moving} with the
+volume inside the difference. For free slip the stress-free flux is taken for the velocity relative
+to the rigid motion (Section~\ref{sec:zeroshear}); for the no-penetration part, repeating the argument of
+Proposition~\ref{prop:nopen} with \eqref{eq:continuity} forces $\bm U\cdot\nn_w=\ub\cdot\nn_w$
+for a locally uniform field --- \emph{the mass source is the boundary condition}. For no slip
+the wall traction $\nu(\ub-\uu_P)\Aw/\dw$ keeps its diagonal half unchanged and acquires the
+source $\nu\cns V_P\ub$, which vanishes for a wall at rest.
+
+\subsection{Which quantity is primary}
+\label{sec:primary}
+
+Equations \eqref{eq:volume} and \eqref{eq:continuity} are the same statement, so on paper
+either may be taken as the definition. Discretely the two choices are not equivalent, and
+only one of them works.
+
+\emph{Geometry first.} Compute $\alpha^n$ and $\alpha^{n+1}$ from the level set and set
+$S_P=(\alpha^{n+1}_P-\alpha^n_P)V_P/\dt$. This differentiates a sampled quantity: the
+sub-sampled $\alpha$ of \eqref{eq:subsample} carries a quadrature error of order $10^{-3}$ per
+cell, absorption removes up to $\alpha_{\min}V_P$ in single steps, and divided by $\dt$ both
+are amplified without bound. The resulting source is not compatible ($\sum_PS_P\neq0$), so by
+Lemma~\ref{lem:reference} the whole defect is deposited at the pressure reference cell.
+Figure~\ref{fig:gcl} quantifies both defects for a cylinder translating on a mesh: the
+per-cell discrepancy between the two sources is of the order of the source itself, and the
+domain sum of the geometric source is $10^{-2}$ instead of zero. In the reference
+implementation this variant gives a free-stream error of $18\%$ of the body velocity at
+$u_b=0.37$ and $90\%$ at $u_b=2$, which does not decrease with the number of outer iterations:
+it is a wrong fixed point, not a splitting error.
+
+\emph{Flux first.} Compute $\Sw$ from $\theta^{n+1}$, set
+\begin{equation}
+S_P=\bm U\cdot\Sw+S^{\rm rot}_P ,\qquad\text{then}\qquad
+\alpha^n_PV_P:=\alpha^{n+1}_PV_P-\dt\,S_P ,
+\label{eq:candB}
+\end{equation}
+with $\bm U$ the translational velocity of the body and $S^{\rm rot}_P$ the flux of its rotation
+through the wall faces, \eqref{eq:srot} below (zero for a translating body).
+Nothing is differentiated, and three properties follow.
+\begin{enumerate}\itemsep2pt
+\item \emph{Consistency with the flux.} For a uniform $\uu\equiv\ub$ the discrete divergence
+      equals $-S_P$ \emph{identically} (Proposition~\ref{prop:uniformu}), because $\Sw$ is
+      assembled from the same $\theta_f$ that the flux uses.
+\item \emph{Compatibility.} For the translational part, with $\bm U$ extended to all cells
+      (its value off the wall cells is irrelevant since $\Sw=\bm 0$ there),
+      \begin{equation}
+      \sum_P\bm U\cdot\bm S_{w,P}=\sum_{f\,\rm internal}\theta_f\Sf\cdot(\bm U_N-\bm U_O)=0,
+      \label{eq:sumS}
+      \end{equation}
+      with $O$ and $N$ the owner and neighbour of $f$: $\sum_PS_P$ is zero to round-off for
+      every body position and every pattern of absorbed slivers (an absorbed cell has
+      $\Sw=\bm 0$, coupled faces carry the same $\theta_f$ on both sides). The rotational part
+      is a sum of face fluxes and telescopes in the same way (Proposition~\ref{prop:srot}). The
+      sum is not exact when two bodies with different velocities share a cut cell or a face,
+      or when a moving body is cut by a non-periodic domain boundary.
+\item \emph{Geometric conservation law.} The second half of \eqref{eq:candB} is a backward
+      Euler integration of \eqref{eq:volume}: the classical resolution of the discrete
+      geometric conservation law, \emph{take the volume from the flux, not the flux from the
+      volume}, applied per step. Since $\alpha^n$ is recomputed from the current geometry at
+      every step and never accumulated, it cannot drift; it differs from the geometric
+      fraction at the old time by $O(\dt^2)$ per step, i.e.\ it is first-order consistent.
+\end{enumerate}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.95\textwidth]{fig_gcl.pdf}
+\caption{Geometry-first against flux-first mass source for a cylinder of radius $1$
+translating at $\ub=(0.5,0)$ on a mesh of spacing $0.1$ with $\dt=0.02$, computed with the
+fractions of Section~\ref{sec:geomcomp}. (a)~Domain sum of the source per step: the flux
+form telescopes to round-off, the geometric form carries the sub-sampling error and the
+absorption jumps divided by $\dt$. (b)~Distribution over the cut cells of the per-cell
+difference between the two, relative to the largest source.}
+\label{fig:gcl}
+\end{figure}
+
+\begin{proposition}[Free-stream preservation]
+\label{prop:freestream}
+Let the body translate at a constant velocity $\ub$, let $\uu^n\equiv\ub$ in every cell
+(including the solid) and $p\equiv0$, and let the flow-rate forcing be either absent or target
+$\ub$. Then $\uu^{n+1}\equiv\ub$, $p\equiv0$ solves the discrete system exactly, for any $\dt$,
+mesh and wall condition.
+\end{proposition}
+\begin{proof}
+In the momentum row of a fluid cell the contributions for $\uu\equiv\ub$ are: unsteady
+$(\alpha^{n+1}\ub-\alpha^n\ub)V_P/\dt$; convective $\ub\sum_f\phi_f=-S_P\ub$ (the flux having
+been formed from $\ub$ through the new $\theta_f$, Section~\ref{sec:algo}); viscous zero, since
+the $\theta$-weighted Laplacian annihilates a constant; no-slip wall
+$\nu\cns V_P(\uu_P-\ub)=\bm 0$; pressure zero by Proposition~\ref{prop:uniformp}. The row
+reduces to $\big((\alpha^{n+1}-\alpha^n)V_P/\dt-S_P\big)\ub=\bm 0$, which is \eqref{eq:candB}.
+In solid cells $\uu=\ub$ is the blanking solution. Continuity holds because $\sum_f\phi_f=-S_P$
+identically, so the pressure equation has zero right-hand side and $p\equiv0$; the transient
+Rhie--Chow correction vanishes because the rescaled old flux is the free-stream flux.
+\end{proof}
+
+A rotating or accelerating body has no uniform exact solution, so the proposition does not
+apply to it; the construction still guarantees consistency (item~1) and compatibility
+(item~2).
+
+\begin{remark}
+With central differencing the diagonal contribution of the convective operator is
+$\tfrac12\sum_f\phi_f=-\tfrac12S_P$, so once continuity is satisfied the unsteady and
+convective terms together put $\tfrac12(\alpha^{n+1}+\alpha^n)V_P/\dt$ on the diagonal, the
+\emph{average} of old and new fluid volume, and their row sum is $\alpha^n_PV_P/\dt$. A cell
+just emerging from the body still carries half its new volume on the diagonal. In the first
+outer iteration of a step the re-interpolated flux does not yet satisfy
+\eqref{eq:continuity} unless the velocity is uniform, so these statements hold from the second
+outer iteration on.
+\end{remark}
+
+\subsection{Where the body velocity is evaluated}
+\label{sec:ubpoint}
+
+For a translating body $\ub$ is uniform, $S_P=\bm U\cdot\Sw$ is exact and the question does not
+arise. For a rotating one, $\ub(\xx)=\bm U+\bm\omega\times(\xx-\bm c)$ with $\bm c(t)$ the current
+centre of rotation, no single evaluation point gives the flux through the wall.
+
+\begin{lemma}[Rigid motion along the normal]
+\label{lem:rignormal}
+For any $\xx$ and $s$, $\ub(\xx+s\nn_w)\cdot\nn_w=\ub(\xx)\cdot\nn_w$.
+\end{lemma}
+\begin{proof}
+$(\bm\omega\times s\nn_w)\cdot\nn_w=0$.
+\end{proof}
+
+\begin{lemma}[Planar surfaces]
+\label{lem:planar}
+For a planar surface $\Gamma$ with area vector $\bm S_\Gamma$ and centroid $\xx_\Gamma$ and any
+field $q$ linear in $\xx$, $\int_\Gamma q\,\nn\dd S=q(\xx_\Gamma)\bm S_\Gamma$; in particular
+$\int_\Gamma\ub\cdot\nn\dd S=\ub(\xx_\Gamma)\cdot\bm S_\Gamma$.
+\end{lemma}
+
+In two dimensions the wall of a cut cell is the chord between two edge crossings and $\Sw$ is
+normal to it (Fig.~\ref{fig:geometry}c). For a body of revolution turning about its axis the
+chord midpoint $\xx_m$ lies on the line through $\bm c$ along $\Sw$, so the exact flux through the
+chord vanishes, while a point evaluation gives
+$\ub(\xx^e)\cdot\Sw=\bm\omega\cdot\big((\xx^e-\xx_m)\times\Sw\big)$, which by
+Lemma~\ref{lem:rignormal} depends only on the offset of $\xx^e$ \emph{across} the normal. The
+cell centre, the centre moved along the normal and the fluid centroid all lie off that line in
+general: each leaves spurious local sources of order $|\bm\omega|h\Aw$, alternating in sign
+around the body, which checkerboard the cut-cell pressure. (An earlier version of the code
+evaluated $\ub$ at such a point; for a cylinder turning in place the source was non-zero in
+every wall cell.)
+
+The source is therefore split into the translational part, which is kept, and the flux of the
+rotation computed from the faces:
+\begin{equation}
+\boxed{\;S_P=\bm U\cdot\Sw+S^{\rm rot}_P,\qquad
+S^{\rm rot}_P=-\sum_{f\in P,\ \theta_f>0}\theta_f\,\big(\bm\omega\times(\xx'_f-\bm c)\big)\cdot\Sf ,\;}
+\label{eq:srot}
+\end{equation}
+with $\Sf$ pointing out of $P$, $\theta_f$ the fraction after post-processing, and $\xx'_f$ the
+centroid of the geometric wet part of the face (the fan-triangulated polygon of
+Section~\ref{sec:geomcomp}, before absorption); in periodic directions $\xx'_f-\bm c$ is the minimum
+image. Because $\bm\omega\times(\xx-\bm c)$ is linear and divergence-free, the divergence theorem
+over the fluid part of the cell and Lemma~\ref{lem:planar} give
+$S^{\rm rot}_P=\int_{\rm wall}\bm\omega\times(\xx-\bm c)\cdot\nn\dd S$ exactly, where the wall is
+that of the post-processed cell: the chord(s) of the geometric cut and the geometric wet parts of
+the faces closed by sliver absorption (Section~\ref{sec:absorb}). The translational part sees the
+same wall, since $\Sw$ is formed with the post-processed $\theta_f$.
+
+\begin{proposition}[Rotating-wall source]
+\label{prop:srot}
+The source \eqref{eq:srot}
+\begin{enumerate}\itemsep1pt
+\item reduces to $\bm U\cdot\Sw$ for $\bm\omega=\bm 0$, so free-stream preservation
+      (Proposition~\ref{prop:freestream}) and every translating case are unchanged;
+\item is compatible for every rigid motion and every mesh, $\sum_PS_P=0$: every open face
+      enters its two cells with opposite $\Sf$ and the same $\theta_f$ and $\xx'_f$, and the two
+      copies of a periodic face map to the same minimum image about $\bm c$;
+\item vanishes, for a body of revolution turning about its axis, in every wall cell not next to
+      a cell removed by the post-processing; next to one it is the flux of the rotation through
+      the closed face, which moves with the body like the rest of the wall.
+\end{enumerate}
+\end{proposition}
+
+\noindent Item~3 is a compromise. The purely geometric alternative (all geometrically wet faces,
+with the flux of every removed cell handed to its fluid neighbours in proportion to the shared
+wet area) vanishes in every cell of a body turning in place, but it leaves in a cell next to a
+removed one the rotation flux through the closed face, $O(|\bm\omega|R\,\theta^{\rm geo}_fh)$,
+which that cell's continuity, with no flux through a closed face, cannot carry; an area-weighted
+share of the removed cell's flux does not cancel it face by face. The pressure takes up the
+mismatch in cells of small mobility: in the Taylor--Couette case of
+Section~\ref{sec:tc}
+the cut-cell pressure errors at the rotating wall grew three- to sixfold%
+, and with the second-order treatment the velocity lost its second order%
+. With \eqref{eq:srot} the closed face is part of the moving wall, as in the translational part,
+and the continuity of a cell is consistent with a velocity that moves with the body near the
+wall. For a cylinder turning in place on an $81^2$ mesh, 5 of 63 wall cells carry a source.
+
+The body velocity at a point is still needed for the \emph{tangential} wall velocity of the
+no-slip traction $\nu(\ub-\uu_P)\Aw/\dw$, the viscous force and the blanking. Solid cells use their
+centre and wall cells the point
+\begin{equation}
+\xx^e_P=\xx_{c,P}+\dw\,\nn_w ,
+\label{eq:ubpoint}
+\end{equation}
+the foot of the normal from the fluid centroid $\xx_{c,P}$ (Section~\ref{sec:centroids}), which
+is what the two-point wall gradient differences against; the centroid is computed whether or
+not the second-order treatment is switched on.
+For a nearly full cell with a very small wall segment, $\dw=\alpha_PV_P/(2\Aw)$ is an effective
+distance that can exceed the cell size by orders of magnitude; taken literally, the point would
+lie far outside the cell, in a periodic domain possibly beyond the minimum image. Since the wall
+of such a cell lies inside it, the distance along $\nn_w$ is limited to where the normal leaves
+the bounding box of the cell; the traction coefficient $\Aw/(\dw V_P)$ keeps $\dw$.
+
+\subsection{Algorithm}
+\label{sec:algo}
+
+One time step (Algorithm~\ref{alg:pimple} and Fig.~\ref{fig:swept}):
+\begin{enumerate}\itemsep2pt
+\item Advance the time and move the bodies to $t^{n+1}$ (implicit in time); keep $\theta^n_f$
+      for the transient Rhie--Chow correction.
+\item Rebuild all geometry from scratch: $\theta_f$, $\alpha_P$ (with sliver absorption and
+      coupled-face synchronisation), $\Sw$, $\Aw$, $\dw$, $\cns$, the cell sets and the body
+      attribution%
+      , the centroids and, if switched on, the second-order quantities%
+      . The old geometry is not kept.
+\item Evaluate $\ub$ in every body-owned cell (wall cells at \eqref{eq:ubpoint}, solid cells at
+      their centre), form $S_P=\ub\cdot\Sw$ and $\alpha^n_PV_P=\alpha^{n+1}_PV_P-\dt S_P$, and
+      store $\alpha^n$ as the old-time value of $\alpha$.
+\item \emph{Re-interpolate the carried flux}: $\phi_f:=\theta_f^{n+1}\,\bar\uu^n_f\cdot\Sf$.
+      The flux returned by the previous step lives on the faces of the \emph{old} cut mesh: a
+      face that has just opened has no history there, and one that has just closed carries a
+      history that no longer exists. The re-interpolated flux is only the initial guess of the
+      convective operator --- the flux the step returns is the Rhie--Chow projected one either
+      way --- but for a fluid translating rigidly with the body it lands exactly on the fixed
+      point, which is why Proposition~\ref{prop:freestream} holds from the first outer
+      iteration. Without it the fixed point is approached at roughly a factor of two per outer
+      iteration. The previous Rhie--Chow flux is kept as the old-time flux for
+      \eqref{eq:ddtcorr}.
+\item Keep the pressure reference cell if it is fluid, otherwise relocate it
+      (Section~\ref{sec:reference}).
+\item For each of $n_{\rm outer}$ outer iterations: assemble and solve the momentum
+      predictor with the sources $\alpha^nV_P\uu^n/\dt$, $\nu\cns V_P\ub$ (no slip) and the
+      blanking source $\nu b_PV_P\ub$; form $\bm H/a_P$ and $\phi_H$; solve \eqref{eq:peqn}
+      with $S_P$ on the right-hand side; correct flux and velocity. The geometry is frozen
+      during the outer iterations.
+\end{enumerate}
+Equation \eqref{eq:peqn} with $S_P$ is the entire algorithmic modification of the pressure
+equation. Newly uncovered cells enter the step with the velocity they had in the solid,
+$\ub(\xx_P)$, and $p=0$. For this reason velocity and pressure are \emph{not} set to zero in
+the solid at start-up when a body moves: a free stream must start with $\uu=\ub$ in the solid.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.5\textwidth]{fig_swept.pdf}
+\caption{A cut cell over one step. The faces are fixed in space; only their wet fractions
+change. The shaded band is the volume the wall sweeps, $\dt\,\ub\cdot\Sw=\dt S_P$ (negative
+here: the body advances and the cell loses volume), the only quantity the motion contributes
+to the discretisation; the old fluid volume is recovered from it, $\alpha^n_PV_P=
+\alpha^{n+1}_PV_P-\dt S_P$.}
+\label{fig:swept}
+\end{figure}
+
+\subsection{Step restriction}
+
+The row sum of the unsteady plus convective operator is $\alpha^n_PV_P/\dt$, which becomes
+negative when the swept fraction does. By \eqref{eq:candB}, $\alpha^n_P<0$ when
+\begin{equation}
+\dt\,\ub\cdot\nn_w>\frac{\alpha^{n+1}_PV_P}{\Aw}=2\dw ,
+\end{equation}
+i.e.\ at a \emph{receding} wall (the rear of a body), in cells being uncovered whose linearised
+swept volume exceeds their new fluid volume. This is a condition on the smallest wet cells,
+hence set by $\alpha_{\min}$ rather than by the mesh spacing. It is not fatal when violated in
+a few cells --- the diagonal there is still dominated by the viscous and wall terms, which grow
+like $1/\alpha_P$ --- and the solver reports $\min_P\alpha^n_P$ and the number of cells with
+$\alpha^n_P<0$ at every step (in the oscillating-cylinder case of Section~\ref{sec:galilean},
+one or two cells in 25 of 400 steps, $\min_P\alpha^n_P=-0.032$, Fig.~\ref{fig:movingdiag}). At an advancing
+staircase wall $\alpha^n_P$ can exceed $1$ by the same mechanism; this is harmless.
+
+\subsection{Rigid body kinematics}
+
+A body is defined at rest and moved by a rigid motion: a translation $\bm d(t)$ with velocity
+$\bm U(t)$, and optionally a rotation with constant angular velocity $\bm\omega$ about the
+body's reference centre $\bm c_0$ (the centre of an analytical body, the bounding-box centre
+of a triangulated one, or the point given as \code{centreOfRotation} in the motion
+dictionary), by the angle $|\bm\omega|t$ measured from $t=0$.
+Table~\ref{tab:motions} lists the motions. The velocity must be the exact derivative of the
+displacement: the first supplies the wall condition, the second, through the geometry, the
+mass source, and if they disagree the two halves of the boundary condition pull against each
+other (this is not checked for prescribed functions).
+
+\begin{table}[htbp]\centering\small
+\caption{Body motions; every type accepts in addition a constant \code{angularVelocity} and
+a \code{centreOfRotation}.}
+\label{tab:motions}
+\begin{tabular}{@{}lll@{}}
+\toprule
+type & displacement $\bm d(t)$ & velocity $\bm U(t)$\\
+\midrule
+\code{none} & $\bm 0$ & $\bm 0$ (moving if $\bm\omega\neq\bm 0$)\\
+\code{translating} & $\bm Ut$ & $\bm U$\\
+\code{oscillating} & $\bm A\sin(2\pi ft+\varphi_0)$ & $2\pi f\bm A\cos(2\pi ft+\varphi_0)$\\
+\code{prescribed} & \code{Function1} $\bm D(t)$ & \code{Function1} $\bm V(t)$\\
+\code{external} & set from code every step & set from code every step\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Level-set queries transform the query point into the body frame. With $\bm c(t)=\bm c_0+\bm
+d(t)$ and periodic lengths $L_k$ (given in the geometry dictionary),
+\begin{equation}
+\xx_{\rm body}=\bm c_0+\mathsf R(-|\bm\omega|t)\,\big[\,\mathrm{mi}(\xx-\bm c(t))\,\big],\qquad
+\mathrm{mi}(r)_k=r_k-L_k\big\lfloor r_k/L_k+\tfrac12\big\rfloor ,
+\end{equation}
+the minimum image of the point about the current centre in every periodic direction, so that
+a body may cross a periodic boundary. The same transform gives $\ub(\xx)=\bm U+\bm\omega\times
+\mathrm{mi}(\xx-\bm c(t))$. The \code{external} motion is the hook for a body driven by its
+own equation of motion; a body given as a fraction field and flagged as moving has its field
+re-read every step and its velocity taken from a supplied velocity field or a uniform value.
+
+\paragraph{Invariant motions.} A rigid motion that maps the body onto itself (a cylinder or a
+body of revolution turning about its axis, a sphere turning about its centre, a cylinder
+sliding along its axis) leaves the geometry unchanged, and the wall velocity is tangential to
+the exact wall, $\ub\cdot\bm n=0$. Declared with \code{invariant yes} in the motion
+dictionary, such a body is treated as static: the fractions are built once, with the body at
+rest, the wall flux is $S=0$ (the discrete $\ub\cdot\bm S_w$ would only be the error of the
+chord normal), $\alpha^n=\alpha^{n+1}$, and the motion supplies only $\ub(\xx)=\bm U(t)+\bm\omega
+\times\mathrm{mi}(\xx-\bm c(t))$ at the wall points, re-evaluated every step, to the no-slip
+traction, the blanking, the viscous force and torque and the wall functions. A steady solver can
+therefore run it. The declaration is checked: with $\phi$ the level set of the body (a
+distance) and $\xx_k$ the edge crossings of its cut, $\max_k|\phi(\xx_k;\text{moved})-
+\phi(\xx_k;\text{rest})|/h_k$ ($h_k$ the edge length) must not exceed a tolerance ($10^{-6}$),
+at start-up for the motion state advanced over a virtual time in which the fastest wall point
+travels one edge length, and at every step for the actual state; a motion that is not
+invariant shows up as the normal part of the wall displacement (a sliding direction tilted by
+$10^{-3}$ gives $10^{-3}$). In Taylor--Couette flow the invariant inner cylinder reproduces the
+moving one to four or five digits, and a pipe wall sliding at $-V$ reproduces the static pipe
+shifted by $-V$ to round-off. A sphere turning inside a concentric sphere at rest (Stokes flow,
+$R_o=2R$) gives the exact torque $8\pi\mu\Omega R^3R_o^3/(R_o^3-R^3)$ to $-1.27$, $-0.30$ and
+$-0.13\,\%$ at $d/h=16$, 32, 48 (order 2.07, velocity order 2.05), and the cylinder rotating in a
+stream at $\alpha=2$, $Re=200$, solved steady, agrees with the time average of the transient
+solution to $2\cdot10^{-4}$ in lift and torque at $D/h=160$.
+\section{Passive scalar transport}
+\label{sec:scalar}
+
+\subsection{Discrete equation}
+
+Integrating \eqref{eq:scalar} over the fluid part of a cell with the same arguments as for
+momentum gives, for each scalar $T$,
+\begin{equation}
+\begin{aligned}
+&\frac{(\alpha^{n+1}_PT^{n+1}_P-\alpha^n_PT^n_P)V_P}{\dt}
++\sum_f\phi_f\bar T_f
+-\sum_f\theta_fD\,\delta_f|\Sf|(T_N-T_P)\\
+&\qquad+D\,c_{w,P}V_P\,(T_P-T_{w,P})+D\,b_PV_P\,(T_P-T_{w,P})
+=q_P\,\alpha^{n+1}_PV_P+s_P V_P ,
+\end{aligned}
+\label{eq:scalard}
+\end{equation}
+where every $T$ without superscript is at $t^{n+1}$ and
+\begin{itemize}\itemsep2pt
+\item $\phi_f$ is the final wet flux of the flow solver, so the scalar is convected by exactly
+      the flux that satisfies discrete continuity%
+      \ ($\sum_f\phi_f=-S_P$ for a moving body)%
+      ; the convection scheme is that of the case (central in all cases reported here);
+\item the diffusive face flux is $\theta_f$-weighted as for momentum, with the constant
+      diffusivity $D$ of the scalar (plus the non-orthogonal correction of the Laplacian
+      scheme);
+\item $c_{w,P}=\Aw/(\dw V_P)=2\Aw^2/(\alpha_PV_P^2)$ is the wall coefficient \eqref{eq:cns},
+      applied in the wall cells of the bodies that are fixed-value \emph{for this scalar},
+      with $T_{w,P}$ the value of the attributed body; it is zero in the wall cells of
+      zero-flux bodies;
+\item $b_P$ is the blanking coefficient of the solid cells, where $T_{w,P}$ is the value of the
+      owning body if it is fixed-value for this scalar and $0$ otherwise;
+\item $q_P$ is an optional source per unit fluid volume, uniform in a disk (two dimensions) or
+      sphere (three dimensions) of given centre and radius, set in the cells whose centre lies
+      inside it; it multiplies $\alpha^{n+1}_P$ and never injects into the solid;
+\item $s_P$ collects the sources and sinks of the finite-volume options (\code{fvOptions})
+      that list the scalar, per unit \emph{cell} volume as OpenFOAM applies them; an implicit
+      coefficient enters the diagonal, an explicit one the source;
+\item $\alpha^n_P$ is the swept fraction \eqref{eq:candB} for a moving body and
+      $\alpha^n_P=\alpha^{n+1}_P$ for a body at rest.
+\end{itemize}
+
+The wall segment is seen either as a fixed-value surface --- the analogue of no slip, one
+diagonal term $Dc_wV_P$ and the source $Dc_wV_PT_w$, i.e.\ the flux $D\Aw(T_P-T_w)/\dw$ through
+the wall --- or as a zero-flux surface, the analogue of free slip, which needs no term at all:
+the wall segment is not a mesh face and simply carries no flux. The two masks, for velocity and
+scalars, are independent, and each scalar has its own. Cells containing the wall are fluid
+cells: the scalar enters their fluid part through the wet fractions of their faces and never
+crosses the wall segment. There is no convective wall term, because the relative flux through
+the wall vanishes%
+; in particular no mass-source term appears for a moving body, the effect of the
+moving wall being carried entirely by the two-level unsteady term%
+. The solid rows are decoupled (all faces closed, $\alpha^{n+1}=\alpha^n=0$) and reduce to
+$Db_PV_P(T_P-T_{w,P})=s_PV_P$, so $T_P=T_{w,P}$ exactly when no option acts there; a cell
+released by a moving body starts from this defined value.
+
+In OpenFOAM the equation is assembled as
+\begin{lstlisting}
+fvm::ddt(ibm.alpha(), T) + fvm::div(phi, T) - fvm::laplacian(DT*ibm.theta(), T)
++ fvm::Sp(DT*wallCoeff, T) + fvm::Sp(DT*ibm.blankCoeff(), T)
+== DT*(wallCoeff + ibm.blankCoeff())*Twall + q*ibm.alpha() + fvOptions(T)
+\end{lstlisting}
+with \code{wallCoeff} and \code{Twall} the per-scalar masks. The transient solver solves the
+scalars once per time step, after the last outer iteration, with the final flux; the steady
+solver once per SIMPLE iteration, after the pressure correction.
+
+\subsection{Discrete conservation}
+
+\begin{proposition}[Scalar budget]
+\label{prop:budget}
+In a periodic or closed domain, with no finite-volume option acting in solid cells and the
+linear systems solved exactly, the scalar content $C^n=\sum_P\alpha^n_{g,P}V_PT^n_P$, with
+$\alpha_g$ the geometric fraction of the current step, satisfies
+\begin{equation}
+C^{n+1}-C^n=\dt\sum_P\big(q_P\alpha^{n+1}_P+s_P\big)V_P
+-\dt\sum_PDc_{w,P}V_P\big(T^{n+1}_P-T_{w,P}\big)
+-\sum_P\big(\alpha^n_{g,P}-\alpha^n_P\big)V_PT^n_P
+.
+\label{eq:budgetstep}
+\end{equation}
+\end{proposition}
+\begin{proof}
+Sum \eqref{eq:scalard} over all cells. Every internal and coupled face appears in the rows of
+its two cells with the same flux and the same diffusive coefficient and opposite sign, whatever
+the interpolation of $\bar T_f$, so the convective and diffusive sums vanish; the wall is not a
+face. The solid rows balance the blanking term against the options acting there, which are zero
+by assumption. What remains is
+$\sum_P(\alpha^{n+1}_PT^{n+1}_P-\alpha^n_PT^n_P)V_P/\dt=\sum_P(q\alpha^{n+1}+s)V_P-
+\sum_PDc_wV_P(T-T_w)$, and $\sum_P\alpha^n_PV_PT^n_P=C^n-\sum_P(\alpha^n_g-\alpha^n)V_PT^n$.
+\end{proof}
+
+Summed over the steps, \eqref{eq:budgetstep} is the budget
+\begin{equation}
+\begin{aligned}
+&\underbrace{C^n-C^0}_{\text{content}}
+-\underbrace{\sum_m\dt\sum_P(q_P\alpha_P+s_P)V_P}_{\text{injected}}
++\underbrace{\sum_m\dt\sum_PDc_{w,P}V_P(T_P-T_{w,P})}_{\text{through walls}}\\
+&\qquad+\underbrace{\sum_m\sum_P(\alpha^{\rm prev}_P-\alpha^m_P)V_PT^m_P}_{\text{swept defect}}
+&\qquad=\text{round-off},
+\end{aligned}
+\label{eq:budget}
+\end{equation}
+which the solver evaluates and reports at every step, with the options' contribution computed
+exactly as the matrix applied it (implicit part times the new value, explicit part as
+assembled). The residual is the accumulated linear-solver tolerance. The steady solver reports
+the balance of rates instead, $\sum_P(q\alpha+s)V_P$ against $\sum_PDc_wV_P(T-T_w)$.
+The swept-defect term exists only for moving bodies: $\alpha^n$ is integrated from the wall
+flux and is first-order consistent with the geometric fraction $\alpha^{\rm prev}$ of the
+previous step, and a cell absorbed into the body hands over no content. It is the price of the
+exact geometric conservation law of Section~\ref{sec:primary}; it is of either sign, of
+order $\dt$, and small (Section~\ref{sec:verifscalar}).
+Fluxes through non-periodic domain boundaries are not included in the reported budget;
+all cases reported here are periodic.
+
+\subsection{Consistency and boundedness}
+
+Conservation and consistency need different conditions. A uniform field $T\equiv T_0$ with
+$q=s=0$ is preserved by \eqref{eq:scalard} when every wall term vanishes, i.e.\ when the
+fixed-value walls have $T_w=T_0$: the convective row sum is $T_0\sum_f\phi_f$, which cancels
+against the unsteady term by
+\eqref{eq:candB} and \eqref{eq:continuity} for a moving body (Proposition~\ref{prop:freestream}),
+to the tolerance of the pressure solver. For a moving zero-flux body a released cell
+comes from the solid with the blanked value $0$, so a uniform $T_0\neq0$ is perturbed
+there by $O(\alpha^n_PT_0)$, the same effect as the swept defect.
+
+With central differencing the off-diagonal coefficient of face $f$ is
+$\tfrac12\phi_f-\theta_fD\delta_f|\Sf|$. The factor $\theta_f$ appears in both terms, so the
+condition for non-positive off-diagonals, the face P\'eclet number
+$|\bar\uu_f\cdot\Sf|/(D\delta_f|\Sf|)<2$, is the same in cut cells as in full ones. The diagonal
+is $\alpha^{n+1}V/\dt$ (%
+$\tfrac12(\alpha^{n+1}+\alpha^n)V/\dt$ for a moving body, %
+plus the neighbour sum) and the wall coefficient, which grows like $1/\alpha_P$ in small cells
+(Proposition~\ref{prop:smallcell}). The matrix is then an M-matrix and a discrete maximum
+principle, $\min(T^n,T_w)\le T^{n+1}\le\max(T^n,T_w)$ for $q=s=0$, holds%
+\ provided $\alpha^n\ge0$, i.e.\ the step restriction of Section~\ref{sec:moving} is met%
+. In the cases below the cell P\'eclet number is about $0.6$. A bounded convection scheme
+(upwind or TVD) keeps conservation and consistency, since both rely only on the flux.
+In a steady problem with zero-flux walls only and a net source there is no steady solution;
+with fixed-value walls the level of the solution is set by the wall sink.
+
+\subsection{Several scalars and input}
+
+The scalars are listed in \code{constant/scalarTransportProperties} and solved in turn, each
+with its own diffusivity, source, wall conditions, options and budget:
+\begin{lstlisting}
+scalars
+{
+    T { DT 0.1; source { centre (5 8.5 0); radius 0.5; rate 1; }
+        walls { cylinder { type fixedValue; value 0; } ".*" { type zeroGradient; } } }
+    c { DT 0.01; }                       // walls from the body entries of ibmProperties
+}
+\end{lstlisting}
+The body names in \code{walls} may be regular expressions; a body not listed falls back to its
+own \code{scalarWall} (default \code{zeroGradient}) and \code{scalarWallValue} entries in
+\code{constant/ibmProperties}. An older single-scalar form (the entries of one scalar at the
+top level of the file) is still accepted. The coupling is one-way: the flow does not see the
+scalars, and the scalars do not see each other except through options that read other fields,
+which are then lagged by the sequential solution.
+\section{Second-order wall treatment}
+\label{sec:secondorder}
+
+The treatment of Sections~\ref{sec:static}--\ref{sec:coupling} is first order for no-slip and
+fixed-value walls. This section derives the treatment selected by \code{secondOrder true} in
+\code{constant/ibmProperties} (the default; \code{false} restores the first-order treatment, whose
+cut-cell pressure does not converge, see below), that makes the diffusive operators
+and the velocity second order. It rests on one principle --- the value of a cut cell lives at
+the centroid of its fluid part --- and on two ingredients: a diffusive face flux consistent
+with the centroids, and the wall distance of the centroid. Neither needs a ghost value, a
+probe into the fluid or a larger stencil.
+
+\subsection{Cell values live at fluid centroids}
+\label{sec:centroids}
+
+For a smooth field, the average over the fluid part of a cell equals the point value at its
+centroid to second order,
+\begin{equation}
+\frac{1}{\alpha_PV_P}\int_{\Omega_P}u\dd V=u(\xx_{c,P})+O(h^2),\qquad
+\xx_{c,P}=\frac{1}{\alpha_PV_P}\int_{\Omega_P}\xx\dd V ,
+\end{equation}
+because the linear term of the Taylor expansion about $\xx_c$ integrates to zero. In a full
+cell $\xx_c=\xx_P$ and nothing changes; in a cut cell the centroid is displaced by $O(h)$
+from the cell centre, and every operator that treats $u_P$ as the value at $\xx_P$ makes an
+$O(h)$ error in position. Two centroids are computed (Fig.~\ref{fig:centroids}):
+\begin{itemize}\itemsep2pt
+\item the \emph{fluid centroid} $\xx_{c,P}=\xx_P+\bm o_P$ as the mean position of the fluid
+      samples of the sub-sampling that gives $\alpha_P$ \eqref{eq:subsample}, with error
+      $O(h/n_s)$; it is computed for every candidate cell (and set to $\xx_P$ in full and solid
+      cells), whether or not the switch is on;
+\item the \emph{wet-face centroid} $\xx'_f=\xx_f+\bm o'_f$ as the centroid of the fluid polygon
+      of Section~\ref{sec:geomcomp}, by fan triangulation, $\xx'_f=\sum_i|\bm a_i|(\bm p_0+\bm
+      p_i+\bm p_{i+1})/(3\sum_i|\bm a_i|)$, exact for the polygon.
+\end{itemize}
+Fraction-field bodies have no level set to sample; with the switch on, their fluid centroid is
+the mean of the fluid samples ($n_s$ per direction) of the trilinear interpolant of the point
+level set $\alpha-\tfrac12$, whose edge crossings are those of the face polygons
+(axis-aligned hexahedra; other cells keep $\bm o_P=\bm 0$ with a warning).
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.45\textwidth]{fig_centroids.pdf}
+\caption{Second-order ingredients for two neighbouring cut cells $P$ and $N$ of a cylinder
+(real fractions, $h=0.2$): cell centres $\xx_P,\xx_N$ (crosses), fluid centroids
+$\bm c_P=\xx_{c,P}$, $\bm c_N$ (dots), the wet part of the common face with its centroid
+$\xx'_f$, the centroid vector $\bm d$ with its normal part $(\nn\cdot\bm d)\nn$ and the
+remainder $\bm k$ along the face, and the wall distance $d_c$ of the centroid.}
+\label{fig:centroids}
+\end{figure}
+
+\subsection{Why the no-slip wall is first order}
+
+Consider the diffusive flux density through face $f$ between $P$ and $N$, discretised as
+$(u_N-u_P)\delta_f$ with $\delta_f=1/h$ on a uniform Cartesian mesh (variant F0). The values
+live at the centroids, separated by
+\begin{equation}
+\bm d=\xx_{c,N}-\xx_{c,P}=h\,\nn+(\bm o_N-\bm o_P).
+\end{equation}
+Expanding about the midpoint $\bm m$ of the two centroids,
+$u_N-u_P=\nabla u(\bm m)\cdot\bm d+O(|\bm d|^3)$, so
+\begin{equation}
+\frac{u_N-u_P}{h}=\nn\cdot\nabla u(\bm m)+\frac{(\bm o_N-\bm o_P)\cdot\nabla u(\bm m)}{h}+O(h^2).
+\label{eq:F0error}
+\end{equation}
+The second term is an $O(1)$ error in the flux density on every face of the layer of cut cells,
+since the offsets are $O(h)$. Its size depends on the wall condition. The offsets of cut cells
+are predominantly normal to the wall: at a Neumann wall the normal derivative vanishes, so
+$(\bm o_N-\bm o_P)\cdot\nabla u=O(h)\cdot O(h)$ and the error is $O(h)$ per unit flux density;
+at a Dirichlet wall the normal derivative is $O(1)$ and the error is $O(1)$. This is the
+observation of the order study summarised in Fig.~\ref{fig:order_ablation}: the Neumann problems
+are second order with the original scheme, the Dirichlet problems first order, and improving
+only the wall distance (V1/F0) leaves them first order. The wall distance
+\eqref{eq:dwall} is itself inconsistent for inclined walls (for the corner triangle
+$(0,0),(h,0),(0,h)$ it gives $0.177h$ against the true centroid distance $0.236h$, and
+Fig.~\ref{fig:walldist}b shows the spread), but that is not the limiting error.
+
+\subsection{Centroid-consistent diffusive flux}
+\label{sec:F1}
+
+Decompose the face normal as
+\begin{equation}
+\nn=\frac{\bm d}{\nn\cdot\bm d}+\bm k,\qquad \bm k=\nn-\frac{\bm d}{\nn\cdot\bm d},\quad
+\bm k\cdot\nn=0 ,
+\end{equation}
+so that $\bm k$ lies in the plane of the face (Fig.~\ref{fig:centroids}). Then
+$\nn\cdot\nabla u=\bm d\cdot\nabla u/(\nn\cdot\bm d)+\bm k\cdot\nabla u$, and the first part
+is approximated by the two-point difference along $\bm d$, which is centred between the two
+values, while the second is evaluated with a reconstructed gradient $\bm g_f$:
+\begin{equation}
+\nn\cdot\nabla u\big|_f\simeq c_f\,(u_N-u_P)+\Big[\bm g_f\cdot\nn-c_f\,\bm g_f\cdot\bm d\Big],
+\qquad c_f=\frac{1}{\max(\nn\cdot\bm d,\,0.1\,h_f)} ,
+\label{eq:f1}
+\end{equation}
+with $h_f$ the mesh distance across the face. This is the over-relaxed non-orthogonal
+correction of finite-volume methods, applied to the centroids instead of the cell centres. The
+flux through the wet part of the face is
+\begin{equation}
+F_f=\theta_f\,\Gamma_f\,|\Sf|\Big\{c_f(u_N-u_P)+\big[\bm g_f\cdot\nn-c_f\,\bm g_f\cdot\bm d\big]\Big\},
+\label{eq:F1flux}
+\end{equation}
+with the first term implicit and the bracket explicit (deferred correction, re-evaluated at
+every assembly, i.e.\ once per outer iteration). The ingredients are:
+\begin{itemize}\itemsep2pt
+\item $\bm d=\bm d_f+\bm o_N-\bm o_P$ on internal and coupled faces that are open and
+      between two non-solid cells; on all other faces the mesh values (which makes the
+      correction vanish on faces between full cells of an orthogonal mesh);
+\item the \emph{least-squares gradient on the centroids},
+      \begin{equation}
+      \bm g_P=\mathsf A_P^{-1}\sum_{N}w_{PN}\,\bm d_{PN}(u_N-u_P),\qquad
+      \mathsf A_P=\sum_Nw_{PN}\,\bm d_{PN}\bm d_{PN}^{\!\top},\quad w_{PN}=|\bm d_{PN}|^{-2},
+      \label{eq:lsq}
+      \end{equation}
+      over the neighbours across open faces (the wall value is not used), with a unit diagonal
+      added for each non-solved direction; $\bm g_P=\bm 0$ if $\mathsf A_P$ is singular (e.g.\
+      all open neighbours collinear);
+\item the face gradient $\bm g_f=\tfrac12(\bm g_P+\bm g_N)$.
+\end{itemize}
+
+\begin{proposition}[Exactness for linear fields]
+\label{prop:linear}
+If $u=a+\bm G\cdot\xx$ and $\mathsf A_P,\mathsf A_N$ are non-singular, then
+\eqref{eq:f1} returns $\nn\cdot\bm G$ exactly, independently of the floor on $\nn\cdot\bm d$.
+\end{proposition}
+\begin{proof}
+The least-squares right-hand side is $\sum_Nw\bm d(\bm d\cdot\bm G)=\mathsf A_P\bm G$, so
+$\bm g_P=\bm g_N=\bm g_f=\bm G$. Then
+$c_f\,\bm G\cdot\bm d+\bm G\cdot\nn-c_f\,\bm G\cdot\bm d=\bm G\cdot\nn$; the same $c_f$ multiplies
+the implicit and the subtracted explicit term, so the floor cancels.
+\end{proof}
+
+\noindent Further properties follow directly.
+\begin{itemize}\itemsep2pt
+\item \emph{Conservation.} $\nn$ and $\bm d$ change sign with the orientation of the face, so
+      the flux \eqref{eq:F1flux} is antisymmetric and the discrete conservation of
+      Proposition~\ref{prop:conservation} is kept (also across coupled faces).
+\item \emph{Uniform and linear fields} are reproduced, so the free-stream property of a body at
+      rest%
+      \ and Proposition~\ref{prop:freestream}
+      \ are unaffected, and so are closure, blanking, the mass source and the flow-rate
+      forcing.
+\item \emph{Stability.} The implicit part has coefficients $\theta_f\Gamma_f|\Sf|c_f>0$ and is
+      an M-matrix; the floor keeps $c_f\le10/h_f$. The explicit remainder vanishes where
+      $\bm d\parallel\nn$.
+\item \emph{Accuracy.} $\bm g_f=\nabla u(\bm m)+O(h)$ and $|\bm k|=O(1)$ in cut cells, so the flux
+      density error on cut faces is $O(h)$ instead of the $O(1)$ of \eqref{eq:F0error}; on the
+      $O(h^{1-d})$ faces of the cut layer this is the classical situation in which a local
+      truncation error of first order in a codimension-one set still yields a second-order
+      global error. The order study confirms it (Section~\ref{sec:verifsecond}).
+\end{itemize}
+
+In OpenFOAM, \eqref{eq:f1} is one \code{snGradScheme}, \code{cutCellCorrected}: its delta
+coefficients are $c_f$ and its explicit correction the bracket. Selected for
+\code{laplacianSchemes} and \code{snGradSchemes}, it is used consistently by the Gauss
+Laplacian of the momentum and pressure equations (the correction moves to the source), by
+\code{pEqn.flux()}, and by \code{fvc::snGrad} in the SIMPLEC term of \eqref{eq:phiH}, so the flux
+and velocity corrections stay consistent without any change to the solvers.
+The scalar equations inherit it through their Laplacian scheme.
+
+\subsection{Wall flux with the centroid distance}
+
+In the no-slip term \eqref{eq:noslipwall} (and the fixed-value scalar term) the distance
+$\dw$ of \eqref{eq:dwall} is replaced by the distance of the fluid centroid from the wall,
+\begin{equation}
+d_c=\max\big(\varphi(\xx_{c,P}),\;10^{-3}V_P^{1/3}\big),
+\label{eq:dc}
+\end{equation}
+evaluated with the union level set (V1). It is the exact centroid distance for level sets that
+are signed distances (the analytical bodies and triangulated surfaces). For fraction-field
+bodies $d_c$ is the distance of $\xx_{c,P}$ from the plane through the mean of the cell's edge
+crossings with normal $\bm S_w/\Aw$, floored in the same way. For a fluid cell behind a closed face it is the distance to the true
+surface rather than to the closed face. The two-point wall flux
+\begin{equation}
+\Gamma\Aw\frac{u_P-u_w}{d_c}=\Gamma\Aw\Big(\partial_nu|_w+\tfrac12d_c\,\partial^2_nu|_w+\dots\Big)
+\end{equation}
+has an $O(h)$ error in flux density on an area $O(h^{d-1})$, the same class as \eqref{eq:f1},
+and suffices for second order. A three-point normal probe (V3) gives no improvement, and
+scaling the wall row with the cell's Laplacian (V2) is inconsistent, because the cell
+Laplacian contains the tangential curvature (Fig.~\ref{fig:order_ablation}). The same $d_c$
+enters the viscous force%
+\ and the evaluation point \eqref{eq:ubpoint} of the wall velocity%
+.
+
+\subsection{The stress-free wall}
+\label{sec:zeroshear}
+
+For a rigid body motion $\ub=\bm U+\bm\omega\times\bm r$, whose stress vanishes, the relative velocity
+$\bm w=\uu-\ub$ has $\bm w\cdot\nn=0$ on the wall, and the wall is stress-free if
+$\mathsf P\,\partial\bm w/\partial n=\mathsf H\cdot\bm w_t$, with $\mathsf P=\mathsf I-\nn\nn$,
+$\nn$ into the fluid and $\mathsf H=\nabla\nn$ the curvature tensor (positive on a convex body; the
+cylinder: $\partial w_\theta/\partial r=w_\theta/R$). With $\partial\ub/\partial n=\bm\omega\times\nn$
+the wall flux of the Laplacian form is
+\begin{equation}
+\int_{\rm wall}\nu\,\frac{\partial\uu}{\partial n}\dd S\simeq\nu\Aw\Big(\mathsf H_w\cdot\bm w_{t,w}
++\bm\omega\times\nn+\frac{\partial u_n}{\partial n}\,\nn\Big),
+\qquad \frac{\partial u_n}{\partial n}=-\mathrm{tr}\big(\mathsf P\,\nabla\uu\,\mathsf P\big),
+\label{eq:zeroshear}
+\end{equation}
+the last from continuity (the rigid motion contributes nothing to it). The pieces:
+\begin{itemize}\itemsep1pt
+\item $\mathsf H_w$ from the finite-difference Hessian of the body's level set at the fluid centroid
+(step $10^{-3}V^{1/3}$), $\mathsf K=\mathsf P\nabla\nabla\varphi\,\mathsf P/|\nabla\varphi|$, moved to the
+wall per principal direction, $\kappa_w=\kappa/(1-\varphi\kappa)$ (exact for a distance function),
+limited where the radius of curvature is under twice the distance. Triangulated surfaces and
+fraction-field bodies have no usable Hessian and keep $\partial\uu/\partial n=\bm 0$, with a warning.
+\item The tangential wall value from the value point by the condition itself,
+$\bm w_{t,w}=(\mathsf I+d_c\mathsf H_w)^{-1}\bm w_{t,P}$ (exact for a rigid rotation), with $\bm w_P$ moved
+along the wall to the foot of the wall-piece centroid by the least-squares gradient.
+\item The friction $\nu(\Aw/V)\mathsf H_w(\mathsf I+d_c\mathsf H_w)^{-1}$ implicit with its largest
+$|$eigenvalue$|$, the rest explicit (a concave wall has a negative friction).
+\item The normal part explicit from the least-squares gradient. In the form $\nn\cdot\nabla\uu\cdot\nn$,
+equal for a solenoidal field, it depends on the cell's own normal velocity with a negative coefficient
+and the explicit term diverges; the tangential divergence hardly depends on it. Without the normal part
+the normal viscous stress ends up in the cut-cell pressure as an $O(1)$ layer that does not converge,
+and the velocity is first order (Section~\ref{sec:verif_zs}).
+\end{itemize}
+The flux \eqref{eq:zeroshear} enters the viscous force; the force then equals the driving force times the
+fluid volume. For the moment the transpose part of the stress is added as
+$\nu\sum S_w\times\uu_w$, which follows from $\oint\bm r\times(\nabla\uu)^{\!\top}\cdot\nn\dd S=\oint\uu\times\nn\dd S$
+for a solenoidal $\uu$ (it replaces the rigid-rotation term $\nu\,\bm\omega\times\bm S_k$ of the no-slip
+wall). The condition is on by default (\code{zeroShear true}); it needs the second-order treatment for
+the normal part and the tangential offset.
+
+\subsection{Pressure gradient and forces}
+\label{sec:grad2}
+
+With the switch on, the cut-cell gradient \eqref{eq:grad} is made exact for a linear pressure.
+Let $\bm g$ be the least-squares gradient \eqref{eq:lsq} of $p$ on the centroids, $\bm g_f=
+w_f\bm g_O+(1-w_f)\bm g_N$ its face interpolate, and
+$\bm m_f=w_f\xx_{c,O}+(1-w_f)\xx_{c,N}$ the point the linear interpolate
+$\bar p_f=w_fp_O+(1-w_f)p_N$ of centroid values belongs to. Then
+\begin{equation}
+\gradV p\big|_P=\sum_f\theta_f\Big[\bar p_f+\bm g_f\cdot(\xx'_f-\bm m_f)\Big]\Sf
++\sum_k\Big[p_P+\bm g_P\cdot(\xx_k-\xx_{c,P})\Big]\bm S_k .
+\label{eq:grad2}
+\end{equation}
+The face correction moves the face value from $\bm m_f$ to the wet-face centroid $\xx'_f$; it is
+applied on every open face of a cell with a centroid offset and on every partially wet face, and
+vanishes between two full cells of an orthogonal mesh ($\bm m_f=\xx'_f=\xx_f$). The wall of the cell
+is split into planar pieces $k$ with area vector $\bm S_k$ (out of the fluid) and centroid
+$\xx_k$:
+\begin{itemize}\itemsep1pt
+\item the wall polygon(s) of the geometric cut. On every cut face of the cell the wall trace runs
+      from the crossing where the face boundary leaves the fluid to the next crossing; oriented
+      by the face (reversed for the owner, whose $\Sf$ points out of the cell), the traces chain
+      into closed loops, which are fan-triangulated about their mean point. In two dimensions a
+      loop is the chord times the depth; in three dimensions it is the polygon of the cut-edge
+      crossings, not planar in general, and the triangles are summed individually;
+\item the geometric wet part of every face closed by the post-processing, area vector
+      $(\theta^{\rm geo}_f-\theta_f)\Sf$ at the wet-face centroid.
+\end{itemize}
+By the closure of the geometric fluid polyhedron $\sum_k\bm S_k=\Sw$, which the code checks
+(the mismatch is $10^{-11}$ or less; a cell whose traces do not close would fall back on the
+extrapolation to the normal foot of the centroid, which has not occurred). Only
+$\sum_k(\xx_k-\xx_{c,P})\bm S_k$ is stored, one tensor per wall cell, and the wall term is
+$p_P\Sw+\bm g_P\cdot\sum_k(\xx_k-\xx_{c,P})\bm S_k$.
+
+\begin{proposition}[Linearly exact gradient]
+\label{prop:grad2}
+If the least-squares gradient is exact for linear fields, \eqref{eq:grad2} gives
+$\gradV p|_P=V^{\rm geo}_P\bm G$ for every $p=p_0+\bm G\cdot\xx$ and every cell, with
+$V^{\rm geo}_P$ the volume of the geometric fluid polyhedron. It vanishes for a uniform $p$,
+conserves momentum, and the force $\bm F_p=\sum_P\sum_kp_k\bm S_k$ keeps the momentum-sum
+identity.
+\end{proposition}
+\begin{proof}
+Each face term is $p(\xx'_f)\theta_f\Sf$, the exact integral over the planar wet face
+(Lemma~\ref{lem:planar}); each wall term is $p(\xx_k)\bm S_k$, exact over a planar piece. The wet
+faces and the pieces bound the geometric polyhedron, and the divergence theorem gives
+$V^{\rm geo}_P\bm G$. A uniform $p$ gives $p(\sum_f\theta_f\Sf+\sum_k\bm S_k)=\bm 0$; the face
+corrections are antisymmetric because $\xx'_f$ and $\bm m_f$ are shared by both cells.
+\end{proof}
+
+The previous form corrected only partially wet faces, by $\bm g_f\cdot(\xx'_f-\xx_f)$, and took
+the wall value at the normal foot of the centroid, $p_c+d\,\bm g\cdot\nn_w$; for a linear pressure
+its relative error in the wall cells was of order one ($L_2$ $0.74$--$0.98$,
+Section~\ref{sec:verifsecond}). The
+least-squares fit needs as many fluid neighbours as dimensions; a cell with fewer (a sliver in
+three dimensions) takes the mean gradient of its fluid face neighbours, which keeps
+Proposition~\ref{prop:grad2}. The force \eqref{eq:forces} uses the same pieces. Since
+$\alpha_PV_P$ and $V^{\rm geo}_P$ differ by the sub-sampling error of $\alpha$
+(Section~\ref{sec:geomcomp}), a fluid at rest under a uniform body force $\alpha V\bm g$ is in
+balance up to that error only; weighting the body force with $V^{\rm geo}$, or computing $\alpha$
+from the polyhedron, would make it exact.
+
+\subsection{The small-cell problem of the pressure}
+\label{sec:smallcellp}
+
+The operators and the velocity become second order with the two ingredients above, but the
+pressure of the cut cells does not converge (Section~\ref{sec:verifsecond}). The reason is the
+scaling of the mobility. In a thin cut cell the momentum diagonal is dominated by the wall term,
+\begin{equation}
+a_P\simeq\nu\Aw/d_c\propto\nu\Aw^2/(\alpha_PV_P),\qquad
+r_{A,P}=V_P/a_P\propto\alpha_P\,V_P^2/(\nu\Aw^2),
+\end{equation}
+against $r_A\sim h^2/\nu$ in a full cell, while the pressure row of the cut cell has the
+diagonal $\sum_f\theta_f(r_{At})_f|\Sf|c_f$, which scales with the wet fractions. The cut-cell
+pressure is thus determined by small flux residuals divided by a small coefficient, and the
+cell's own velocity barely responds to it, being pinned by the wall term. Through the face
+values $p_f$ the error feeds back into the neighbours' momentum and pollutes the near-wall
+pressure, and with it the forces, at first order. The velocity is hardly affected. The
+consistency of the gradient is not the cause: with the linearly exact gradient of
+Section~\ref{sec:grad2} the Taylor--Couette pressure errors change by at most $7\%$
+(Section~\ref{sec:tc}). A cut-cell pressure that is not determined by the cut cell alone ---
+cell merging or linking of cut cells below $\alpha\approx0.5$ to a full neighbour, or a wall
+pressure formed from the full cells --- is the natural next step. Linking
+(Section~\ref{sec:linking}) is now the default; with it the absorption part of the error is gone,
+and what remains is the continuity truncation error of the cut-cell faces
+(\code{doc/secondOrderStudy.md}).
+
+\subsection{Implementation and scope}
+
+\begin{itemize}\itemsep2pt
+\item Switch and schemes: \code{secondOrder true} in \code{constant/ibmProperties}, and
+\begin{lstlisting}
+laplacianSchemes { default Gauss linear cutCellCorrected; }
+snGradSchemes    { default cutCellCorrected; }
+\end{lstlisting}
+      Mismatched settings give a warning: \code{cutCellCorrected} with the switch off is the
+      \code{uncorrected} scheme (identical to \code{corrected} on orthogonal meshes), and the
+      switch with \code{corrected} gives V1/F0, which is still first order.
+\item Default since 2026-11-03. The first-order treatment takes the continuity flux of a cut
+      face at the face centre, an $O(1)$ flux imbalance per cell volume that gives an $O(1)$
+      cut-cell pressure error, linked or not; velocity and forces converge at first order. A
+      consistent cut-cell pressure needs face values exact for linear fields at the wet-face
+      centroids, i.e.\ a gradient: there is no consistent first-order variant
+      (\code{doc/secondOrderStudy.md}, ``Taylor--Couette first order with linking'').
+\item With the switch off, $\theta$, $\alpha$, $\dw$, the gradient, the forces and the schemes
+      are bit-identical to the first-order treatment.
+      The changes on this branch that are not behind the switch concern rotating
+      bodies only: the evaluation point \eqref{eq:ubpoint} of the wall velocity, which
+      uses the centroid in both cases, and the rotational source \eqref{eq:srot}.
+\item Convective face values: the case's \code{div(phi,$\cdot$)} scheme takes the upwind value
+      from the cell centre. On cut and linked cells it is corrected explicitly to the upwind
+      value at its value point extrapolated to the wet-face centroid with the least-squares
+      gradient (\code{ibmConvection}, default = \code{secondOrder}; U, $\tilde\nu$ and the
+      scalars, in both solvers). In the laminar tests this changes the error by up to 20\% on
+      coarse meshes and nothing asymptotically. For linked cells on wall-resolved turbulent
+      meshes it matters: a slave carries the group value from about half a cell off the wall,
+      and the centre-based value over-predicts the near-wall convection. The linked NACA 0012
+      drag at L5 goes from $+5.4\%$ to $+1.1\%$ (\code{doc/secondOrderStudy.md}).
+\item For moving bodies all centroid quantities and wall pieces are recomputed with the
+      geometry at every step. The combination has been exercised only with a body rotating in
+      place (Section~\ref{sec:tc}).
+\item The scalars obtain \eqref{eq:f1} and \eqref{eq:dc} through the Laplacian scheme and the
+      wall coefficient; the scalar tutorials still use the first-order schemes.
+\item Cost: one least-squares gradient per corrected field and component per assembly, the
+      centroids, one coefficient and one offset per face, and one tensor per wall cell. The utility \code{ibmOrderTest} solves the
+      manufactured problems of Section~\ref{sec:verifsecond} with the library operators.
+\end{itemize}
 \section{Implementation in OpenFOAM}
 \label{sec:impl}
 
@@ -751,9 +1882,12 @@ fvm::ddt(ibm.alpha(), U)                      // alpha V/dt; alpha.oldTime() = a
 + fvm::Sp(nu*ibm.blankCoeff(), U)             // blanking of solid cells
 == fvOptions(U) - ibm.grad(p)                 // sum_f theta_f (p_f - p_P) Sf / V
 \end{lstlisting}
+and, for moving bodies, \code{UEqn -= ibm.movingWallSource(nu)} adds
+$\nu(\cns+b)\ub$.
 The pressure equation is
 \begin{lstlisting}
 fvm::laplacian(ibm.thetaInterpolate(rAtU), p) == fvc::div(phiHbyA)  // phiHbyA = ibm.flux(HbyA)
+pEqn -= ibm.massSource();          // moving bodies only: div(phi) = -S
 ibm.constrainPressure(pEqn);       // regular rows for the solid cells
 \end{lstlisting}
 and \code{pEqn.flux()} is then automatically $\theta$-weighted. Everything else is
@@ -761,6 +1895,9 @@ and \code{pEqn.flux()} is then automatically $\theta$-weighted. Everything else 
 pressure reference, pressure relaxation, finite-volume options, residual control and the
 PIMPLE loops. The steady and transient solvers differ from their stock counterparts only in
 the lines above, the floors of Section~\ref{sec:simplec} and the forces%
+; the moving-body operations sit behind \code{if (ibm.moving())} guards in the
+transient solver (geometry update and flux re-interpolation, moving-wall source,
+mass source, continuity report), and the steady solver rejects moving bodies%
 .
 
 This choice keeps the full cell volume $V_P$ in \code{fvMatrix::A()}, so that
@@ -769,47 +1906,76 @@ cell volumes of the mesh in place would make all operators $\theta$/$\alpha$-awa
 implicitly, but would change the SIMPLEC mobility to $\alpha V_P/a_P$, break the interpolation
 weights on closed faces and require floors for solid cells; explicit operators are transparent
 and term-for-term identical to the formulation above.
+The two-level unsteady term of Table~\ref{tab:moving} costs no solver code: the density-weighted
+time derivative \code{fvm::ddt(rho, U)} of OpenFOAM puts $\rho^{n+1}V/\dt$ on the diagonal and
+uses the old-time value of the weight in its source, so the swept fraction $\alpha^n$ of
+\eqref{eq:candB} is simply stored as the old-time value of $\alpha$ after the geometry update.
 
 \subsection{Structure}
 
 \begin{description}\itemsep2pt
 \item[\code{ibmBody}] a body (Table~\ref{tab:bodies}): analytical, any closed
       \code{searchableSurface}, or a supplied fraction field, with its wall condition%
+      \ and its \code{bodyMotion} (Table~\ref{tab:motions})%
       .
 \item[\code{cutCellGeometry}] the fractions and derived fields of Section~\ref{sec:geom}, the
-      cut-cell operators (gradient, flux, $\theta$-interpolation, \code{ddtCorr}), the
+      cut-cell operators (gradient, flux, $\theta$-interpolation, \code{ddtCorr}, the
+      coupled-face flux synchronisation \code{syncCoupledFlux}), the
       solid-row regularisation, the forces%
+      , and \code{update()}, which returns immediately unless a body moves. The
+      moving-only fields (body velocity, mass source, old face fractions) are allocated
+      only then, so the static path carries no additional cost%
+      . It also holds the centroid geometry, the least-squares gradient and the wall
+      pieces of Section~\ref{sec:secondorder}%
       .
+\item[\code{cutCellCorrected}] the \code{snGradScheme} of \eqref{eq:f1}.
 \item[\code{ibmMeanVelocityForce}] the constant-flow-rate forcing of
       Section~\ref{sec:meanforce}, as a finite-volume option.
+\item[\code{ibmScalarTransport}] equation \eqref{eq:scalard} for one scalar: the per-body
+      wall masks, the disk source, the options listing the field, and the budget
+      \eqref{eq:budget}. \code{ibmScalarTransportList} holds the scalars of
+      \code{scalarTransportProperties} and solves them in turn.
 \item[\code{ibmSimpleFoam}, \code{ibmPimpleFoam}] the solvers.
 \item[\code{ibmSetGeometry}] computes and writes the geometry fields, and checks that the
       cut-cell gradient of a uniform field is zero (the closure identity).
+\item[\code{ibmOrderTest}] the manufactured problems of Section~\ref{sec:verifsecond} on the
+      library operators.
 \end{description}
 The geometry computation is local except for the synchronisation of coupled faces and global
-reductions, so parallel runs need nothing else.
+reductions; the linked groups and the wall-law samples communicate across processors
+(Section~\ref{sec:linking}), so a parallel run reproduces the serial one to solver tolerance.
 
 \subsection{Input and output}
 
 The geometry is controlled by \code{constant/ibmProperties}:
 \begin{lstlisting}
-alphaMin     0.02;   // sliver threshold
+mergeAlpha   0.5;    // cells with less fluid are linked (0: off)
+alphaMin     0;      // sliver threshold (default 0 with linking, 0.02 without)
 nSubSamples  32;     // n_s, samples per direction for alpha
 nBisect      40;     // bisection steps per cut edge
 writeFields  true;   writeForces true;
+periodicLengths (10 10 0);   // minimum image for bodies crossing periodic boundaries
+secondOrder  true;           // Section 7 (default; false: first order)
+ibmConvection true;          // convective face values from the value points (default: secondOrder)
 bodies
 {
     cylinder
     {
         type cylinder;  centre (5 5 0);  axis (0 0 1);  radius 1;
         wallType noSlip;                 // or freeSlip; invert true for fluid inside
+motion { type oscillating; amplitude (1 0 0); frequency 0.05; }
+scalarWall fixedValue;  scalarWallValue 0;   // default for all scalars
     }
 }
 \end{lstlisting}
 The flow-rate forcing is an \code{fvOptions} entry of type \code{ibmMeanVelocityForce} with
 the target \code{Ubar}%
+, an optional \code{flowDir}%
 \ and \code{relaxation}. The fields \code{ibmAlpha}, \code{ibmTheta}, \code{ibmSw},
 \code{ibmWallDistance}, \code{ibmNoSlipCoeff} and \code{ibmBodyIndex} are written at start-up%
+; for moving bodies $\alpha$, $\theta$, $\Sw$, the body index and \code{ibmUb} are
+written at every write time%
+, and \code{ibmCentroidOffset} when the second-order treatment is on%
 . The forces of Section~\ref{sec:forces} are printed every step and written to
 \code{postProcessing/ibmForces/<time>/forces.dat} (time, then the pressure and viscous force of
 each body).
@@ -818,7 +1984,8 @@ each body).
 
 Unless stated otherwise the cases use a circular cylinder of radius $R=1$ centred in a
 $10\times10$ doubly periodic box discretised by $81\times81$ cells ($h=0.1235$), $\nu=1$,
-$\alpha_{\min}=0.02$, $n_s=32$ and central differencing for convection. The reference is an
+$\alpha_{\min}=0.02$ without linking (\code{mergeAlpha 0}; this section predates linking as the
+default, whose verification is summarised in Section~\ref{sec:linking}), $n_s=32$ and central differencing for convection. The reference is an
 independent implementation of the same discretisation on a structured grid (direct sparse
 solves, exact pinning of the bulk velocity by superposition), so that the comparison isolates
 the OpenFOAM implementation from the formulation. It differs from the OpenFOAM implementation
@@ -839,7 +2006,8 @@ cut cells. The body given as an STL (a 3600-gon) or as a fraction field gives th
 its geometry route. With two bodies of mixed wall conditions (a no-slip cylinder of radius $1$
 and a free-slip one of radius $0.7$) the forces sum to the driving force times the fluid volume
 to all printed digits, $0.625915+0.202512=0.828427$, the check of
-Proposition~\ref{prop:conservation}; the free-slip body carries no viscous force. A four-rank
+Proposition~\ref{prop:conservation}; with $\partial\uu/\partial n=\bm 0$ (the condition of these runs) the
+free-slip body carries no viscous force. A four-rank
 parallel run reproduces the serial drag to all printed digits.
 
 \begin{table}[htbp]\centering\footnotesize
@@ -869,21 +2037,356 @@ through the cylinder centre.}
 \label{fig:static_field}
 \end{figure}
 
+\subsection{Moving body: free stream, oscillation, Galilean invariance}
+\label{sec:galilean}
+
+The moving cases use $\dt=0.025$, three outer iterations, one corrector, SIMPLEC and no
+transient Rhie--Chow correction (\code{ddtCorr no}), as the reference.
+
+\emph{Free-stream preservation.} The domain, solid included, is filled with $\uu=\ub$ and the
+body translates at $\ub$ for five steps, with the forcing targeting $\ub$
+(Proposition~\ref{prop:freestream}). The maximum departure from $\ub$ over the fluid is $0.0$
+in $u$ and below $2\times10^{-15}$ in $v$ for $u_b=0.37$ and $u_b=2.0$ and for one or three
+outer iterations; the reference gives $5.6\times10^{-16}$ and $3.6\times10^{-15}$. The test
+exercises the two-level unsteady term, the mass source, the moving-wall traction, the blanking
+and the flux re-interpolation simultaneously; a sign error in any of them gives an $O(1)$
+result.
+
+\emph{Oscillating cylinder.} $x_c=5+\sin(2\pi\cdot0.05\,t)$, $t\in[0,10]$, 400 steps, bulk
+velocity held at zero. The force histories agree to $4.4\times10^{-4}$ after the impulsive
+first ten steps ($7\times10^{-5}$ of the peak force; the first step, $F=-60.6$, agrees to
+$0.2\%$), the driving force to $2.6\times10^{-6}$, and the final fields to $2\times10^{-7}$ in
+velocity (Fig.~\ref{fig:osc}). The domain sum of the mass source is below $5\times10^{-18}$
+and the continuity error below $2\times10^{-16}$ at every step (Fig.~\ref{fig:movingdiag}); in
+25 of the 400 steps one or two cells at the rear of the body have $\alpha^n_P<0$, without
+consequence. A four-rank run reproduces the serial forces to $2\times10^{-12}$.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.8\textwidth]{fig_oscillating_vs_notebook.png}
+\caption{Oscillating cylinder: streamwise force on the body against the reference (top) and
+their difference (bottom).}
+\label{fig:osc}
+\end{figure}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.95\textwidth]{fig_moving_diag.pdf}
+\caption{Oscillating cylinder, per-step diagnostics of the solver. (a)~Domain sum of the mass
+source and continuity error (volume-weighted mean of $|\sum_f\phi_f+S_P|\dt$ over the
+correctors). (b)~Smallest swept fraction $\alpha^n_P$; red dots mark the steps with cells
+where the step restriction is violated.}
+\label{fig:movingdiag}
+\end{figure}
+
+\emph{Galilean invariance.} A body translating at $u_b=0.5$ through a fluid of zero bulk
+velocity is the Galilean image of the body at rest in a bulk flow of $0.5$, but is computed
+through entirely different terms. Over $t\in[0,30]$ the body crosses the periodic seam twice.
+The mean force over the last 400 steps is $-5.69099$ with standard deviation $0.0883$, against
+$-5.69103\pm0.0884$ for the reference; the steady solver gives $+5.66038$ for the body at
+rest. The standard deviation ($1.5\%$) is the body sliding from one cut pattern to the next,
+the characteristic signature of a cut-cell method on a non body-fitted mesh; the $0.5\%$
+difference between the moving and the fixed body is not analysed further here (the swept-volume
+integration is first order in time, and the moving body averages the first-order wall error
+over all cut patterns while the fixed one sees a single pattern). The histories agree with the
+reference to $1.3\times10^{-3}$ at every step after the impulsive start (Fig.~\ref{fig:gal}).
+
+This test exposed a subtlety of the seam treatment. The reference, as first written, copied
+$\theta$ across the periodic seam \emph{before} absorbing slivers, so an absorbed cell at
+$x=L$ closed its face on that side while the same face stayed open for the cell at $x=0$
+(Fig.~\ref{fig:sliver}c); while the body front or back crosses the seam its force deviates by
+up to $2.7\%$ for a few steps. Synchronising the coupled faces with the minimum \emph{after}
+absorption (Section~\ref{sec:absorb}) keeps closure exact, the mass-source sum being
+$10^{-19}$ throughout; applying the same rule to the reference removes the deviations, and the
+numbers above are against that reference.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.8\textwidth]{fig_galilean_vs_notebook.png}
+\caption{Translating cylinder crossing the periodic seam twice: force history against the
+reference (top) and their difference (bottom).}
+\label{fig:gal}
+\end{figure}
+
+\subsection{Rotating bodies}
+\label{sec:verifmoving}
+
+\begin{sloppypar}
+Three tutorial cases check the rotational source \eqref{eq:srot}: a cylinder turning in place
+(\code{rotatingCylinder}), the same cylinder turning about a point off its axis
+(\code{eccentricRotation}) and Taylor--Couette flow
+(\code{order/taylorCouette}).
+At every step the solver logs the domain sum of the source, its largest value and the largest
+change of the fluid fraction, $\max|\alpha^{n+1}_P-\alpha^n_P|$. The three translating cases above
+are bit-identical before and after the change, in every field of every write time and in the
+force histories.
+\end{sloppypar}
+
+\emph{Cylinder turning in place} ($R=1$, $\omega=1$, centre off the mesh lines, $81^2$ cells,
+$h=0.123$). With the earlier point evaluation the source was non-zero in all 63 wall cells
+(largest $|S_P|=1.2\times10^{-3}$ per cell depth) and its domain sum was $-1.9\times10^{-4}$
+instead of zero, the latter from a single nearly full cell whose evaluation point
+$\xx_P+\dw\nn_w$ lay five units away and was wrapped by the minimum image. With \eqref{eq:srot}
+the source vanishes to round-off in 58 of the 63 wall cells; the 5 cells next to removed cells
+carry $|S_P|\le1.3\times10^{-3}$ and $|\alpha^{n+1}_P-\alpha^n_P|\le0.018$, the flux through
+their closed faces (Proposition~\ref{prop:srot}); the domain sum is $10^{-18}$. That nearly full
+cell now also receives the right wall velocity for its traction, $|\ub|=1.01$ instead of $4.5$,
+the evaluation point being limited to the cell in 16 wall cells (Section~\ref{sec:ubpoint}).
+
+\emph{Eccentric rotation.} The same cylinder turning about a point $(0.3,-0.2)$ off its axis
+(motion entry \code{centreOfRotation}) sweeps, uncovers and absorbs cells every step. The domain
+sum of the source stays below $10^{-16}$ at every step for sources up to
+$9\times10^{-3}$; a four-rank run, with processor boundaries through the body, reproduces the
+serial largest source at every step.
+
+\emph{Taylor--Couette flow}: Section~\ref{sec:tc}.
+
+\subsection{Passive scalar}
+\label{sec:verifscalar}
+
+A scalar initially zero is injected at unit rate in a disk of radius $0.5$ centred at
+$(5,8.5)$, away from the path of the body (52 cells, injection rate $0.0978472$), with $D=0.1$
+(cell P\'eclet number about $0.6$), and the budget \eqref{eq:budget} is followed
+(Table~\ref{tab:scalar}, Figs.~\ref{fig:scalar} and~\ref{fig:scalarbudget}). With zero-flux walls
+and a body at rest the content equals the injected amount to $4\times10^{-12}$ after 202 steps
+and the solid stays exactly at zero: nothing is lost into the solid. With fixed-value walls the
+amount that left through the wall closes the budget to $6\times10^{-11}$, and in the steady
+solver the source rate equals the wall flux rate to $10^{-11}$.
+With a moving body the content differs from the injected amount by the swept-volume defect only,
+$3\times10^{-5}$ of the content for the oscillating cylinder and $8\times10^{-5}$ for the
+translating one, the solid stays at the wall value (to $10^{-12}$), and the residual budget
+errors of $10^{-10}$ are accumulated linear-solver tolerance.
+With three scalars in one run --- one with fixed-value walls, one with zero-flux walls, and one
+with zero-flux walls and a first-order decay $s=-0.05\,d$ from a finite-volume option --- the
+first two reproduce the single-scalar runs and the third closes its budget, decay included,
+to $2\times10^{-12}$. The flow is unaffected by the scalars.
+
+\begin{table}[htbp]\centering\footnotesize
+\caption{Scalar budget \eqref{eq:budget} at the end of each run.}
+\label{tab:scalar}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+case & steps & content & injected & through walls & swept defect & budget error\\
+\midrule
+at rest, zero flux (transient) & 202 & 19.581366 & 19.581366 & 0 & 0 & $-3.9\times10^{-12}$\\
+at rest, fixed value & 202 & 11.904949 & 19.581366 & 7.676417 & 0 & $-5.7\times10^{-11}$\\
+at rest, fixed value (steady) & 1834 & 16.323010 & rate 0.097847 & rate 0.097847 & -- & $-1.0\times10^{-11}$\\
+oscillating, zero flux & 400 & 0.978439 & 0.978472 & 0 & $3.3\times10^{-5}$ & $-8.0\times10^{-11}$\\
+oscillating, fixed value & 400 & 0.968143 & 0.978472 & 0.010344 & $-1.5\times10^{-5}$ & $-6.1\times10^{-11}$\\
+translating, zero flux & 1200 & 2.935650 & 2.935415 & 0 & $-2.3\times10^{-4}$ & $-7.5\times10^{-10}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.98\textwidth]{fig_scalar.png}
+\caption{Scalar field for the oscillating cylinder with zero-flux (left) and fixed-value
+(centre) wall, and for the translating cylinder with zero-flux wall (right); the body is
+blanked.}
+\label{fig:scalar}
+\end{figure}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.98\textwidth]{fig_scalar_budget.pdf}
+\caption{Scalar budget over the moving runs. (a)~Content, injected amount and amount that
+left through the fixed-value wall. (b)~Swept-volume defect and budget error, relative to the
+content: the defect is the only term that does not close, and it stays below $10^{-4}$.}
+\label{fig:scalarbudget}
+\end{figure}
+
+\subsection{Second-order wall treatment}
+\label{sec:verifsecond}
+
+\emph{Operators.} The manufactured problems have the fluid inside a disk of radius $1$ in a
+$3\times3$ periodic box, $N\times N$ cells, $h=3/N$:
+\begin{center}\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+test & equation & wall & exact solution\\
+\midrule
+LD & $\nabla^2w=1$ & $w=0$ & $w=-(R^2-r^2)/4$\\
+LN & $\nabla^2w=16r^2-8R^2$ & $\partial_nw=0$ & $w=r^4-2R^2r^2$\\
+CD & $\uu\cdot\nabla T-\nabla^2T=q$, $\uu=\Omega(-y,x)$ & $T=0$ & $T=(R^2-r^2)xy$\\
+CN & same, $\Omega=10$ & $\partial_nT=0$ & $T=(R^2-r^2)^2xy$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Solid-body rotation is tangential to the wall and divergence-free, so the convection tests
+exercise the wall treatment with convection without a flow solve; the cell P\'eclet number is
+$1.5$ at $N=20$. The prescribed flux is evaluated at the wet-face centroids, errors are
+$\alpha$-weighted norms at the fluid centroids, and for the Neumann problems the source is
+projected onto the compatible space (otherwise the incompatibility created by sliver
+absorption is deposited at the reference cell, Lemma~\ref{lem:reference}). With the first-order
+treatment the Dirichlet problems converge at order about one and the Neumann problems at order
+two; with the second-order treatment all four converge at order two, with errors 100 (LD) and
+20 (CD) times smaller at $N=160$ (Fig.~\ref{fig:order_operators}). The OpenFOAM operators
+reproduce an independent Python implementation of the same schemes to the printed digits for
+the variants both compute. The
+ablation of Fig.~\ref{fig:order_ablation}, computed with the Python implementation, isolates the
+ingredients: the centroid wall distance alone (V1/F0) does not raise the order, the
+centroid-consistent face flux does, a normal probe (V3) adds nothing and the row scaling (V2) is
+inconsistent.
+
+\emph{Pressure gradient.} Two further problems exercise the gradient \eqref{eq:grad2} alone on
+the same geometry, with $p$ given at the fluid centroids: GL, $p=\bm G\cdot\xx$, and GQ,
+$p=X^2+\tfrac12XY-0.8Y^2$ about the disk centre. The relative error of $\gradV p/(\alpha V)$ in the
+wall cells, against $\bm G$ or $\nabla p(\xx_c)$, is
+\begin{center}\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+$N$ & 20 & 40 & 80 & 160\\
+\midrule
+GL, previous form & $0.79$ & $0.76$ & $0.74$ & $0.98$\\
+GL, \eqref{eq:grad2} & $3.4\times10^{-2}$ & $2.5\times10^{-2}$ & $1.1\times10^{-2}$ & $9.1\times10^{-3}$\\
+GL, \eqref{eq:grad2}, against $V^{\rm geo}\bm G$ & $5.6\times10^{-15}$ & $1.6\times10^{-14}$ & $2.2\times10^{-14}$ & $6.8\times10^{-14}$\\
+GQ, previous form & $0.29$ & $0.41$ & $0.34$ & $0.48$\\
+GQ, \eqref{eq:grad2} & $3.0\times10^{-2}$ & $1.6\times10^{-2}$ & $7.8\times10^{-3}$ & $4.7\times10^{-3}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+($L_2$ over the wall cells; the first-order form gives $0.53$--$0.79$ for GL.) Against the volume
+of the geometric polyhedron, obtained from the same operator as $V^{\rm geo}=[\gradV x]_x=
+[\gradV y]_y$, the linear pressure is exact to round-off (Proposition~\ref{prop:grad2}); the
+remaining error against $\alpha V$ is the sub-sampling error of $\alpha$, relatively large in the
+smallest cells. The same holds in three dimensions, inside and outside a sphere on $12^3$ to
+$36^3$ cells ($\le1.2\times10^{-13}$, with $\sum_k\bm S_k=\Sw$ to $2\times10^{-11}$). For the
+quadratic pressure the cut-cell gradient converges at first order, as expected of face values that
+are second order in a one-sided stencil; the previous form did not converge at all.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\textwidth]{fig_order_operators.pdf}
+\caption{Manufactured problems with the OpenFOAM operators (\code{ibmOrderTest}): $L_2$ and
+$L_\infty$ errors with the first-order treatment (V0/F0) and the second-order treatment
+(V1/F1); convection uses the face-centre value (C0) in both.}
+\label{fig:order_operators}
+\end{figure}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.85\textwidth]{fig_order_ablation.pdf}
+\caption{Ablation of the ingredients on the Dirichlet problems (Python implementation, up to
+$N=320$): V0/V1 wall distance \eqref{eq:dwall}/\eqref{eq:dc}; F0/F1 face flux of cell centres /
+\eqref{eq:f1}; V2 row scaling with the cell Laplacian; V3 three-point normal probe; C1 convective
+value at the wet-face centroid.}
+\label{fig:order_ablation}
+\end{figure}
+
+\emph{Taylor--Couette flow}\label{sec:tc} between an inner cylinder of radius $0.5$ rotating at
+$\Omega=1$ (no slip) and an outer cylinder of radius $1.5$ at rest (no slip, fluid inside), both
+immersed in a $3.2\times3.2$ box, $\nu=1$, transient to steady state ($\dt=0.02$, $t=6$, two
+outer iterations). The exact solution is $u_\theta=Ar+B/r$,
+$p=A^2r^2/2+2AB\ln r-B^2/(2r^2)$ with $A=-0.125$, $B=0.28125$. The first-order runs are evaluated at
+the cell centres, the second-order runs at the fluid centroids. $L_2$ errors with the second-order
+treatment:
+\begin{center}\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{3}{c}{$10^4\,L_2(\uu)$} & \multicolumn{3}{c}{$10^3\,L_2(p)$}\\
+$N$ & 40 & 80 & 160 & 40 & 80 & 160\\
+\midrule
+before (centroid-point source, previous gradient) & 11.6 & 3.35 & 1.27 & 21.7 & 17.0 & 13.0\\
+source \eqref{eq:srot} only & 11.7 & 3.04 & 0.809 & 12.0 & 8.97 & 4.94\\
+gradient \eqref{eq:grad2} only & 11.5 & 3.60 & 1.43 & 22.2 & 17.2 & 13.0\\
+both & 11.7 & 3.04 & 0.812 & 12.3 & 9.58 & 5.13\\
+\bottomrule
+\end{tabular}
+\end{center}
+With both, the velocity converges at order $1.9$--$2.0$ (the largest error, $4.4\times10^{-4}$ at
+$N=160$, at order $1.8$ against $0.4$ before), and the pressure error halves. The source is
+responsible for all of it; the linearly exact gradient changes the errors by at most $7\%$, so
+the remaining pressure error, which converges at order $0.4$ then $0.9$ and sits in the cut cells
+(largest $0.19$ at $N=160$), is the small-cell problem of Section~\ref{sec:smallcellp} and not the
+consistency of the gradient (the row `both' includes the evaluation point limited to the cell,
+which changes it only at $N=160$, in the fourth digit). The geometric source with handover (Section~\ref{sec:ubpoint})
+gives instead $10^4L_2(\uu)=28.2$, $6.32$, $8.93$ and $10^3L_2(p)=98.7$, $40.2$, $124$: the
+velocity loses its second order. Without the second-order treatment the source \eqref{eq:srot} and the limited
+evaluation point lower $L_2(p)$ from $2.3\times10^{-2}$ to $1.5\times10^{-2}$ at $N=160$ and
+$L_2(\uu)$ from $2.10\times10^{-3}$ to $2.05\times10^{-3}$ (Fig.~\ref{fig:order_coupled}a).
+
+\emph{Hydrostatic balance.} Fluid at rest inside an immersed container (an inverted cylinder of
+radius $1.1$) around an immersed obstacle of radius $0.4$, under $\bm g=(0,-1,0)$ applied to the
+fluid volume $\alpha V$, in a periodic box whose boundaries all lie in the solid
+(\code{tutorials/order/hydrostatic}); exact $\uu=\bm 0$, $p=-y+{\rm const}$. At steady state the
+largest spurious velocity is, for $N=40,80,160$,
+$4.0\times10^{-4}$, $9.9\times10^{-5}$, $2.5\times10^{-5}$ with the first-order treatment,
+$2.3\times10^{-4}$, $6.0\times10^{-5}$, $1.5\times10^{-5}$ with the previous second-order gradient
+and $1.1\times10^{-4}$, $2.6\times10^{-5}$, $6.4\times10^{-6}$ with \eqref{eq:grad2}. The rest is
+the imbalance between the pressure force $V^{\rm geo}_P\bm g$ of a cut cell and the body force
+$\alpha_PV_P\bm g$, i.e.\ the sub-sampling error of $\alpha$, which also leaves the cut-cell
+pressure error ($2.2\times10^{-3}$ at $N=160$) slightly above that of the previous gradient
+($1.6\times10^{-3}$); a body force weighted with $V^{\rm geo}$ would remove it.
+
+\emph{Forces.} The drag of the periodic cylinder at $Re_D=1$ on $N=41,81,161,321$
+(Fig.~\ref{fig:order_coupled}b,c; second order with both fixes, first order unchanged by them)
+shows the limitation quantitatively. For the no-slip wall the second-order treatment brings the
+drag much closer to its limit (the first-order value at $N=161$ is still $1.3\%$ below the
+second-order value at $N=321$) and the total converges at an apparent order of $1.6$--$1.9$;
+but the components show that this is largely cancellation: the pressure drag
+($2.783$, $2.846$, $2.882$, $2.902$) increases at order $0.8$, the viscous drag ($3.002$,
+$2.975$, $2.951$, $2.933$) decreases at order $0.2$--$0.4$. The free-slip drag (here
+$\partial\uu/\partial n=\bm 0$, a pure pressure force) converges at order $0.5$--$0.7$ with both
+treatments; the stress-free wall is in Section~\ref{sec:verif_zs}. The linearly exact gradient moves
+the components by up to $0.7\%$ against the previous second-order form but leaves the no-slip
+total unchanged to $2\times10^{-4}$ and the orders as they were. The forces are thus limited by the
+cut-cell pressure and by the $O(\alpha_{\min}h)$ boundary displacement of sliver absorption, not
+by the operators. (The $N=321$ runs, and the free-slip runs at $N=161$, stopped at the iteration
+limit with residuals between $5\times10^{-10}$ and $3\times10^{-8}$.)
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\textwidth]{fig_order_coupled.pdf}
+\caption{Coupled problems, second order with the rotating-wall source \eqref{eq:srot} and the
+gradient \eqref{eq:grad2}. (a)~Taylor--Couette flow: $L_2$ errors of velocity and pressure (grey:
+second order before the two fixes).
+(b)~No-slip cylinder at $Re_D=1$: pressure and viscous drag. (c)~Total drag of the no-slip and
+free-slip cylinder relative to the second-order value at $N=321$.}
+\label{fig:order_coupled}
+\end{figure}
+\subsection{Stress-free wall}
+\label{sec:verif_zs}
+
+Exact rigid rotations have zero stress and test the curvature friction, the rigid-motion term and
+the moment: in the Taylor--Couette geometry ($R=0.5$, $1.5$) a concave stress-free outer wall with
+the inner cylinder turning, a stress-free inner cylinder turning in fluid at rest, a static stress-free
+inner cylinder with the outer one turning; in 3-D a stress-free sphere in a spherical shell. The
+$\uu$ errors converge at second order ($9.1\cdot10^{-4}$, $1.5\cdot10^{-4}$, $2.7\cdot10^{-5}$ for the
+concave wall at $N=40,80,160$; $4.0\cdot10^{-4}$, $8.7\cdot10^{-5}$, $2.3\cdot10^{-5}$ for the turning sphere
+at $d/h=8,16,32$), the spurious torques vanish at second order; with $\partial\uu/\partial n=\bm 0$
+the errors do not converge (0.81, 0.15, 0.12). A manufactured solution with a slip velocity varying along
+the wall and $\partial u_r/\partial r\ne0$ (stream function $(r-R_1)(r-R_2)^2(1-6r)\sin2\theta$, inner
+wall stress-free, $p=0$, forcing by a coded source) gives $2.2\cdot10^{-2}$, $5.5\cdot10^{-3}$,
+$1.4\cdot10^{-3}$, $3.4\cdot10^{-4}$ at $N=40\dots320$; without the normal part of
+\eqref{eq:zeroshear} $5.1\cdot10^{-2}$, $1.8\cdot10^{-2}$, $9.2\cdot10^{-3}$, $4.0\cdot10^{-3}$, with a
+wall-cell pressure error that grows (5.1 to 6.9). The periodic cylinder at $Re_D=1$ (linked) gives
+3.9641, 3.9895, 3.9974, 3.9990 at $N=41\dots321$ against the body-fitted stress-free drag
+$4.0234\dots4.0032$ ($M=32\dots256$, limit $\approx3.999$); with $\partial\uu/\partial n=\bm 0$ it converged
+to the body-fitted slip drag, 3.048. Unlinked runs with $\alpha_{\min}=0.02$ overshoot (4.0119 at $N=321$):
+the absorbed slivers close faces across the slip flow; with $\alpha_{\min}=10^{-9}$ they give 3.9991.
+
 \section{Limitations}
 \label{sec:limits}
 
 \begin{itemize}\itemsep2pt
 \item \emph{Order.} First order in time (implicit Euler%
+      , inherited by the swept-volume integration%
       ).
-      First order in space for no-slip and fixed-value walls, second order for free
-      slip and zero flux; the cut-cell pressure and the forces are first order.
+      First order in space for no-slip walls with the treatment of
+      Section~\ref{sec:static}, second order for the operators and the bulk velocity with that
+      of Section~\ref{sec:secondorder}; cut-cell pressure and forces first order in both.
+      A second-order extension in time would need $\alpha$ at three levels and a
+      three-level form of \eqref{eq:candB}.
 \item \emph{Cut-cell pressure.} The mobility of a cut cell scales with its fluid fraction, so
       its pressure is poorly determined%
+      \ (Section~\ref{sec:smallcellp})%
       ; the wall pressure is taken as the cell pressure%
+      \ (integrated over the wall pieces with the least-squares gradient under the
+      second-order treatment, exact for a linear pressure, Section~\ref{sec:grad2};
+      the pressure of the cut cells still does not converge)%
       . Cell merging or a wall pressure from the full cells is the remedy.
 \item \emph{Slivers.} Absorption below $\alpha_{\min}$ displaces the boundary by
       $O(\alpha_{\min}h)$ and removes the fluid volume of the absorbed cell%
-      . Mass conservation of the flow is unaffected. Cell merging is the clean remedy%
+      ; a cell crossing the threshold hands over no momentum%
+      \ or scalar content%
+      . Mass conservation of the flow is unaffected. On a stress-free wall the closed faces are steps
+      across the slip flow that drag on it (periodic cylinder, unlinked: 4.0119 at $N=321$ instead of
+      3.999; Section~\ref{sec:verif_zs}); with linking ($\alpha_{\min}=0$) this does not arise. Cell merging is the clean remedy%
+      \ and would also relax the step restriction%
       . A cut cell whose faces all close (thin features, or after coupled-face
       synchronisation) while its $\alpha$ stays above $\alpha_{\min}$ is not guarded against.
       $\alpha_{\min}$ must be positive, otherwise cells with $\alpha=0$ from a fraction field keep
@@ -892,29 +2395,55 @@ through the cylinder centre.}
       vertices, face centres and centre; a feature that passes between them is not seen.
 \item \emph{Laminar.} Turbulence models are constructed for their effective viscosity only;
       their own transport equations would need the same treatment as%
-      \ a passive scalar. \code{fixedFluxPressure} boundary conditions are not
-      $\theta$-aware.
-\item \emph{Fraction-field bodies.} Reconstructing $\theta$ from the $0.5$ iso-surface of the
-      point-interpolated fraction smears the wall over one cell (drag $-0.16\%$ on the
-      cylinder, $\theta$ errors up to $0.11$); a per-cell iso-value reproducing each cell's
-      $\alpha$ would bring it to $O(h^2)$.
+      \ the scalars.
+\item \emph{Fraction-field bodies.} The wall is the $0.5$ iso-surface of the
+      point-interpolated fraction: $\theta$ differs from the exact fractions by $O(h)$ (up
+      to $0.11$ at $h=0.12$ on the cylinder), the wall position by $O(h^2)$, and $\theta$ is not
+      consistent with $\alpha$ cell by cell (a per-cell iso-value would make it so). With the
+      centroids and the wall distance of the interpolant the drag converges at second order
+      to the level-set value (difference $-0.4\%$ at $h=0.12$, $-0.02\%$ at $h=0.03$).
 \item \emph{One fluid region.} A single pressure reference; a body splitting the fluid would
       need one per region.
+\item \emph{Rotating bodies.} The mass source is the exact flux of the rigid motion through
+      the wall of the post-processed cell, compatible for every rigid motion
+      (Section~\ref{sec:ubpoint}). A face closed by sliver absorption belongs to that wall and
+      moves with the body, so a body of revolution turning in place still has a source, and
+      $\alpha^n\neq\alpha^{n+1}$, in the cells next to removed ones; a uniform field is
+      nevertheless preserved and the domain sum is zero. The source is not compatible on faces
+      between cells of two different rotating bodies. In three dimensions the wall of a cut
+      cell is the polyhedral approximation of the surface, so the source of a sphere turning
+      about a diameter is not exactly zero but converges with the geometry. The wall velocity
+      of the no-slip traction is a point value, at \eqref{eq:ubpoint} limited to the cell.
+\item \emph{Cost of moving bodies.} The level set is evaluated at all points, face and cell
+      centres every step, and $n_s^d$ samples per cut cell; for three-dimensional
+      triangulated bodies a smaller $n_s$ or a band around the previous position is advisable.
 \end{itemize}
 
 \section{Conclusions}
 
 The method rests on one geometric statement, the closure identity of a cut cell%
+, and on one choice for moving bodies, the wall flux as the primary quantity%
 . From the closure identity follow exactness for uniform flow, the absence of spurious pressure
 forces, no-penetration itself, discrete conservation of momentum and exact compatibility of
 the pressure system%
+; from the flux-first choice follows a discrete geometric conservation law that
+preserves a free stream to machine precision%
 . The whole boundary treatment adds to the interior scheme two scalar fields, $\theta_f$ and
 $\alpha_P$, one diagonal coefficient for a no-slip%
+\ or fixed-value%
 \ wall%
+, and one source term for a moving wall%
 .
+Moving the cell values to the fluid centroids, with a centroid-consistent diffusive flux and
+the centroid wall distance, makes the operators and the velocity second order without ghost
+values or stencil growth, and integrating the wall pressure over the pieces of the geometric
+wall makes the pressure gradient exact for a linear pressure; the pressure of the cut cells,
+and with it the forces, remains the open problem.
 Implemented in OpenFOAM with explicit operators on an unmodified mesh, it reproduces an
 independent reference implementation to the level of the linear-solver tolerances for a body
 at rest%
+, oscillating and translating through a periodic boundary%
+, and transports passive scalars with budgets that close to round-off%
 .
 
 \end{document}

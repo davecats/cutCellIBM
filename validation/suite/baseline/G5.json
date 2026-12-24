@@ -1,0 +1,69 @@
+{
+ "id": "G5",
+ "TITLE": "rotation sources: closure and magnitude",
+ "STRESSES": [
+  "K9"
+ ],
+ "RELIES": [
+  "G1"
+ ],
+ "KIND": "gate",
+ "TIER": 0,
+ "commit": "e7d742a",
+ "suite": "e7d742a",
+ "status": "PASS",
+ "started": "2026-11-10 01:44:03",
+ "seconds": 7.9,
+ "cases": "/home/ws/xt8786/runs/suite/e7d742a/G5",
+ "checks": [
+  {
+   "name": "rotatingCylinder: max over steps |sum S|",
+   "status": "PASS",
+   "value": 1.51788304148e-18,
+   "ref": null,
+   "tol": "<= 1e-12",
+   "note": "41 steps"
+  },
+  {
+   "name": "rotatingCylinder: max |S|",
+   "status": "REPORT",
+   "value": 9.10946665322e-15,
+   "ref": null,
+   "tol": null,
+   "note": ""
+  },
+  {
+   "name": "eccentricRotation: max over steps |sum S|",
+   "status": "PASS",
+   "value": 5.29090660173e-17,
+   "ref": null,
+   "tol": "<= 1e-12",
+   "note": "41 steps"
+  },
+  {
+   "name": "eccentricRotation: max |S|",
+   "status": "REPORT",
+   "value": 0.00715794480144,
+   "ref": null,
+   "tol": null,
+   "note": ""
+  },
+  {
+   "name": "regression against baseline d05799c (4 metrics)",
+   "status": "PASS",
+   "value": 0.3469810337010104,
+   "ref": null,
+   "tol": "<= 1 (in units of the tolerance)",
+   "note": "rtol 0.05, atol 0; worst eccentricRotation_maxS"
+  }
+ ],
+ "data": {
+  "metrics": {
+   "rotatingCylinder_sumS": 1.51788304148e-18,
+   "rotatingCylinder_maxS": 9.10946665322e-15,
+   "eccentricRotation_sumS": 5.29090660173e-17,
+   "eccentricRotation_maxS": 0.00715794480144
+  }
+ },
+ "figures": []
+}

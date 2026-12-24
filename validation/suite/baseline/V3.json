@@ -1,0 +1,134 @@
+{
+ "id": "V3",
+ "TITLE": "translating and oscillating cylinder: notebook, Galilean equivalence",
+ "STRESSES": [
+  "K9"
+ ],
+ "RELIES": [
+  "G4",
+  "G5",
+  "V2"
+ ],
+ "KIND": "case",
+ "TIER": 1,
+ "commit": "33fd1a6",
+ "suite": "4b60fef",
+ "status": "FAIL",
+ "started": "2026-12-04 22:14:58",
+ "seconds": 163.3,
+ "cases": "/hfs2/work/workspace/scratch/ka_xt8786-ibm/suite_hk2/33fd1a6/V3",
+ "checks": [
+  {
+   "name": "osc_notebook: max |F_x - notebook| / max|F_x| after the first 10 steps",
+   "status": "PASS",
+   "value": 1.79e-05,
+   "ref": 0.0,
+   "tol": "\u00b1 0.0001",
+   "note": "all sampled steps: 2.55e-03 (impulsive start); deviation +1.79e-05"
+  },
+  {
+   "name": "osc_notebook: max |u - notebook| / max|u| (final field)",
+   "status": "PASS",
+   "value": 7.325914149443562e-07,
+   "ref": 0.0,
+   "tol": "\u00b1 1e-05",
+   "note": "deviation +7.33e-07"
+  },
+  {
+   "name": "gal_notebook: max |F_x - notebook| / max|F_x| after the first 10 steps",
+   "status": "PASS",
+   "value": 3.36e-05,
+   "ref": 0.0,
+   "tol": "\u00b1 0.0001",
+   "note": "all sampled steps: 2.62e-03 (impulsive start); deviation +3.36e-05"
+  },
+  {
+   "name": "gal_notebook: max |u - notebook| / max|u| (final field)",
+   "status": "PASS",
+   "value": 1.1623350659736105e-06,
+   "ref": 0.0,
+   "tol": "\u00b1 1e-05",
+   "note": "deviation +1.16e-06"
+  },
+  {
+   "name": "osc_default: max |F_x - notebook| / max|F_x| (second order against the first-order notebook)",
+   "status": "REPORT",
+   "value": 0.0457,
+   "ref": null,
+   "tol": null,
+   "note": ""
+  },
+  {
+   "name": "Galilean: translating (mean of last 400 steps) vs fixed cylinder, notebook options",
+   "status": "REPORT",
+   "value": 5.69138,
+   "ref": 5.6600078208678,
+   "tol": null,
+   "note": "deviation +0.55 %"
+  },
+  {
+   "name": "Galilean: translating (mean of last 400 steps) vs fixed cylinder, default options",
+   "status": "REPORT",
+   "value": 5.82169,
+   "ref": 5.816727246033901,
+   "tol": null,
+   "note": "deviation +0.09 %"
+  },
+  {
+   "name": "regression against baseline ffe90d4 (12 metrics)",
+   "status": "FAIL",
+   "value": 6.637891729690079,
+   "ref": null,
+   "tol": "<= 1 (in units of the tolerance)",
+   "note": "rtol 1e-05, atol 0; worst cyl_notebook"
+  }
+ ],
+ "data": {
+  "compare": {
+   "osc_notebook": {
+    "dF": 1.79e-05,
+    "dF0": 0.0025510149441068633,
+    "du": 7.325914149443562e-07,
+    "meanF": null
+   },
+   "gal_notebook": {
+    "dF": 3.36e-05,
+    "dF0": 0.0026183477998834056,
+    "du": 1.1623350659736105e-06,
+    "meanF": -5.69138
+   },
+   "gal_default": {
+    "dF": 0.0426,
+    "dF0": 0.026797643021468465,
+    "du": 0.11615353858456617,
+    "meanF": -5.82169
+   },
+   "osc_default": {
+    "dF": 0.0457,
+    "dF0": 0.031726466874783435,
+    "du": 0.12149443561208267,
+    "meanF": null
+   }
+  },
+  "cylinder": {
+   "cyl_notebook": 5.6600078208678,
+   "cyl_default": 5.816727246033901
+  },
+  "metrics": {
+   "osc_notebook_dF": 1.79e-05,
+   "osc_notebook_du": 7.325914149443562e-07,
+   "gal_notebook_dF": 3.36e-05,
+   "gal_notebook_du": 1.1623350659736105e-06,
+   "gal_notebook_meanF": -5.69138,
+   "gal_default_dF": 0.0426,
+   "gal_default_du": 0.11615353858456617,
+   "gal_default_meanF": -5.82169,
+   "osc_default_dF": 0.0457,
+   "osc_default_du": 0.12149443561208267,
+   "cyl_notebook": 5.6600078208678,
+   "cyl_default": 5.816727246033901
+  }
+ },
+ "figures": [],
+ "accepted_from": "33fd1a6_hk2v2506"
+}

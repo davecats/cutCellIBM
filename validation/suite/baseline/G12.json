@@ -1,0 +1,337 @@
+{
+ "id": "G12",
+ "TITLE": "adaptive mesh refinement: refined once, adaptive wake, moving body, decomposition, restart",
+ "STRESSES": [
+  "K15",
+  "K9",
+  "K12"
+ ],
+ "RELIES": [
+  "G4",
+  "G8",
+  "G10",
+  "G11"
+ ],
+ "KIND": "gate",
+ "TIER": 0,
+ "commit": "a6a86fb",
+ "suite": "a6a86fb",
+ "status": "FAIL",
+ "started": "2026-12-22 21:44:14",
+ "seconds": 1214.5,
+ "cases": "/home/ws/xt8786/runs/suite/a6a86fb/G12",
+ "checks": [
+  {
+   "name": "a) refined once, steady cylinderRe1, 200 iterations: max |adaptive - static| / max |U|",
+   "status": "PASS",
+   "value": 0.0,
+   "ref": null,
+   "tol": "<= 1e-10",
+   "note": "the static run continues the state after the first step on the written mesh; 2 refinement passes"
+  },
+  {
+   "name": "a) refined once, steady cylinderRe1, 200 iterations: max |adaptive - static| / max |p|",
+   "status": "PASS",
+   "value": 0.0,
+   "ref": null,
+   "tol": "<= 1e-10",
+   "note": "the static run continues the state after the first step on the written mesh; 2 refinement passes"
+  },
+  {
+   "name": "a) refined once, transient cylinderRe1_pimple, 20 steps: max |adaptive - static| / max |U|",
+   "status": "PASS",
+   "value": 0.0,
+   "ref": null,
+   "tol": "<= 1e-10",
+   "note": "the static run continues the state after the first step on the written mesh; 2 refinement passes"
+  },
+  {
+   "name": "a) refined once, transient cylinderRe1_pimple, 20 steps: max |adaptive - static| / max |p|",
+   "status": "PASS",
+   "value": 0.0,
+   "ref": null,
+   "tol": "<= 1e-10",
+   "note": "the static run continues the state after the first step on the written mesh; 2 refinement passes"
+  },
+  {
+   "name": "g) refined once, IDDES, cylinderRe1_pimple, 20 steps: max |adaptive - static| / max |U|",
+   "status": "PASS",
+   "value": 0.0,
+   "ref": null,
+   "tol": "<= 1e-10",
+   "note": "the static run continues the state after the first step on the written mesh; 2 refinement passes"
+  },
+  {
+   "name": "g) refined once, IDDES, cylinderRe1_pimple, 20 steps: max |adaptive - static| / max |p|",
+   "status": "PASS",
+   "value": 0.0,
+   "ref": null,
+   "tol": "<= 1e-10",
+   "note": "the static run continues the state after the first step on the written mesh; 2 refinement passes"
+  },
+  {
+   "name": "g) refined once, IDDES, cylinderRe1_pimple, 20 steps: max |adaptive - static| / max |nuTilda|",
+   "status": "PASS",
+   "value": 0.0,
+   "ref": null,
+   "tol": "<= 1e-10",
+   "note": "the static run continues the state after the first step on the written mesh; 2 refinement passes"
+  },
+  {
+   "name": "g) refined once, IDDES, cylinderRe1_pimple, 20 steps: max |adaptive - static| / max |nut|",
+   "status": "PASS",
+   "value": 0.0,
+   "ref": null,
+   "tol": "<= 1e-10",
+   "note": "the static run continues the state after the first step on the written mesh; 2 refinement passes"
+  },
+  {
+   "name": "b) adaptive wake against the fixed mesh: |St/St_fixed - 1|",
+   "status": "PASS",
+   "value": 0.006267123019084053,
+   "ref": null,
+   "tol": "<= 0.01",
+   "note": "adaptive 0.169495, fixed 0.170563, t 60-100"
+  },
+  {
+   "name": "b) adaptive wake against the fixed mesh: |C_D/C_D_fixed - 1|",
+   "status": "PASS",
+   "value": 0.0028867499035242217,
+   "ref": null,
+   "tol": "<= 0.005",
+   "note": "adaptive 1.50751, fixed 1.51187, t 60-100"
+  },
+  {
+   "name": "b) adaptive wake against the fixed mesh: |C_Lamp/C_Lamp_fixed - 1|",
+   "status": "PASS",
+   "value": 0.009159027501597583,
+   "ref": null,
+   "tol": "<= 0.03",
+   "note": "adaptive 0.315837, fixed 0.318757, t 60-100"
+  },
+  {
+   "name": "b) median |dC_D| per step: adaptation steps / ordinary steps",
+   "status": "PASS",
+   "value": 1.6726871634042937,
+   "ref": null,
+   "tol": "<= 5",
+   "note": "before the flux projection after a change (finding 53): 32"
+  },
+  {
+   "name": "c) free stream, translating cylinder with adaptation every 5 steps: max |U - u_b|",
+   "status": "PASS",
+   "value": 4.693467836602849e-13,
+   "ref": null,
+   "tol": "<= 1e-10",
+   "note": "22 refinements, 15 coarsenings"
+  },
+  {
+   "name": "c) the mesh was coarsened while the body moved",
+   "status": "PASS",
+   "value": 15,
+   "ref": null,
+   "tol": ">= 1",
+   "note": ""
+  },
+  {
+   "name": "c) free stream with boxes refined across the cyclic patches (finding 55): max |U - u_b|",
+   "status": "PASS",
+   "value": 5.077049891610841e-13,
+   "ref": null,
+   "tol": "<= 1e-10",
+   "note": "15 refinements, 0 coarsenings"
+  },
+  {
+   "name": "d) oscillating cylinder, AMR against the uniform mesh at the finest level: rms(dF_x)/rms(F_x)",
+   "status": "PASS",
+   "value": 0.006360644915456612,
+   "ref": null,
+   "tol": "<= 0.01",
+   "note": "31 refinements, 29 coarsenings"
+  },
+  {
+   "name": "f) oscillating cylinder, restart at t 5 against the continuous run: U",
+   "status": "PASS",
+   "value": 8.328635828376824e-13,
+   "ref": null,
+   "tol": "<= 1e-09",
+   "note": ""
+  },
+  {
+   "name": "f) oscillating cylinder, restart at t 5 against the continuous run: p",
+   "status": "PASS",
+   "value": 2.044774085882608e-11,
+   "ref": null,
+   "tol": "<= 1e-09",
+   "note": ""
+  },
+  {
+   "name": "f) oscillating cylinder, restart at t 5 against the continuous run: F",
+   "status": "PASS",
+   "value": 6.636142482129159e-12,
+   "ref": null,
+   "tol": "<= 1e-09",
+   "note": ""
+  },
+  {
+   "name": "h) free cylinder, adaptive against the uniform mesh: |V/V_uniform - 1| at t 20",
+   "status": "PASS",
+   "value": 0.002837999196635854,
+   "ref": null,
+   "tol": "<= 0.01",
+   "note": "V 0.477881, uniform 0.479241; 143 adaptations"
+  },
+  {
+   "name": "h) velocity change of the free cylinder over the adaptation steps (rel., sum)",
+   "status": "PASS",
+   "value": 5.335971201513282e-05,
+   "ref": null,
+   "tol": "<= 0.005",
+   "note": "ordinary steps -2.88e-03; before the prolongation (finding 54) -2.1e-2"
+  },
+  {
+   "name": "h) free cylinder, restart at t 10 against the continuous run: U",
+   "status": "PASS",
+   "value": 3.764208041293421e-12,
+   "ref": null,
+   "tol": "<= 1e-09",
+   "note": ""
+  },
+  {
+   "name": "h) free cylinder, restart at t 10 against the continuous run: p",
+   "status": "PASS",
+   "value": 4.849826562372007e-11,
+   "ref": null,
+   "tol": "<= 1e-09",
+   "note": ""
+  },
+  {
+   "name": "h) free cylinder, restart at t 10 against the continuous run: V",
+   "status": "PASS",
+   "value": 6.022950436526303e-13,
+   "ref": null,
+   "tol": "<= 1e-09",
+   "note": ""
+  },
+  {
+   "name": "e) 4 ranks with load balancing against serial, 30 steps: max |dF|/|F|",
+   "status": "PASS",
+   "value": 1.0264996921028939e-10,
+   "ref": null,
+   "tol": "<= 1e-08",
+   "note": "1 redistributions; cells 1530 / 1530"
+  },
+  {
+   "name": "e) the load balancing redistributed the mesh",
+   "status": "PASS",
+   "value": 1,
+   "ref": null,
+   "tol": ">= 1",
+   "note": ""
+  },
+  {
+   "name": "e) cells 4 ranks - serial",
+   "status": "PASS",
+   "value": 0,
+   "ref": null,
+   "tol": "<= 0",
+   "note": ""
+  },
+  {
+   "name": "e) moving body, 4 ranks through refinement and coarsening against serial (finding 56): max |dF|/|F|",
+   "status": "PASS",
+   "value": 2.645152796873318e-12,
+   "ref": null,
+   "tol": "<= 1e-08",
+   "note": "6 coarsenings, largest continuity error 3.2e-14"
+  },
+  {
+   "name": "e) the mesh was coarsened on 4 ranks",
+   "status": "PASS",
+   "value": 6,
+   "ref": null,
+   "tol": ">= 1",
+   "note": ""
+  },
+  {
+   "name": "regression against baseline 65016a7 (8 metrics)",
+   "status": "FAIL",
+   "value": 105992.42178146188,
+   "ref": null,
+   "tol": "<= 1 (in units of the tolerance)",
+   "note": "rtol 1e-06, atol 0; worst h_dV"
+  }
+ ],
+ "data": {
+  "a_steady": {
+   "U": 0.0,
+   "p": 0.0
+  },
+  "a_pimple": {
+   "U": 0.0,
+   "p": 0.0
+  },
+  "g": {
+   "U": 0.0,
+   "p": 0.0,
+   "nuTilda": 0.0,
+   "nut": 0.0
+  },
+  "b": {
+   "adaptive": {
+    "St": 0.16949451389146392,
+    "C_D": 1.5075059506848163,
+    "C_Lamp": 0.31583704282674563
+   },
+   "fixed": {
+    "St": 0.17056345605310888,
+    "C_D": 1.511870342249446,
+    "C_Lamp": 0.3187565427682744
+   },
+   "kick": 1.6726871634042937
+  },
+  "f": {
+   "U": 8.328635828376824e-13,
+   "p": 2.044774085882608e-11,
+   "F": 6.636142482129159e-12
+  },
+  "h": {
+   "V": 0.4778809358757951,
+   "V_uniform": 0.47924102150983494,
+   "dV": -0.002837999196635854,
+   "taken": 5.335971201513282e-05,
+   "ordinary": -0.002881246904443397,
+   "adaptations": 143
+  },
+  "h_restart": {
+   "U": 3.764208041293421e-12,
+   "p": 4.849826562372007e-11,
+   "V": 6.022950436526303e-13
+  },
+  "e": {
+   "F": 1.0264996921028939e-10,
+   "redistributions": 1,
+   "cells": [
+    1530,
+    1530
+   ]
+  },
+  "e_coarsen": {
+   "F": 2.645152796873318e-12,
+   "coarsenings": 6,
+   "continuity": 3.156091378086951e-14
+  },
+  "metrics": {
+   "b_adaptive_St": 0.16949451389146392,
+   "b_adaptive_C_D": 1.5075059506848163,
+   "b_adaptive_C_Lamp": 0.31583704282674563,
+   "b_fixed_St": 0.17056345605310888,
+   "b_fixed_C_D": 1.511870342249446,
+   "b_fixed_C_Lamp": 0.3187565427682744,
+   "d_rms": 0.006360644915456612,
+   "h_dV": -0.002837999196635854
+  }
+ },
+ "figures": [],
+ "accepted_from": "a6a86fb"
+}

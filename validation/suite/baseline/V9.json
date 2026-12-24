@@ -1,0 +1,305 @@
+{
+ "id": "V9",
+ "TITLE": "AMR against the uniform fine mesh: DFG 2D-1 and 2D-2, oscillating and translating cylinder",
+ "STRESSES": [
+  "K15"
+ ],
+ "RELIES": [
+  "V3",
+  "V5",
+  "G12"
+ ],
+ "KIND": "case",
+ "TIER": 2,
+ "commit": "a6a86fb",
+ "suite": "a6a86fb",
+ "status": "FAIL",
+ "started": "2026-12-22 21:17:33",
+ "seconds": 15435.2,
+ "cases": "/home/ws/xt8786/runs/suite/a6a86fb/V9",
+ "checks": [
+  {
+   "name": "2D-1 C_D: |AMR - uniform| / |uniform D/h 80 - uniform D/h 40|",
+   "status": "PASS",
+   "value": 0.17994102065885678,
+   "ref": null,
+   "tol": "<= 1",
+   "note": "uniform 5.58372 5.58012, AMR 5.57947 (-0.0116 %); reference 5.57954"
+  },
+  {
+   "name": "2D-1 C_L: |AMR - uniform| / |uniform D/h 80 - uniform D/h 40|",
+   "status": "PASS",
+   "value": 0.48392604431975417,
+   "ref": null,
+   "tol": "<= 1",
+   "note": "uniform 0.0102989 0.0105623, AMR 0.0104348 (-1.21 %); reference 0.0106189"
+  },
+  {
+   "name": "2D-1 dp: |AMR - uniform| / |uniform D/h 80 - uniform D/h 40|",
+   "status": "PASS",
+   "value": 0.016518080667733522,
+   "ref": null,
+   "tol": "<= 1",
+   "note": "uniform 0.116191 0.117078, AMR 0.117092 (+0.0125 %); reference 0.11752"
+  },
+  {
+   "name": "2D-1 L_a: |AMR - uniform| / |uniform D/h 80 - uniform D/h 40|",
+   "status": "PASS",
+   "value": 0.32272876369844167,
+   "ref": null,
+   "tol": "<= 1",
+   "note": "uniform 0.0847717 0.0845997, AMR 0.0845441 (-0.0656 %)"
+  },
+  {
+   "name": "2D-1: core-hours AMR / uniform",
+   "status": "REPORT",
+   "value": 0.0014316841646716354,
+   "ref": null,
+   "tol": null,
+   "note": "0.136 against 95.1 core-h, 67271 against 577280 cells"
+  },
+  {
+   "name": "2D-2 St: |AMR - uniform| / |uniform D/h 80 - uniform D/h 40|",
+   "status": "PASS",
+   "value": 0.2854027630554276,
+   "ref": null,
+   "tol": "<= 1",
+   "note": "uniform 0.300732 0.301589, AMR 0.301344 (-0.0811 %); reference 0.30184"
+  },
+  {
+   "name": "2D-2 C_Dmax: |AMR - uniform| / |uniform D/h 80 - uniform D/h 40|",
+   "status": "PASS",
+   "value": 0.006155949089383449,
+   "ref": null,
+   "tol": "<= 1",
+   "note": "uniform 3.2575 3.23199, AMR 3.23183 (-0.00486 %); reference 3.22739"
+  },
+  {
+   "name": "2D-2 C_Dmin: |AMR - uniform| / |uniform D/h 80 - uniform D/h 40|",
+   "status": "PASS",
+   "value": 0.0028787911028110816,
+   "ref": null,
+   "tol": "<= 1",
+   "note": "uniform 3.19252 3.1687, AMR 3.16863 (-0.00216 %); reference 3.16426"
+  },
+  {
+   "name": "2D-2 C_Lmax: |AMR - uniform| / |uniform D/h 80 - uniform D/h 40|",
+   "status": "PASS",
+   "value": 0.10769793183513003,
+   "ref": null,
+   "tol": "<= 1",
+   "note": "uniform 1.00205 0.987593, AMR 0.986036 (-0.158 %); reference 0.98657"
+  },
+  {
+   "name": "2D-2 C_Lmin: |AMR - uniform| / |uniform D/h 80 - uniform D/h 40|",
+   "status": "PASS",
+   "value": 0.09524488281756704,
+   "ref": null,
+   "tol": "<= 1",
+   "note": "uniform -1.0388 -1.02269, AMR -1.02115 (-0.15 %); reference -1.02129"
+  },
+  {
+   "name": "2D-2: core-hours AMR / uniform",
+   "status": "REPORT",
+   "value": 0.1199661540599068,
+   "ref": null,
+   "tol": null,
+   "note": "14.3 against 119 core-h, 102476 against 577280 cells"
+  },
+  {
+   "name": "2D-2: largest deviation of C_L from its harmonic fit / amplitude, AMR (force jumps)",
+   "status": "REPORT",
+   "value": 0.00046102156979765924,
+   "ref": null,
+   "tol": null,
+   "note": "r.m.s. 9.2e-05; uniform mesh 6e-05, 1.9e-05"
+  },
+  {
+   "name": "oscillating cylinder: rms(F_x) difference AMR - uniform / the same of the uniform 84 mesh",
+   "status": "PASS",
+   "value": 0.3097005190697187,
+   "ref": null,
+   "tol": "<= 1",
+   "note": "0.000968 and 0.00312 of rms F_x; 38 refinements, 34 coarsenings"
+  },
+  {
+   "name": "oscillating cylinder: core-hours AMR / uniform",
+   "status": "REPORT",
+   "value": 0.27245138810835107,
+   "ref": null,
+   "tol": null,
+   "note": "0.0337 against 0.124 core-h, 9318 against 28224 cells"
+  },
+  {
+   "name": "translating cylinder: rms(F_x) difference AMR - uniform / the same of the uniform 84 mesh",
+   "status": "PASS",
+   "value": 0.10228887547875506,
+   "ref": null,
+   "tol": "<= 1",
+   "note": "0.000306 and 0.00299 of rms F_x; 153 refinements, 120 coarsenings"
+  },
+  {
+   "name": "translating cylinder: core-hours AMR / uniform",
+   "status": "REPORT",
+   "value": 0.36172639674969853,
+   "ref": null,
+   "tol": null,
+   "note": "0.0925 against 0.256 core-h, 9333 against 28224 cells"
+  },
+  {
+   "name": "regression against baseline 39728b8 (22 metrics)",
+   "status": "FAIL",
+   "value": 56.06688019685992,
+   "ref": null,
+   "tol": "<= 1 (in units of the tolerance)",
+   "note": "rtol 0.0001, atol 0; worst gal_amr"
+  }
+ ],
+ "data": {
+  "re20": {
+   "uniform_coarse": {
+    "cells": 144320,
+    "core_h": 0.3164,
+    "Dh": 40.0,
+    "C_D": 5.583721986049999,
+    "C_L": 0.010298928547549997,
+    "dp": 0.11619077826013677,
+    "L_a": 0.08477174820072231,
+    "converged": true
+   },
+   "uniform": {
+    "cells": 577280,
+    "core_h": 95.08808888888889,
+    "Dh": 80.0,
+    "C_D": 5.580115672449998,
+    "C_L": 0.010562268725549998,
+    "dp": 0.11707772984005607,
+    "L_a": 0.08459966650300055,
+    "converged": true
+   },
+   "amr": {
+    "cells": 67271,
+    "core_h": 0.1361361111111111,
+    "Dh": 80.0,
+    "C_D": 5.579466748699998,
+    "C_L": 0.010434831554899998,
+    "dp": 0.11709238057780155,
+    "L_a": 0.08454413078943968,
+    "converged": true
+   }
+  },
+  "re100": {
+   "uniform_coarse": {
+    "cells": 144320,
+    "core_h": 11.236177777777778,
+    "St": 0.30073158688974555,
+    "C_Dmax": 3.257504416509488,
+    "C_Dmin": 3.1925190567352426,
+    "C_Lmax": 1.0020548654836172,
+    "C_Lmin": -1.0388047593267686,
+    "residual_rms": 1.6763915197863212e-05,
+    "residual_max": 5.1694813191477524e-05
+   },
+   "uniform": {
+    "cells": 577280,
+    "core_h": 118.99671111111111,
+    "St": 0.3015890767879925,
+    "C_Dmax": 3.2319908602000957,
+    "C_Dmin": 3.168697113216243,
+    "C_Lmax": 0.9875932359371786,
+    "C_Lmin": -1.0226873004927544,
+    "residual_rms": 1.930482821624e-05,
+    "residual_max": 5.994974453204172e-05
+   },
+   "amr": {
+    "cells": 102476,
+    "core_h": 14.275577777777778,
+    "St": 0.3013443468017407,
+    "C_Dmax": 3.231833800046366,
+    "C_Dmin": 3.1686285348171888,
+    "C_Lmax": 0.9860357483440614,
+    "C_Lmin": -1.0211521950147917,
+    "residual_rms": 9.24528923144779e-05,
+    "residual_max": 0.00046102156979765924
+   }
+  },
+  "osc": {
+   "uniform_coarse": {
+    "cells": 7056,
+    "core_h": 0.025402777777777778,
+    "changes": [
+     0,
+     0
+    ]
+   },
+   "uniform": {
+    "cells": 28224,
+    "core_h": 0.12356944444444445,
+    "changes": [
+     0,
+     0
+    ]
+   },
+   "amr": {
+    "cells": 9318,
+    "core_h": 0.033666666666666664,
+    "changes": [
+     38,
+     34
+    ]
+   }
+  },
+  "gal": {
+   "uniform_coarse": {
+    "cells": 7056,
+    "core_h": 0.05,
+    "changes": [
+     0,
+     0
+    ]
+   },
+   "uniform": {
+    "cells": 28224,
+    "core_h": 0.2557027777777778,
+    "changes": [
+     0,
+     0
+    ]
+   },
+   "amr": {
+    "cells": 9333,
+    "core_h": 0.09249444444444445,
+    "changes": [
+     153,
+     120
+    ]
+   }
+  },
+  "metrics": {
+   "re20_uniform_C_D": 5.580115672449998,
+   "re20_uniform_C_L": 0.010562268725549998,
+   "re20_uniform_dp": 0.11707772984005607,
+   "re20_uniform_L_a": 0.08459966650300055,
+   "re20_amr_C_D": 5.579466748699998,
+   "re20_amr_C_L": 0.010434831554899998,
+   "re20_amr_dp": 0.11709238057780155,
+   "re20_amr_L_a": 0.08454413078943968,
+   "re100_uniform_St": 0.3015890767879925,
+   "re100_uniform_C_Dmax": 3.2319908602000957,
+   "re100_uniform_C_Dmin": 3.168697113216243,
+   "re100_uniform_C_Lmax": 0.9875932359371786,
+   "re100_uniform_C_Lmin": -1.0226873004927544,
+   "re100_amr_St": 0.3013443468017407,
+   "re100_amr_C_Dmax": 3.231833800046366,
+   "re100_amr_C_Dmin": 3.1686285348171888,
+   "re100_amr_C_Lmax": 0.9860357483440614,
+   "re100_amr_C_Lmin": -1.0211521950147917,
+   "osc_amr": 0.0009677842683448581,
+   "osc_mesh": 0.003124903604462458,
+   "gal_amr": 0.00030600011418732047,
+   "gal_mesh": 0.002991528773340316
+  }
+ },
+ "figures": [],
+ "accepted_from": "a6a86fb"
+}

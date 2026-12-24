@@ -1,0 +1,710 @@
+{
+ "id": "V11",
+ "TITLE": "BUB: stress-free sphere (clean bubble) in a uniform stream, Re 50-300",
+ "STRESSES": [
+  "K4"
+ ],
+ "RELIES": [
+  "V10",
+  "V2",
+  "G7"
+ ],
+ "KIND": "case",
+ "TIER": 2,
+ "commit": "9072bc9",
+ "suite": "53c6e01",
+ "status": "PASS",
+ "started": "2026-12-21 01:20:33",
+ "seconds": 1165.6,
+ "cases": "/home/ws/xt8786/runs/suite/9072bc9/V11",
+ "checks": [
+  {
+   "name": "steady runs not converged",
+   "status": "PASS",
+   "value": 0,
+   "ref": null,
+   "tol": "<= 0",
+   "note": ""
+  },
+  {
+   "name": "zero-shear wall cells and curvature (D/h 48)",
+   "status": "REPORT",
+   "value": null,
+   "ref": null,
+   "tol": null,
+   "note": "zero-shear free slip: 5356 wall cells, wall curvature 1.99999924179 .. 2.0000006574 (0 flat), 0 limited (radius of curvature under twice the distance)"
+  },
+  {
+   "name": "Re 50 C_D, Richardson-extrapolated from D/h 24/32/48 (Blanco & Magnaudet table I)",
+   "status": "PASS",
+   "value": 0.6739398561414371,
+   "ref": 0.664,
+   "tol": "2 %",
+   "note": "0.68125 0.67703 0.67486; Moore 0.66; D/h 48 +1.64 %; deviation +1.5 %"
+  },
+  {
+   "name": "Re 50 observed order of C_D",
+   "status": "PASS",
+   "value": 2.9905776445552603,
+   "ref": null,
+   "tol": ">= 1.5",
+   "note": ""
+  },
+  {
+   "name": "Re 50 C_D, D/h 48 (finest mesh, against table I)",
+   "status": "REPORT",
+   "value": 0.6748595287373728,
+   "ref": 0.664,
+   "tol": null,
+   "note": "0.68125 0.67703 0.67486; Moore 0.66"
+  },
+  {
+   "name": "Re 50 max tangential stress (mu U/a) decreases with the mesh: D/h 48 against 32",
+   "status": "PASS",
+   "value": 0.542977027684656,
+   "ref": null,
+   "tol": "<= 1",
+   "note": "0.224 0.176 0.0954; at theta 45 deg; rms 0.128 0.0948 0.0496; max |u_t| 1.07; order 1.51"
+  },
+  {
+   "name": "Re 50 surface vorticity / (2 u_theta/a) at the equator, D/h 48",
+   "status": "REPORT",
+   "value": 0.949298894386446,
+   "ref": 1.0,
+   "tol": null,
+   "note": "0.8238 0.8863 0.9493; range over theta 15-165 deg 0.864 .. 1.01"
+  },
+  {
+   "name": "Re 50 recirculation length on the axis behind the bubble, D/h 48",
+   "status": "PASS",
+   "value": 0.0,
+   "ref": null,
+   "tol": "<= 0",
+   "note": "min u_x on the axis 0.06875 0.05233 0.03524 (at x - a = 0.0208)"
+  },
+  {
+   "name": "Re 100 C_D, Richardson-extrapolated from D/h 24/32/48 (Blanco & Magnaudet table I)",
+   "status": "PASS",
+   "value": 0.37385364479155314,
+   "ref": 0.369,
+   "tol": "2 %",
+   "note": "0.39447 0.38404 0.37762; Moore 0.3739; D/h 48 +2.34 %; deviation +1.32 %"
+  },
+  {
+   "name": "Re 100 observed order of C_D",
+   "status": "PASS",
+   "value": 2.4510185101548507,
+   "ref": null,
+   "tol": ">= 1.5",
+   "note": ""
+  },
+  {
+   "name": "Re 100 C_D, D/h 48 (finest mesh, against table I)",
+   "status": "REPORT",
+   "value": 0.37762465098701,
+   "ref": 0.369,
+   "tol": null,
+   "note": "0.39447 0.38404 0.37762; Moore 0.3739"
+  },
+  {
+   "name": "Re 100 max tangential stress (mu U/a) decreases with the mesh: D/h 48 against 32",
+   "status": "PASS",
+   "value": 0.5492550504292748,
+   "ref": null,
+   "tol": "<= 1",
+   "note": "0.487 0.381 0.209; at theta 45 deg; rms 0.274 0.214 0.118; max |u_t| 1.19; order 1.48"
+  },
+  {
+   "name": "Re 100 surface vorticity / (2 u_theta/a) at the equator, D/h 48",
+   "status": "REPORT",
+   "value": 0.9163558969899963,
+   "ref": 1.0,
+   "tol": null,
+   "note": "0.7336 0.8166 0.9164; range over theta 15-165 deg 0.814 .. 1.03"
+  },
+  {
+   "name": "Re 100 recirculation length on the axis behind the bubble, D/h 48",
+   "status": "PASS",
+   "value": 0.0,
+   "ref": null,
+   "tol": "<= 0",
+   "note": "min u_x on the axis 0.06997 0.05499 0.03775 (at x - a = 0.0208)"
+  },
+  {
+   "name": "Re 200 C_D, Richardson-extrapolated from D/h 24/32/48 (Blanco & Magnaudet table I)",
+   "status": "PASS",
+   "value": 0.2001458768598248,
+   "ref": 0.2,
+   "tol": "2 %",
+   "note": "0.23861 0.22107 0.20902; Moore 0.2025; D/h 48 +4.51 %; deviation +0.0729 %"
+  },
+  {
+   "name": "Re 200 observed order of C_D",
+   "status": "PASS",
+   "value": 2.1162265145401813,
+   "ref": null,
+   "tol": ">= 1.5",
+   "note": ""
+  },
+  {
+   "name": "Re 200 C_D, D/h 48 (finest mesh, against table I)",
+   "status": "REPORT",
+   "value": 0.20901866088999996,
+   "ref": 0.2,
+   "tol": null,
+   "note": "0.23861 0.22107 0.20902; Moore 0.2025"
+  },
+  {
+   "name": "Re 200 max tangential stress (mu U/a) decreases with the mesh: D/h 48 against 32",
+   "status": "PASS",
+   "value": 0.6278385638675292,
+   "ref": null,
+   "tol": "<= 1",
+   "note": "0.811 0.715 0.449; at theta 70 deg; rms 0.449 0.391 0.243; max |u_t| 1.27; order 1.15"
+  },
+  {
+   "name": "Re 200 surface vorticity / (2 u_theta/a) at the equator, D/h 48",
+   "status": "REPORT",
+   "value": 0.849606395714883,
+   "ref": 1.0,
+   "tol": null,
+   "note": "0.615 0.7023 0.8496; range over theta 15-165 deg 0.739 .. 1.05"
+  },
+  {
+   "name": "Re 200 recirculation length on the axis behind the bubble, D/h 48",
+   "status": "PASS",
+   "value": 0.0,
+   "ref": null,
+   "tol": "<= 0",
+   "note": "min u_x on the axis 0.06995 0.05862 0.04185 (at x - a = 0.0208)"
+  },
+  {
+   "name": "Re 300 C_D, Richardson-extrapolated from D/h 24/32/48 (Blanco & Magnaudet table I)",
+   "status": "PASS",
+   "value": 0.13618155835327347,
+   "ref": 0.138,
+   "tol": "2 %",
+   "note": "0.18545 0.16418 0.1488; Moore 0.1396; D/h 48 +7.83 %; deviation -1.32 %"
+  },
+  {
+   "name": "Re 300 observed order of C_D",
+   "status": "PASS",
+   "value": 1.964766253489755,
+   "ref": null,
+   "tol": ">= 1.5",
+   "note": ""
+  },
+  {
+   "name": "Re 300 C_D, D/h 48 (finest mesh, against table I)",
+   "status": "REPORT",
+   "value": 0.14880412647573005,
+   "ref": 0.138,
+   "tol": null,
+   "note": "0.18545 0.16418 0.1488; Moore 0.1396"
+  },
+  {
+   "name": "Re 300 max tangential stress (mu U/a) decreases with the mesh: D/h 48 against 32",
+   "status": "PASS",
+   "value": 0.7102521654582589,
+   "ref": null,
+   "tol": "<= 1",
+   "note": "0.973 0.935 0.664; at theta 70 deg; rms 0.544 0.508 0.348; max |u_t| 1.32; order 0.84"
+  },
+  {
+   "name": "Re 300 surface vorticity / (2 u_theta/a) at the equator, D/h 48",
+   "status": "REPORT",
+   "value": 0.7890124094203904,
+   "ref": 1.0,
+   "tol": null,
+   "note": "0.5469 0.6227 0.789; range over theta 15-165 deg 0.673 .. 1.09"
+  },
+  {
+   "name": "Re 300 recirculation length on the axis behind the bubble, D/h 48",
+   "status": "PASS",
+   "value": 0.0,
+   "ref": null,
+   "tol": "<= 0",
+   "note": "min u_x on the axis 0.06787 0.0601 0.04426 (at x - a = 0.0208)"
+  },
+  {
+   "name": "Re 100 C_D, D/h 32: ibmConvection off against on (rel.)",
+   "status": "REPORT",
+   "value": 0.00804190159193352,
+   "ref": null,
+   "tol": null,
+   "note": "0.387129 against 0.384041; max tangential stress 0.403 against 0.381; vorticity ratio at the equator 0.809 against 0.817; min u_x on the axis 0.0539"
+  },
+  {
+   "name": "Re 100 C_D, D/h 32: mergeAlpha 0 against 0.5 (rel.)",
+   "status": "REPORT",
+   "value": -0.0078064559369624975,
+   "ref": null,
+   "tol": null,
+   "note": "0.381043 against 0.384041; max tangential stress 0.386 against 0.381; vorticity ratio at the equator 0.829 against 0.817; min u_x on the axis 0.0546"
+  },
+  {
+   "name": "Re 100 C_D, D/h 32: zeroShear off (du_t/dn = 0) against on (rel.)",
+   "status": "REPORT",
+   "value": -0.44166492026917625,
+   "ref": null,
+   "tol": null,
+   "note": "0.214424 against 0.384041; max tangential stress 1.3 against 0.381; vorticity ratio at the equator 0.402 against 0.817; min u_x on the axis 0.111"
+  },
+  {
+   "name": "Re 50 C_D, D/h 32: lateral boundaries at 15 D against 10 D (rel.)",
+   "status": "REPORT",
+   "value": -0.00017439682202324835,
+   "ref": null,
+   "tol": null,
+   "note": "0.676914 against 0.677032; max tangential stress 0.176 against 0.176; vorticity ratio at the equator 0.886 against 0.886; min u_x on the axis 0.0523"
+  },
+  {
+   "name": "regression against baseline 33fd1a6 (48 metrics)",
+   "status": "REPORT",
+   "value": 33.383287489438935,
+   "ref": null,
+   "tol": "<= 1 (in units of the tolerance)",
+   "note": "rtol 0.0001, atol 0; worst re300_dh24_C_D;  would be FAIL (physics case: regression reported, not gated, D1)"
+  }
+ ],
+ "data": {
+  "steady": [
+   {
+    "Re": 50,
+    "Dh": 24,
+    "tag": "",
+    "cells": 176910,
+    "C_D": 0.6812493418465491,
+    "C_L": 0.00011225613234955325,
+    "iterations": 362,
+    "converged": true,
+    "C_Dchange": 2.6454857619940536e-06,
+    "tau_max": 0.2244845283989405,
+    "tau_max_theta": 45.0,
+    "tau_rms": 0.12836359953770113,
+    "ut_max": 1.0816831252797738,
+    "omega_ratio_eq": 0.8238161785940972,
+    "omega_ratio_range": [
+     0.6091858463078578,
+     1.037124234812695
+    ],
+    "ux_axis_min": 0.0687487898596074,
+    "ux_axis_min_at": 0.04166666666666663,
+    "x_s": 0.0,
+    "zs": "zero-shear free slip: 1300 wall cells, wall curvature 1.99999984986 .. 2.00000015504 (0 flat), 0 limited (radius of curvature under twice the distance)"
+   },
+   {
+    "Re": 50,
+    "Dh": 32,
+    "tag": "",
+    "cells": 391070,
+    "C_D": 0.677031915542327,
+    "C_L": 3.528859235366789e-05,
+    "iterations": 491,
+    "converged": true,
+    "C_Dchange": 2.3976697326603686e-07,
+    "tau_max": 0.1757321381828921,
+    "tau_max_theta": 50.0,
+    "tau_rms": 0.09475113072989458,
+    "ut_max": 1.0775448628923117,
+    "omega_ratio_eq": 0.8862816263115227,
+    "omega_ratio_range": [
+     0.7320761373569296,
+     1.00948137575996
+    ],
+    "ux_axis_min": 0.05232558361986838,
+    "ux_axis_min_at": 0.03125,
+    "x_s": 0.0,
+    "zs": "zero-shear free slip: 2380 wall cells, wall curvature 1.99999975232 .. 2.00000021878 (0 flat), 0 limited (radius of curvature under twice the distance)"
+   },
+   {
+    "Re": 50,
+    "Dh": 48,
+    "tag": "",
+    "cells": 1235016,
+    "C_D": 0.6748595287373728,
+    "C_L": 1.4249436539807168e-05,
+    "iterations": 820,
+    "converged": true,
+    "C_Dchange": 4.605671702180316e-08,
+    "tau_max": 0.095418514059216,
+    "tau_max_theta": 45.0,
+    "tau_rms": 0.04956101763157055,
+    "ut_max": 1.0737525398656698,
+    "omega_ratio_eq": 0.949298894386446,
+    "omega_ratio_range": [
+     0.8638682484158918,
+     1.0092481858215325
+    ],
+    "ux_axis_min": 0.03524222467943673,
+    "ux_axis_min_at": 0.02083333333333337,
+    "x_s": 0.0,
+    "zs": "zero-shear free slip: 5356 wall cells, wall curvature 1.99999924179 .. 2.0000006574 (0 flat), 0 limited (radius of curvature under twice the distance)"
+   },
+   {
+    "Re": 100,
+    "Dh": 24,
+    "tag": "",
+    "cells": 176910,
+    "C_D": 0.39447358195058213,
+    "C_L": 0.000236160123735378,
+    "iterations": 346,
+    "converged": true,
+    "C_Dchange": 2.4443317661965695e-06,
+    "tau_max": 0.48737939510318007,
+    "tau_max_theta": 65.0,
+    "tau_rms": 0.2736789518711286,
+    "ut_max": 1.1919543415812532,
+    "omega_ratio_eq": 0.7336489165261963,
+    "omega_ratio_range": [
+     0.5114043392478586,
+     1.126383174361977
+    ],
+    "ux_axis_min": 0.06997217275320126,
+    "ux_axis_min_at": 0.04166666666666663,
+    "x_s": 0.0,
+    "zs": "zero-shear free slip: 1300 wall cells, wall curvature 1.99999984986 .. 2.00000015504 (0 flat), 0 limited (radius of curvature under twice the distance)"
+   },
+   {
+    "Re": 100,
+    "Dh": 32,
+    "tag": "",
+    "cells": 391070,
+    "C_D": 0.3840409702590093,
+    "C_L": 5.649907128456645e-05,
+    "iterations": 421,
+    "converged": true,
+    "C_Dchange": 8.333789938267275e-08,
+    "tau_max": 0.38135586834402296,
+    "tau_max_theta": 59.99999999999999,
+    "tau_rms": 0.21442839605271186,
+    "ut_max": 1.1902096584537647,
+    "omega_ratio_eq": 0.816581828755886,
+    "omega_ratio_range": [
+     0.6457786155382631,
+     1.0426742557886755
+    ],
+    "ux_axis_min": 0.05499218368750905,
+    "ux_axis_min_at": 0.03125,
+    "x_s": 0.0,
+    "zs": "zero-shear free slip: 2380 wall cells, wall curvature 1.99999975232 .. 2.00000021878 (0 flat), 0 limited (radius of curvature under twice the distance)"
+   },
+   {
+    "Re": 100,
+    "Dh": 48,
+    "tag": "",
+    "cells": 1235016,
+    "C_D": 0.37762465098701,
+    "C_L": 2.1675840515384775e-05,
+    "iterations": 602,
+    "converged": true,
+    "C_Dchange": 6.326670222676487e-09,
+    "tau_max": 0.20946163669879622,
+    "tau_max_theta": 45.0,
+    "tau_rms": 0.11801877247158106,
+    "ut_max": 1.185539358889204,
+    "omega_ratio_eq": 0.9163558969899963,
+    "omega_ratio_range": [
+     0.8136015018920691,
+     1.02546139270625
+    ],
+    "ux_axis_min": 0.03774694484011362,
+    "ux_axis_min_at": 0.02083333333333337,
+    "x_s": 0.0,
+    "zs": "zero-shear free slip: 5356 wall cells, wall curvature 1.99999924179 .. 2.0000006574 (0 flat), 0 limited (radius of curvature under twice the distance)"
+   },
+   {
+    "Re": 200,
+    "Dh": 24,
+    "tag": "",
+    "cells": 176910,
+    "C_D": 0.23861458208371572,
+    "C_L": 0.00047829900742968876,
+    "iterations": 405,
+    "converged": true,
+    "C_Dchange": 7.598972003539846e-07,
+    "tau_max": 0.8109930406560486,
+    "tau_max_theta": 65.0,
+    "tau_rms": 0.449078429580416,
+    "ut_max": 1.2724514194587722,
+    "omega_ratio_eq": 0.6149854658899905,
+    "omega_ratio_range": [
+     0.4579087373648337,
+     1.3690193717742845
+    ],
+    "ux_axis_min": 0.06994561719061941,
+    "ux_axis_min_at": 0.04166666666666663,
+    "x_s": 0.0,
+    "zs": "zero-shear free slip: 1300 wall cells, wall curvature 1.99999984986 .. 2.00000015504 (0 flat), 0 limited (radius of curvature under twice the distance)"
+   },
+   {
+    "Re": 200,
+    "Dh": 32,
+    "tag": "",
+    "cells": 391070,
+    "C_D": 0.22107296974838347,
+    "C_L": 8.767122621822637e-05,
+    "iterations": 498,
+    "converged": true,
+    "C_Dchange": 2.0039819736816906e-07,
+    "tau_max": 0.7146375739103219,
+    "tau_max_theta": 70.0,
+    "tau_rms": 0.3914667994400121,
+    "ut_max": 1.2767337064688704,
+    "omega_ratio_eq": 0.7022873307381804,
+    "omega_ratio_range": [
+     0.5707693108180689,
+     1.1179565640959415
+    ],
+    "ux_axis_min": 0.058618952812064036,
+    "ux_axis_min_at": 0.03125,
+    "x_s": 0.0,
+    "zs": "zero-shear free slip: 2380 wall cells, wall curvature 1.99999975232 .. 2.00000021878 (0 flat), 0 limited (radius of curvature under twice the distance)"
+   },
+   {
+    "Re": 200,
+    "Dh": 48,
+    "tag": "",
+    "cells": 1235016,
+    "C_D": 0.20901866088999996,
+    "C_L": 3.0111323927709143e-05,
+    "iterations": 685,
+    "converged": true,
+    "C_Dchange": 3.5737678699830984e-08,
+    "tau_max": 0.4486770280896318,
+    "tau_max_theta": 70.0,
+    "tau_rms": 0.2429029154232845,
+    "ut_max": 1.2737266724732124,
+    "omega_ratio_eq": 0.849606395714883,
+    "omega_ratio_range": [
+     0.7392675732531594,
+     1.052799166789974
+    ],
+    "ux_axis_min": 0.041852116161701834,
+    "ux_axis_min_at": 0.02083333333333337,
+    "x_s": 0.0,
+    "zs": "zero-shear free slip: 5356 wall cells, wall curvature 1.99999924179 .. 2.0000006574 (0 flat), 0 limited (radius of curvature under twice the distance)"
+   },
+   {
+    "Re": 300,
+    "Dh": 24,
+    "tag": "",
+    "cells": 176910,
+    "C_D": 0.18545368416082197,
+    "C_L": 0.0006790511995987894,
+    "iterations": 422,
+    "converged": true,
+    "C_Dchange": 1.8613987280922308e-06,
+    "tau_max": 0.973208926210187,
+    "tau_max_theta": 65.0,
+    "tau_rms": 0.5441250274645961,
+    "ut_max": 1.3053519004840326,
+    "omega_ratio_eq": 0.5469178185867665,
+    "omega_ratio_range": [
+     0.3927728972953135,
+     1.6627351195515652
+    ],
+    "ux_axis_min": 0.06787421448830916,
+    "ux_axis_min_at": 0.04166666666666663,
+    "x_s": 0.0,
+    "zs": "zero-shear free slip: 1300 wall cells, wall curvature 1.99999984986 .. 2.00000015504 (0 flat), 0 limited (radius of curvature under twice the distance)"
+   },
+   {
+    "Re": 300,
+    "Dh": 32,
+    "tag": "",
+    "cells": 391070,
+    "C_D": 0.16417948597767112,
+    "C_L": 0.00011245245450775291,
+    "iterations": 528,
+    "converged": true,
+    "C_Dchange": 2.653818592255406e-07,
+    "tau_max": 0.9349155907507837,
+    "tau_max_theta": 70.0,
+    "tau_rms": 0.50820685258579,
+    "ut_max": 1.314583345110675,
+    "omega_ratio_eq": 0.6226922787264995,
+    "omega_ratio_range": [
+     0.48935461952507786,
+     1.2360231709505214
+    ],
+    "ux_axis_min": 0.06010148709967987,
+    "ux_axis_min_at": 0.03125,
+    "x_s": 0.0,
+    "zs": "zero-shear free slip: 2380 wall cells, wall curvature 1.99999975232 .. 2.00000021878 (0 flat), 0 limited (radius of curvature under twice the distance)"
+   },
+   {
+    "Re": 300,
+    "Dh": 48,
+    "tag": "",
+    "cells": 1235016,
+    "C_D": 0.14880412647573005,
+    "C_L": 3.472254324139282e-05,
+    "iterations": 727,
+    "converged": true,
+    "C_Dchange": 5.41214479628842e-08,
+    "tau_max": 0.6640258228514314,
+    "tau_max_theta": 70.0,
+    "tau_rms": 0.34785373239953465,
+    "ut_max": 1.3157083053650542,
+    "omega_ratio_eq": 0.7890124094203904,
+    "omega_ratio_range": [
+     0.672526083403899,
+     1.086596562530058
+    ],
+    "ux_axis_min": 0.044257761058239836,
+    "ux_axis_min_at": 0.02083333333333337,
+    "x_s": 0.0,
+    "zs": "zero-shear free slip: 5356 wall cells, wall curvature 1.99999924179 .. 2.0000006574 (0 flat), 0 limited (radius of curvature under twice the distance)"
+   },
+   {
+    "Re": 50,
+    "Dh": 32,
+    "tag": "_lat15",
+    "cells": 451070,
+    "C_D": 0.6769138433278481,
+    "C_L": 3.527313267254071e-05,
+    "iterations": 507,
+    "converged": true,
+    "C_Dchange": 1.5734879990760253e-07,
+    "tau_max": 0.17568556397947255,
+    "tau_max_theta": 50.0,
+    "tau_rms": 0.09472551945237777,
+    "ut_max": 1.0774102279127218,
+    "omega_ratio_eq": 0.886292249402928,
+    "omega_ratio_range": [
+     0.7320879373221505,
+     1.0094804389733822
+    ],
+    "ux_axis_min": 0.05231743521601295,
+    "ux_axis_min_at": 0.03125,
+    "x_s": 0.0,
+    "zs": "zero-shear free slip: 2380 wall cells, wall curvature 1.99999975232 .. 2.00000021878 (0 flat), 0 limited (radius of curvature under twice the distance)"
+   },
+   {
+    "Re": 100,
+    "Dh": 32,
+    "tag": "_merge0",
+    "cells": 391070,
+    "C_D": 0.381042971346694,
+    "C_L": 2.62734368814836e-11,
+    "iterations": 429,
+    "converged": true,
+    "C_Dchange": 3.6368440641987265e-09,
+    "tau_max": 0.3860581908699593,
+    "tau_max_theta": 59.99999999999999,
+    "tau_rms": 0.19803065432105604,
+    "ut_max": 1.1924948971201796,
+    "omega_ratio_eq": 0.8294619630355415,
+    "omega_ratio_range": [
+     0.6662999884120023,
+     1.0705042438405274
+    ],
+    "ux_axis_min": 0.05455174573603532,
+    "ux_axis_min_at": 0.03125,
+    "x_s": 0.0,
+    "zs": "zero-shear free slip: 2116 wall cells, wall curvature 1.99999975232 .. 2.00000021878 (0 flat), 0 limited (radius of curvature under twice the distance)"
+   },
+   {
+    "Re": 100,
+    "Dh": 32,
+    "tag": "_noconv",
+    "cells": 391070,
+    "C_D": 0.3871293899491029,
+    "C_L": 5.8055405426842054e-05,
+    "iterations": 443,
+    "converged": true,
+    "C_Dchange": 4.515957165532564e-08,
+    "tau_max": 0.40274215413244474,
+    "tau_max_theta": 59.99999999999999,
+    "tau_rms": 0.2165699974676367,
+    "ut_max": 1.191842537791285,
+    "omega_ratio_eq": 0.8094974813001563,
+    "omega_ratio_range": [
+     0.643645647075256,
+     1.0917355596198974
+    ],
+    "ux_axis_min": 0.05389848199397567,
+    "ux_axis_min_at": 0.03125,
+    "x_s": 0.0,
+    "zs": "zero-shear free slip: 2380 wall cells, wall curvature 1.99999975232 .. 2.00000021878 (0 flat), 0 limited (radius of curvature under twice the distance)"
+   },
+   {
+    "Re": 100,
+    "Dh": 32,
+    "tag": "_zs0",
+    "cells": 391070,
+    "C_D": 0.21442354574946687,
+    "C_L": 1.6390294624060263e-05,
+    "iterations": 466,
+    "converged": true,
+    "C_Dchange": 4.3905789454466066e-07,
+    "tau_max": 1.2995682468317222,
+    "tau_max_theta": 80.0,
+    "tau_rms": 0.9434051180058618,
+    "ut_max": 1.3298673368794907,
+    "omega_ratio_eq": 0.4018275329026755,
+    "omega_ratio_range": [
+     0.1509216560398781,
+     0.5534874356666024
+    ],
+    "ux_axis_min": 0.11141052024943725,
+    "ux_axis_min_at": 0.03125,
+    "x_s": 0.0,
+    "zs": ""
+   }
+  ],
+  "metrics": {
+   "re50_dh24_C_D": 0.6812493418465491,
+   "re50_dh24_tau_max": 0.2244845283989405,
+   "re50_dh24_ux_axis_min": 0.0687487898596074,
+   "re50_dh32_C_D": 0.677031915542327,
+   "re50_dh32_tau_max": 0.1757321381828921,
+   "re50_dh32_ux_axis_min": 0.05232558361986838,
+   "re50_dh48_C_D": 0.6748595287373728,
+   "re50_dh48_tau_max": 0.095418514059216,
+   "re50_dh48_ux_axis_min": 0.03524222467943673,
+   "re100_dh24_C_D": 0.39447358195058213,
+   "re100_dh24_tau_max": 0.48737939510318007,
+   "re100_dh24_ux_axis_min": 0.06997217275320126,
+   "re100_dh32_C_D": 0.3840409702590093,
+   "re100_dh32_tau_max": 0.38135586834402296,
+   "re100_dh32_ux_axis_min": 0.05499218368750905,
+   "re100_dh48_C_D": 0.37762465098701,
+   "re100_dh48_tau_max": 0.20946163669879622,
+   "re100_dh48_ux_axis_min": 0.03774694484011362,
+   "re200_dh24_C_D": 0.23861458208371572,
+   "re200_dh24_tau_max": 0.8109930406560486,
+   "re200_dh24_ux_axis_min": 0.06994561719061941,
+   "re200_dh32_C_D": 0.22107296974838347,
+   "re200_dh32_tau_max": 0.7146375739103219,
+   "re200_dh32_ux_axis_min": 0.058618952812064036,
+   "re200_dh48_C_D": 0.20901866088999996,
+   "re200_dh48_tau_max": 0.4486770280896318,
+   "re200_dh48_ux_axis_min": 0.041852116161701834,
+   "re300_dh24_C_D": 0.18545368416082197,
+   "re300_dh24_tau_max": 0.973208926210187,
+   "re300_dh24_ux_axis_min": 0.06787421448830916,
+   "re300_dh32_C_D": 0.16417948597767112,
+   "re300_dh32_tau_max": 0.9349155907507837,
+   "re300_dh32_ux_axis_min": 0.06010148709967987,
+   "re300_dh48_C_D": 0.14880412647573005,
+   "re300_dh48_tau_max": 0.6640258228514314,
+   "re300_dh48_ux_axis_min": 0.044257761058239836,
+   "re50_dh32_lat15_C_D": 0.6769138433278481,
+   "re50_dh32_lat15_tau_max": 0.17568556397947255,
+   "re50_dh32_lat15_ux_axis_min": 0.05231743521601295,
+   "re100_dh32_merge0_C_D": 0.381042971346694,
+   "re100_dh32_merge0_tau_max": 0.3860581908699593,
+   "re100_dh32_merge0_ux_axis_min": 0.05455174573603532,
+   "re100_dh32_noconv_C_D": 0.3871293899491029,
+   "re100_dh32_noconv_tau_max": 0.40274215413244474,
+   "re100_dh32_noconv_ux_axis_min": 0.05389848199397567,
+   "re100_dh32_zs0_C_D": 0.21442354574946687,
+   "re100_dh32_zs0_tau_max": 1.2995682468317222,
+   "re100_dh32_zs0_ux_axis_min": 0.11141052024943725
+  }
+ },
+ "figures": [],
+ "accepted_from": "9072bc9_amr"
+}

@@ -1,0 +1,2629 @@
+{
+ "id": "G9",
+ "TITLE": "stagnation flow onto a plane wall (Hiemenz 2-D, Homann 3-D), exact",
+ "STRESSES": [
+  "K7",
+  "K3",
+  "K5",
+  "K6"
+ ],
+ "RELIES": [
+  "G1",
+  "G2"
+ ],
+ "KIND": "gate",
+ "TIER": 0,
+ "commit": "33fd1a6",
+ "suite": "33fd1a6",
+ "status": "FAIL",
+ "started": "2026-12-04 20:37:40",
+ "seconds": 1037.7,
+ "cases": "/hfs2/work/workspace/scratch/ka_xt8786-ibm/suite_hk2/33fd1a6/G9",
+ "checks": [
+  {
+   "name": "all runs converged (SIMPLE residualControl)",
+   "status": "PASS",
+   "value": 0,
+   "ref": null,
+   "tol": "<= 0",
+   "note": ""
+  },
+  {
+   "name": "steady solution independent of the momentum relaxation: max |U(alpha_U 0.5) - U(0.9)| / max |U|, hiemenz f 0.1 N 20",
+   "status": "PASS",
+   "value": 2.554456336271904e-08,
+   "ref": null,
+   "tol": "<= 1e-06",
+   "note": "converged: True; 2.6e-2 before the relaxation-independent Rhie-Chow (2026-11-17)"
+  },
+  {
+   "name": "u L2 order (all fluid cells), hiemenz tan 0 f 0.1",
+   "status": "PASS",
+   "value": 2.412355808925017,
+   "ref": null,
+   "tol": ">= 1.8",
+   "note": "1.83e-02 2.82e-03 5.06e-04 9.97e-05"
+  },
+  {
+   "name": "p L2 order (interior), hiemenz tan 0 f 0.1",
+   "status": "PASS",
+   "value": 2.1614425346842037,
+   "ref": null,
+   "tol": ">= 1.8",
+   "note": "4.78e-03 1.10e-03 2.40e-04 5.48e-05"
+  },
+  {
+   "name": "p L2 order (all, incl. the wall/boundary junction), hiemenz tan 0 f 0.1",
+   "status": "REPORT",
+   "value": 1.7020788498903192,
+   "ref": null,
+   "tol": null,
+   "note": "6.98e-03 1.79e-03 5.11e-04 1.69e-04"
+  },
+  {
+   "name": "u Linf order (interior), hiemenz tan 0 f 0.1",
+   "status": "REPORT",
+   "value": 1.8301896015246693,
+   "ref": null,
+   "tol": null,
+   "note": "4.72e-02 9.18e-03 2.68e-03 7.26e-04"
+  },
+  {
+   "name": "p Linf order (interior), hiemenz tan 0 f 0.1",
+   "status": "REPORT",
+   "value": 2.0590149387866403,
+   "ref": null,
+   "tol": null,
+   "note": "2.42e-02 7.21e-03 1.70e-03 4.15e-04"
+  },
+  {
+   "name": "p Linf at the junction of the wall with the outer boundary, hiemenz tan 0 f 0.1",
+   "status": "REPORT",
+   "value": 0.004360575363611809,
+   "ref": null,
+   "tol": null,
+   "note": "3.60e-02 1.72e-02 8.65e-03 4.36e-03"
+  },
+  {
+   "name": "wall shear force (tangential) order, hiemenz tan 0 f 0.1",
+   "status": "PASS",
+   "value": 1.920496309337779,
+   "ref": null,
+   "tol": ">= 1.5",
+   "note": "rel. error 4.50e-02 1.13e-02 2.94e-03 7.88e-04"
+  },
+  {
+   "name": "wall viscous force normal part / |F_v| (finest), hiemenz tan 0 f 0.1",
+   "status": "REPORT",
+   "value": -0.0022867026614652366,
+   "ref": null,
+   "tol": null,
+   "note": "-2.50e-02 -1.13e-02 -5.00e-03 -2.29e-03"
+  },
+  {
+   "name": "wall pressure force rel. error (finest), hiemenz tan 0 f 0.1",
+   "status": "REPORT",
+   "value": 8.780806578734447e-05,
+   "ref": null,
+   "tol": null,
+   "note": "1.42e-02 3.24e-03 4.31e-04 8.78e-05"
+  },
+  {
+   "name": "u L2 order (all fluid cells), hiemenz tan 0 f 0.1 (mergeAlpha 0.5, ibmConvection off)",
+   "status": "REPORT",
+   "value": 2.417596944236675,
+   "ref": null,
+   "tol": null,
+   "note": "1.91e-02 2.85e-03 5.07e-04 9.98e-05"
+  },
+  {
+   "name": "p L2 order (interior), hiemenz tan 0 f 0.1 (mergeAlpha 0.5, ibmConvection off)",
+   "status": "REPORT",
+   "value": 2.1848044227506604,
+   "ref": null,
+   "tol": null,
+   "note": "5.36e-03 1.14e-03 2.41e-04 5.49e-05"
+  },
+  {
+   "name": "p L2 order (all, incl. the wall/boundary junction), hiemenz tan 0 f 0.1 (mergeAlpha 0.5, ibmConvection off)",
+   "status": "REPORT",
+   "value": 1.7150626667123794,
+   "ref": null,
+   "tol": null,
+   "note": "7.54e-03 1.82e-03 5.12e-04 1.69e-04"
+  },
+  {
+   "name": "u Linf order (interior), hiemenz tan 0 f 0.1 (mergeAlpha 0.5, ibmConvection off)",
+   "status": "REPORT",
+   "value": 1.8326769413037325,
+   "ref": null,
+   "tol": null,
+   "note": "5.21e-02 9.22e-03 2.68e-03 7.27e-04"
+  },
+  {
+   "name": "p Linf order (interior), hiemenz tan 0 f 0.1 (mergeAlpha 0.5, ibmConvection off)",
+   "status": "REPORT",
+   "value": 2.09181364549643,
+   "ref": null,
+   "tol": null,
+   "note": "2.70e-02 7.56e-03 1.72e-03 4.16e-04"
+  },
+  {
+   "name": "wall shear force (tangential) order, hiemenz tan 0 f 0.1 (mergeAlpha 0.5, ibmConvection off)",
+   "status": "REPORT",
+   "value": 1.9237583617506135,
+   "ref": null,
+   "tol": null,
+   "note": "rel. error 4.70e-02 1.12e-02 2.90e-03 7.81e-04"
+  },
+  {
+   "name": "wall viscous force normal part / |F_v| (finest), hiemenz tan 0 f 0.1 (mergeAlpha 0.5, ibmConvection off)",
+   "status": "REPORT",
+   "value": -0.0022929390646917874,
+   "ref": null,
+   "tol": null,
+   "note": "-2.76e-02 -1.17e-02 -5.05e-03 -2.29e-03"
+  },
+  {
+   "name": "wall pressure force rel. error (finest), hiemenz tan 0 f 0.1 (mergeAlpha 0.5, ibmConvection off)",
+   "status": "REPORT",
+   "value": 8.884596025394314e-05,
+   "ref": null,
+   "tol": null,
+   "note": "1.61e-02 3.35e-03 4.31e-04 8.88e-05"
+  },
+  {
+   "name": "u L2 order (all fluid cells), hiemenz tan 0 f 0.1 (mergeAlpha 0, ibmConvection on)",
+   "status": "REPORT",
+   "value": 2.3998534273193814,
+   "ref": null,
+   "tol": null,
+   "note": "1.64e-02 2.61e-03 4.70e-04 9.36e-05"
+  },
+  {
+   "name": "p L2 order (interior), hiemenz tan 0 f 0.1 (mergeAlpha 0, ibmConvection on)",
+   "status": "REPORT",
+   "value": 1.9458359598512986,
+   "ref": null,
+   "tol": null,
+   "note": "2.86e-03 7.43e-04 1.93e-04 5.01e-05"
+  },
+  {
+   "name": "p L2 order (all, incl. the wall/boundary junction), hiemenz tan 0 f 0.1 (mergeAlpha 0, ibmConvection on)",
+   "status": "REPORT",
+   "value": 1.5983709051474781,
+   "ref": null,
+   "tol": null,
+   "note": "5.39e-03 1.51e-03 4.73e-04 1.65e-04"
+  },
+  {
+   "name": "u Linf order (interior), hiemenz tan 0 f 0.1 (mergeAlpha 0, ibmConvection on)",
+   "status": "REPORT",
+   "value": 1.8491820157104484,
+   "ref": null,
+   "tol": null,
+   "note": "3.60e-02 7.65e-03 2.19e-03 5.89e-04"
+  },
+  {
+   "name": "p Linf order (interior), hiemenz tan 0 f 0.1 (mergeAlpha 0, ibmConvection on)",
+   "status": "REPORT",
+   "value": 1.7060183324036982,
+   "ref": null,
+   "tol": null,
+   "note": "1.33e-02 4.73e-03 1.41e-03 4.45e-04"
+  },
+  {
+   "name": "wall shear force (tangential) order, hiemenz tan 0 f 0.1 (mergeAlpha 0, ibmConvection on)",
+   "status": "REPORT",
+   "value": 1.8846372211532525,
+   "ref": null,
+   "tol": null,
+   "note": "rel. error 3.22e-02 8.56e-03 2.30e-03 6.28e-04"
+  },
+  {
+   "name": "wall viscous force normal part / |F_v| (finest), hiemenz tan 0 f 0.1 (mergeAlpha 0, ibmConvection on)",
+   "status": "REPORT",
+   "value": -0.005511376453099456,
+   "ref": null,
+   "tol": null,
+   "note": "-4.16e-02 -2.17e-02 -1.10e-02 -5.51e-03"
+  },
+  {
+   "name": "wall pressure force rel. error (finest), hiemenz tan 0 f 0.1 (mergeAlpha 0, ibmConvection on)",
+   "status": "REPORT",
+   "value": 0.0008498220404223392,
+   "ref": null,
+   "tol": null,
+   "note": "2.48e-03 1.19e-03 1.29e-03 8.50e-04"
+  },
+  {
+   "name": "u L2 order (all fluid cells), hiemenz tan 0 f 0.1 (mergeAlpha 0, ibmConvection off)",
+   "status": "REPORT",
+   "value": 2.3998529067033787,
+   "ref": null,
+   "tol": null,
+   "note": "1.64e-02 2.61e-03 4.70e-04 9.36e-05"
+  },
+  {
+   "name": "p L2 order (interior), hiemenz tan 0 f 0.1 (mergeAlpha 0, ibmConvection off)",
+   "status": "REPORT",
+   "value": 1.9458360837030009,
+   "ref": null,
+   "tol": null,
+   "note": "2.86e-03 7.43e-04 1.93e-04 5.01e-05"
+  },
+  {
+   "name": "p L2 order (all, incl. the wall/boundary junction), hiemenz tan 0 f 0.1 (mergeAlpha 0, ibmConvection off)",
+   "status": "REPORT",
+   "value": 1.598375901740502,
+   "ref": null,
+   "tol": null,
+   "note": "5.39e-03 1.51e-03 4.73e-04 1.65e-04"
+  },
+  {
+   "name": "u Linf order (interior), hiemenz tan 0 f 0.1 (mergeAlpha 0, ibmConvection off)",
+   "status": "REPORT",
+   "value": 1.8491834559789515,
+   "ref": null,
+   "tol": null,
+   "note": "3.60e-02 7.65e-03 2.19e-03 5.89e-04"
+  },
+  {
+   "name": "p Linf order (interior), hiemenz tan 0 f 0.1 (mergeAlpha 0, ibmConvection off)",
+   "status": "REPORT",
+   "value": 1.7060099682731893,
+   "ref": null,
+   "tol": null,
+   "note": "1.33e-02 4.73e-03 1.41e-03 4.45e-04"
+  },
+  {
+   "name": "wall shear force (tangential) order, hiemenz tan 0 f 0.1 (mergeAlpha 0, ibmConvection off)",
+   "status": "REPORT",
+   "value": 1.8849199384875117,
+   "ref": null,
+   "tol": null,
+   "note": "rel. error 3.23e-02 8.56e-03 2.30e-03 6.28e-04"
+  },
+  {
+   "name": "wall viscous force normal part / |F_v| (finest), hiemenz tan 0 f 0.1 (mergeAlpha 0, ibmConvection off)",
+   "status": "REPORT",
+   "value": -0.005511377497812173,
+   "ref": null,
+   "tol": null,
+   "note": "-4.16e-02 -2.17e-02 -1.10e-02 -5.51e-03"
+  },
+  {
+   "name": "wall pressure force rel. error (finest), hiemenz tan 0 f 0.1 (mergeAlpha 0, ibmConvection off)",
+   "status": "REPORT",
+   "value": 0.0008498213471849236,
+   "ref": null,
+   "tol": null,
+   "note": "2.48e-03 1.19e-03 1.29e-03 8.50e-04"
+  },
+  {
+   "name": "u L2 order (all fluid cells), hiemenz tan 0 f 0.5",
+   "status": "PASS",
+   "value": 2.3974990905788345,
+   "ref": null,
+   "tol": ">= 1.8",
+   "note": "1.61e-02 2.55e-03 4.60e-04 9.20e-05"
+  },
+  {
+   "name": "p L2 order (interior), hiemenz tan 0 f 0.5",
+   "status": "PASS",
+   "value": 1.9365925868430867,
+   "ref": null,
+   "tol": ">= 1.8",
+   "note": "2.59e-03 7.04e-04 1.86e-04 4.80e-05"
+  },
+  {
+   "name": "p L2 order (all, incl. the wall/boundary junction), hiemenz tan 0 f 0.5",
+   "status": "REPORT",
+   "value": 1.5930701549495452,
+   "ref": null,
+   "tol": null,
+   "note": "5.22e-03 1.49e-03 4.71e-04 1.64e-04"
+  },
+  {
+   "name": "u Linf order (interior), hiemenz tan 0 f 0.5",
+   "status": "REPORT",
+   "value": 1.7407706697212653,
+   "ref": null,
+   "tol": null,
+   "note": "3.50e-02 6.23e-03 1.98e-03 5.58e-04"
+  },
+  {
+   "name": "p Linf order (interior), hiemenz tan 0 f 0.5",
+   "status": "REPORT",
+   "value": 1.7775921258306633,
+   "ref": null,
+   "tol": null,
+   "note": "1.17e-02 4.37e-03 1.27e-03 3.72e-04"
+  },
+  {
+   "name": "p Linf at the junction of the wall with the outer boundary, hiemenz tan 0 f 0.5",
+   "status": "REPORT",
+   "value": 0.0021380414470661612,
+   "ref": null,
+   "tol": null,
+   "note": "2.10e-02 7.61e-03 3.58e-03 2.14e-03"
+  },
+  {
+   "name": "wall shear force (tangential) order, hiemenz tan 0 f 0.5",
+   "status": "PASS",
+   "value": 1.9083471873186102,
+   "ref": null,
+   "tol": ">= 1.5",
+   "note": "rel. error 3.27e-02 8.95e-03 2.37e-03 6.35e-04"
+  },
+  {
+   "name": "wall viscous force normal part / |F_v| (finest), hiemenz tan 0 f 0.5",
+   "status": "REPORT",
+   "value": -0.0029627101127726384,
+   "ref": null,
+   "tol": null,
+   "note": "-2.30e-02 -1.19e-02 -5.94e-03 -2.96e-03"
+  },
+  {
+   "name": "wall pressure force rel. error (finest), hiemenz tan 0 f 0.5",
+   "status": "REPORT",
+   "value": 0.00033440504052211027,
+   "ref": null,
+   "tol": null,
+   "note": "5.91e-03 8.21e-04 2.64e-04 3.34e-04"
+  },
+  {
+   "name": "u L2 order (all fluid cells), hiemenz tan 0 f 0.9",
+   "status": "PASS",
+   "value": 2.404773702460257,
+   "ref": null,
+   "tol": ">= 1.8",
+   "note": "1.62e-02 2.57e-03 4.62e-04 9.18e-05"
+  },
+  {
+   "name": "p L2 order (interior), hiemenz tan 0 f 0.9",
+   "status": "PASS",
+   "value": 1.9588085401214204,
+   "ref": null,
+   "tol": ">= 1.8",
+   "note": "2.71e-03 7.04e-04 1.83e-04 4.66e-05"
+  },
+  {
+   "name": "p L2 order (all, incl. the wall/boundary junction), hiemenz tan 0 f 0.9",
+   "status": "REPORT",
+   "value": 1.5977953345902824,
+   "ref": null,
+   "tol": null,
+   "note": "5.33e-03 1.50e-03 4.70e-04 1.64e-04"
+  },
+  {
+   "name": "u Linf order (interior), hiemenz tan 0 f 0.9",
+   "status": "REPORT",
+   "value": 1.7930653277826667,
+   "ref": null,
+   "tol": null,
+   "note": "3.52e-02 6.26e-03 1.78e-03 5.22e-04"
+  },
+  {
+   "name": "p Linf order (interior), hiemenz tan 0 f 0.9",
+   "status": "REPORT",
+   "value": 1.9067486568627356,
+   "ref": null,
+   "tol": null,
+   "note": "1.22e-02 4.17e-03 1.14e-03 2.96e-04"
+  },
+  {
+   "name": "p Linf at the junction of the wall with the outer boundary, hiemenz tan 0 f 0.9",
+   "status": "REPORT",
+   "value": 0.0021389469835181455,
+   "ref": null,
+   "tol": null,
+   "note": "2.12e-02 7.70e-03 3.59e-03 2.14e-03"
+  },
+  {
+   "name": "wall shear force (tangential) order, hiemenz tan 0 f 0.9",
+   "status": "PASS",
+   "value": 1.8749700008548384,
+   "ref": null,
+   "tol": ">= 1.5",
+   "note": "rel. error 2.92e-02 8.26e-03 2.25e-03 6.14e-04"
+  },
+  {
+   "name": "wall viscous force normal part / |F_v| (finest), hiemenz tan 0 f 0.9",
+   "status": "REPORT",
+   "value": -0.0006592482389887496,
+   "ref": null,
+   "tol": null,
+   "note": "-1.33e-02 -4.98e-03 -1.74e-03 -6.59e-04"
+  },
+  {
+   "name": "wall pressure force rel. error (finest), hiemenz tan 0 f 0.9",
+   "status": "REPORT",
+   "value": 0.00012788258872658737,
+   "ref": null,
+   "tol": null,
+   "note": "8.49e-03 2.27e-03 5.85e-04 1.28e-04"
+  },
+  {
+   "name": "u L2 order (all fluid cells), hiemenz tan 0.333",
+   "status": "PASS",
+   "value": 2.239353220180493,
+   "ref": null,
+   "tol": ">= 1.8",
+   "note": "1.73e-02 2.77e-03 5.65e-04 1.24e-04"
+  },
+  {
+   "name": "p L2 order (interior), hiemenz tan 0.333",
+   "status": "PASS",
+   "value": 2.021158404366421,
+   "ref": null,
+   "tol": ">= 1.8",
+   "note": "5.06e-03 1.23e-03 3.02e-04 7.48e-05"
+  },
+  {
+   "name": "p L2 order (all, incl. the wall/boundary junction), hiemenz tan 0.333",
+   "status": "REPORT",
+   "value": 1.6964628595892512,
+   "ref": null,
+   "tol": null,
+   "note": "6.88e-03 1.82e-03 5.38e-04 1.74e-04"
+  },
+  {
+   "name": "u Linf order (interior), hiemenz tan 0.333",
+   "status": "REPORT",
+   "value": 2.056397299284418,
+   "ref": null,
+   "tol": null,
+   "note": "4.92e-02 1.20e-02 2.91e-03 6.96e-04"
+  },
+  {
+   "name": "p Linf order (interior), hiemenz tan 0.333",
+   "status": "REPORT",
+   "value": 1.4907263322876525,
+   "ref": null,
+   "tol": null,
+   "note": "3.02e-02 9.69e-03 3.15e-03 1.23e-03"
+  },
+  {
+   "name": "p Linf at the junction of the wall with the outer boundary, hiemenz tan 0.333",
+   "status": "REPORT",
+   "value": 0.002982969165541677,
+   "ref": null,
+   "tol": null,
+   "note": "3.42e-02 1.41e-02 7.13e-03 2.98e-03"
+  },
+  {
+   "name": "wall shear force (tangential) order, hiemenz tan 0.333",
+   "status": "PASS",
+   "value": 1.873114472949418,
+   "ref": null,
+   "tol": ">= 1.5",
+   "note": "rel. error 1.93e-02 6.68e-03 1.99e-03 4.98e-04"
+  },
+  {
+   "name": "wall viscous force normal part / |F_v| (finest), hiemenz tan 0.333",
+   "status": "REPORT",
+   "value": -0.0014726249544798266,
+   "ref": null,
+   "tol": null,
+   "note": "-5.25e-03 -7.02e-03 -3.56e-03 -1.47e-03"
+  },
+  {
+   "name": "wall pressure force rel. error (finest), hiemenz tan 0.333",
+   "status": "REPORT",
+   "value": 1.3912397008637807e-05,
+   "ref": null,
+   "tol": null,
+   "note": "1.44e-02 2.79e-03 4.49e-04 1.39e-05"
+  },
+  {
+   "name": "u L2 order (all fluid cells), hiemenz tan 1",
+   "status": "PASS",
+   "value": 2.267412188802726,
+   "ref": null,
+   "tol": ">= 1.8",
+   "note": "1.14e-02 2.00e-03 4.37e-04 8.63e-05"
+  },
+  {
+   "name": "p L2 order (interior), hiemenz tan 1",
+   "status": "PASS",
+   "value": 2.0557281172201014,
+   "ref": null,
+   "tol": ">= 1.8",
+   "note": "3.86e-03 6.69e-04 1.98e-04 3.87e-05"
+  },
+  {
+   "name": "p L2 order (all, incl. the wall/boundary junction), hiemenz tan 1",
+   "status": "REPORT",
+   "value": 1.6077250545283135,
+   "ref": null,
+   "tol": null,
+   "note": "6.21e-03 1.40e-03 5.00e-04 1.50e-04"
+  },
+  {
+   "name": "u Linf order (interior), hiemenz tan 1",
+   "status": "REPORT",
+   "value": 1.5820878955623632,
+   "ref": null,
+   "tol": null,
+   "note": "1.65e-02 4.18e-03 2.31e-03 4.66e-04"
+  },
+  {
+   "name": "p Linf order (interior), hiemenz tan 1",
+   "status": "REPORT",
+   "value": 2.0025214600856676,
+   "ref": null,
+   "tol": null,
+   "note": "2.16e-02 4.25e-03 1.50e-03 2.65e-04"
+  },
+  {
+   "name": "p Linf at the junction of the wall with the outer boundary, hiemenz tan 1",
+   "status": "REPORT",
+   "value": 0.005822530654962857,
+   "ref": null,
+   "tol": null,
+   "note": "4.04e-02 1.91e-02 1.30e-02 5.82e-03"
+  },
+  {
+   "name": "wall shear force (tangential) order, hiemenz tan 1",
+   "status": "PASS",
+   "value": 1.7927168164411316,
+   "ref": null,
+   "tol": ">= 1.5",
+   "note": "rel. error 8.29e-02 1.59e-02 6.50e-03 1.32e-03"
+  },
+  {
+   "name": "wall viscous force normal part / |F_v| (finest), hiemenz tan 1",
+   "status": "REPORT",
+   "value": -0.006980561485110227,
+   "ref": null,
+   "tol": null,
+   "note": "-4.69e-02 -2.99e-02 -1.26e-02 -6.98e-03"
+  },
+  {
+   "name": "wall pressure force rel. error (finest), hiemenz tan 1",
+   "status": "REPORT",
+   "value": 0.0009058397061022075,
+   "ref": null,
+   "tol": null,
+   "note": "1.41e-02 4.85e-04 4.82e-04 9.06e-04"
+  },
+  {
+   "name": "u L2 order (all fluid cells), hiemenz tan 0 body-fitted",
+   "status": "PASS",
+   "value": 2.4020074185442692,
+   "ref": null,
+   "tol": ">= 1.8",
+   "note": "1.66e-02 2.63e-03 4.73e-04 9.41e-05"
+  },
+  {
+   "name": "p L2 order (interior), hiemenz tan 0 body-fitted",
+   "status": "PASS",
+   "value": 1.9625876097477426,
+   "ref": null,
+   "tol": ">= 1.8",
+   "note": "3.03e-03 7.63e-04 1.95e-04 5.02e-05"
+  },
+  {
+   "name": "p L2 order (all, incl. the wall/boundary junction), hiemenz tan 0 body-fitted",
+   "status": "REPORT",
+   "value": 1.6036052142485406,
+   "ref": null,
+   "tol": null,
+   "note": "5.50e-03 1.52e-03 4.75e-04 1.65e-04"
+  },
+  {
+   "name": "u Linf order (interior), hiemenz tan 0 body-fitted",
+   "status": "REPORT",
+   "value": 1.872368885666457,
+   "ref": null,
+   "tol": null,
+   "note": "3.66e-02 7.98e-03 2.23e-03 5.95e-04"
+  },
+  {
+   "name": "p Linf order (interior), hiemenz tan 0 body-fitted",
+   "status": "REPORT",
+   "value": 1.7107480760998994,
+   "ref": null,
+   "tol": null,
+   "note": "1.45e-02 4.86e-03 1.44e-03 4.54e-04"
+  },
+  {
+   "name": "u L2 order (all fluid cells), homann tan 0 f 0.5",
+   "status": "PASS",
+   "value": 2.261400343624323,
+   "ref": null,
+   "tol": ">= 1.8",
+   "note": "1.34e-02 2.83e-03 5.83e-04"
+  },
+  {
+   "name": "p L2 order (interior), homann tan 0 f 0.5",
+   "status": "PASS",
+   "value": 2.217390973562828,
+   "ref": null,
+   "tol": ">= 1.8",
+   "note": "4.55e-03 8.75e-04 2.10e-04"
+  },
+  {
+   "name": "p L2 order (all, incl. the wall/boundary junction), homann tan 0 f 0.5",
+   "status": "REPORT",
+   "value": 1.6177136625736752,
+   "ref": null,
+   "tol": null,
+   "note": "1.13e-02 3.67e-03 1.20e-03"
+  },
+  {
+   "name": "u Linf order (interior), homann tan 0 f 0.5",
+   "status": "REPORT",
+   "value": 1.397702628446116,
+   "ref": null,
+   "tol": null,
+   "note": "7.01e-03 2.91e-03 1.01e-03"
+  },
+  {
+   "name": "p Linf order (interior), homann tan 0 f 0.5",
+   "status": "REPORT",
+   "value": 1.7667654726886557,
+   "ref": null,
+   "tol": null,
+   "note": "1.03e-02 2.78e-03 8.92e-04"
+  },
+  {
+   "name": "p Linf at the junction of the wall with the outer boundary, homann tan 0 f 0.5",
+   "status": "REPORT",
+   "value": 0.008056303205108093,
+   "ref": null,
+   "tol": null,
+   "note": "3.93e-02 1.75e-02 8.06e-03"
+  },
+  {
+   "name": "wall shear force (tangential) order, homann tan 0 f 0.5",
+   "status": "PASS",
+   "value": 1.8115223011174546,
+   "ref": null,
+   "tol": ">= 1.5",
+   "note": "rel. error 4.36e-02 1.24e-02 3.54e-03"
+  },
+  {
+   "name": "wall viscous force normal part / |F_v| (finest), homann tan 0 f 0.5",
+   "status": "REPORT",
+   "value": -0.03998090735628042,
+   "ref": null,
+   "tol": null,
+   "note": "-1.49e-01 -7.86e-02 -4.00e-02"
+  },
+  {
+   "name": "wall pressure force rel. error (finest), homann tan 0 f 0.5",
+   "status": "REPORT",
+   "value": 0.0020729504415400355,
+   "ref": null,
+   "tol": null,
+   "note": "3.35e-02 3.00e-03 2.07e-03"
+  },
+  {
+   "name": "u L2 order (all fluid cells), homann tan 0.333",
+   "status": "PASS",
+   "value": 2.3176498042704474,
+   "ref": null,
+   "tol": ">= 1.8",
+   "note": "1.44e-02 2.89e-03 5.81e-04"
+  },
+  {
+   "name": "p L2 order (interior), homann tan 0.333",
+   "status": "PASS",
+   "value": 2.135506536458469,
+   "ref": null,
+   "tol": ">= 1.8",
+   "note": "4.05e-03 8.47e-04 2.10e-04"
+  },
+  {
+   "name": "p L2 order (all, incl. the wall/boundary junction), homann tan 0.333",
+   "status": "REPORT",
+   "value": 1.5790463629783575,
+   "ref": null,
+   "tol": null,
+   "note": "9.91e-03 3.31e-03 1.11e-03"
+  },
+  {
+   "name": "u Linf order (interior), homann tan 0.333",
+   "status": "REPORT",
+   "value": 1.7007282875098333,
+   "ref": null,
+   "tol": null,
+   "note": "1.22e-02 3.77e-03 1.16e-03"
+  },
+  {
+   "name": "p Linf order (interior), homann tan 0.333",
+   "status": "REPORT",
+   "value": 1.681094110605621,
+   "ref": null,
+   "tol": null,
+   "note": "1.10e-02 3.50e-03 1.07e-03"
+  },
+  {
+   "name": "p Linf at the junction of the wall with the outer boundary, homann tan 0.333",
+   "status": "REPORT",
+   "value": 0.009771665384154946,
+   "ref": null,
+   "tol": null,
+   "note": "3.86e-02 1.98e-02 9.77e-03"
+  },
+  {
+   "name": "wall shear force (tangential) order, homann tan 0.333",
+   "status": "PASS",
+   "value": 1.842432824410488,
+   "ref": null,
+   "tol": ">= 1.5",
+   "note": "rel. error 4.91e-02 1.20e-02 3.82e-03"
+  },
+  {
+   "name": "wall viscous force normal part / |F_v| (finest), homann tan 0.333",
+   "status": "REPORT",
+   "value": -0.04223562347889583,
+   "ref": null,
+   "tol": null,
+   "note": "-1.36e-01 -8.65e-02 -4.22e-02"
+  },
+  {
+   "name": "wall pressure force rel. error (finest), homann tan 0.333",
+   "status": "REPORT",
+   "value": 0.0021981453160886165,
+   "ref": null,
+   "tol": null,
+   "note": "4.05e-02 2.25e-03 2.20e-03"
+  },
+  {
+   "name": "regression against baseline 8c6cc10 (122 metrics)",
+   "status": "FAIL",
+   "value": 5.811974203834807,
+   "ref": null,
+   "tol": "<= 1 (in units of the tolerance)",
+   "note": "rtol 0.01, atol 0; worst hiemenz_t0_f0.1_N20_ma0.5_c0_pL2i"
+  }
+ ],
+ "data": {
+  "rows": [
+   {
+    "name": "hiemenz_t0_f0.1_N20_ma0.5_c1",
+    "kind": "hiemenz",
+    "tan": 0,
+    "f": 0.1,
+    "N": 20,
+    "bf": false,
+    "ma": 0.5,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.01830487024617097,
+    "uLinf": 0.12923172910607494,
+    "pL2": 0.006978622576720621,
+    "pLinf": 0.036019360082623506,
+    "uL2i": 0.00833236439449611,
+    "uLinfi": 0.04723889115459714,
+    "pL2i": 0.004783873562604572,
+    "pLinfi": 0.02415283076816653,
+    "eFp": 0.014240625225254983,
+    "eFvn": -0.02500406762692838,
+    "eFv": 0.04497283966864064,
+    "Fv": [
+     0.00470861875901,
+     -0.000123278820509,
+     7.23289743304e-23
+    ],
+    "Fv_exact": [
+     0.004930350627280885,
+     0.0,
+     0.0
+    ],
+    "Fp": [
+     1.5834663654e-19,
+     0.0234160538889,
+     -2.55153650861e-22
+    ],
+    "Fp_exact": [
+     0.0,
+     0.02466666666666666,
+     0.0
+    ]
+   },
+   {
+    "name": "hiemenz_t0_f0.1_N40_ma0.5_c1",
+    "kind": "hiemenz",
+    "tan": 0,
+    "f": 0.1,
+    "N": 40,
+    "bf": false,
+    "ma": 0.5,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.0028249428685789696,
+    "uLinf": 0.022867787276709763,
+    "pL2": 0.0017912146163757997,
+    "pLinf": 0.017200598714639248,
+    "uL2i": 0.0014072268693967696,
+    "uLinfi": 0.009179276872783004,
+    "pL2i": 0.0010974329599570275,
+    "pLinfi": 0.007207608684365486,
+    "eFp": 0.0032372090120923224,
+    "eFvn": -0.011334423162885597,
+    "eFv": 0.011297098249501893,
+    "Fv": [
+     0.00243732598592,
+     -2.79413401755e-05,
+     -2.06200160886e-25
+    ],
+    "Fv_exact": [
+     0.0024651753136404426,
+     0.0,
+     0.0
+    ],
+    "Fp": [
+     7.66517719058e-20,
+     0.012329506555,
+     6.14658748994e-26
+    ],
+    "Fp_exact": [
+     0.0,
+     0.012333333333333332,
+     0.0
+    ]
+   },
+   {
+    "name": "hiemenz_t0_f0.1_N80_ma0.5_c1",
+    "kind": "hiemenz",
+    "tan": 0,
+    "f": 0.1,
+    "N": 80,
+    "bf": false,
+    "ma": 0.5,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.0005061724341865355,
+    "uLinf": 0.00463929120617814,
+    "pL2": 0.0005108343036926445,
+    "pLinf": 0.008654838393272557,
+    "uL2i": 0.0003241358874316213,
+    "uLinfi": 0.002676821919967314,
+    "pL2i": 0.0002398349416569217,
+    "pLinfi": 0.0017005331814070926,
+    "eFp": 0.00043141737905855345,
+    "eFvn": -0.0050008600578571654,
+    "eFv": 0.002943975830151021,
+    "Fv": [
+     0.00122895894855,
+     -6.1639983808e-06,
+     -8.61808292963e-27
+    ],
+    "Fv_exact": [
+     0.0012325876568202213,
+     0.0,
+     0.0
+    ],
+    "Fp": [
+     6.40613198331e-21,
+     0.00617031649883,
+     1.34411496185e-27
+    ],
+    "Fp_exact": [
+     0.0,
+     0.006166666666666665,
+     0.0
+    ]
+   },
+   {
+    "name": "hiemenz_t0_f0.1_N160_ma0.5_c1",
+    "kind": "hiemenz",
+    "tan": 0,
+    "f": 0.1,
+    "N": 160,
+    "bf": false,
+    "ma": 0.5,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 9.968429728720642e-05,
+    "uLinf": 0.0010936897634412294,
+    "pL2": 0.00016919754093230296,
+    "pLinf": 0.004360575363611809,
+    "uL2i": 7.688213141250238e-05,
+    "uLinfi": 0.0007259797951821819,
+    "pL2i": 5.4835262376913564e-05,
+    "pLinfi": 0.0004150884830365321,
+    "eFp": 8.780806578734447e-05,
+    "eFvn": -0.0022867026614652366,
+    "eFv": 0.0007883388226749321,
+    "Fv": [
+     0.000615807980059,
+     -1.40928073767e-06,
+     -2.16043492512e-25
+    ],
+    "Fv_exact": [
+     0.0006162938284101107,
+     0.0,
+     0.0
+    ],
+    "Fp": [
+     1.30846716237e-20,
+     0.00307291679113,
+     7.06199194388e-25
+    ],
+    "Fp_exact": [
+     0.0,
+     0.0030833333333333325,
+     0.0
+    ]
+   },
+   {
+    "name": "hiemenz_t0_f0.5_N20_ma0.5_c1",
+    "kind": "hiemenz",
+    "tan": 0,
+    "f": 0.5,
+    "N": 20,
+    "bf": false,
+    "ma": 0.5,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.016119049123769005,
+    "uLinf": 0.09983036739306389,
+    "pL2": 0.00521669420741292,
+    "pLinf": 0.02100066122038872,
+    "uL2i": 0.006015055757170735,
+    "uLinfi": 0.03503633120696318,
+    "pL2i": 0.002587224726019192,
+    "pLinfi": 0.011712643550388853,
+    "eFp": 0.005906305089693577,
+    "eFvn": -0.023038556646962954,
+    "eFv": 0.0326702115869027,
+    "Fv": [
+     0.00476927502909,
+     -0.000113588162216,
+     -7.66804515168e-25
+    ],
+    "Fv_exact": [
+     0.004930350627280885,
+     0.0,
+     0.0
+    ],
+    "Fp": [
+     2.22391600553e-19,
+     0.0249021510528,
+     1.35127528091e-24
+    ],
+    "Fp_exact": [
+     0.0,
+     0.02466666666666666,
+     0.0
+    ]
+   },
+   {
+    "name": "hiemenz_t0_f0.5_N40_ma0.5_c1",
+    "kind": "hiemenz",
+    "tan": 0,
+    "f": 0.5,
+    "N": 40,
+    "bf": false,
+    "ma": 0.5,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.0025532806959940053,
+    "uLinf": 0.019516856080889163,
+    "pL2": 0.0014943603355416523,
+    "pLinf": 0.007608927044957119,
+    "uL2i": 0.0009358017729726636,
+    "uLinfi": 0.006231473931443253,
+    "pL2i": 0.0007035585524135037,
+    "pLinfi": 0.0043747876731042475,
+    "eFp": 0.0008205376538397178,
+    "eFvn": -0.011880044634452946,
+    "eFv": 0.008947187130424047,
+    "Fv": [
+     0.0024431189288,
+     -2.92863927578e-05,
+     -8.7794461169e-26
+    ],
+    "Fv_exact": [
+     0.0024651753136404426,
+     0.0,
+     0.0
+    ],
+    "Fp": [
+     1.81438738291e-20,
+     0.0121999218712,
+     1.54484328584e-25
+    ],
+    "Fp_exact": [
+     0.0,
+     0.012333333333333332,
+     0.0
+    ]
+   },
+   {
+    "name": "hiemenz_t0_f0.5_N80_ma0.5_c1",
+    "kind": "hiemenz",
+    "tan": 0,
+    "f": 0.5,
+    "N": 80,
+    "bf": false,
+    "ma": 0.5,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.000460144061531234,
+    "uLinf": 0.004096173077125275,
+    "pL2": 0.0004707540143528367,
+    "pLinf": 0.003577392593176359,
+    "uL2i": 0.0002595861146807433,
+    "uLinfi": 0.00197759519027414,
+    "pL2i": 0.00018621991136703138,
+    "pLinfi": 0.0012729182758388585,
+    "eFp": 0.00026446289542751434,
+    "eFvn": -0.005935612287757232,
+    "eFv": 0.0023682068971480827,
+    "Fv": [
+     0.00122966863423,
+     -7.31616244156e-06,
+     -2.56377294839e-27
+    ],
+    "Fv_exact": [
+     0.0012325876568202213,
+     0.0,
+     0.0
+    ],
+    "Fp": [
+     -8.53975172236e-21,
+     0.00613114183389,
+     4.51045240385e-27
+    ],
+    "Fp_exact": [
+     0.0,
+     0.006166666666666665,
+     0.0
+    ]
+   },
+   {
+    "name": "hiemenz_t0_f0.5_N160_ma0.5_c1",
+    "kind": "hiemenz",
+    "tan": 0,
+    "f": 0.5,
+    "N": 160,
+    "bf": false,
+    "ma": 0.5,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 9.1972984634401e-05,
+    "uLinf": 0.0008881475315022692,
+    "pL2": 0.00016418426306533498,
+    "pLinf": 0.0021380414470661612,
+    "uL2i": 6.802662748037583e-05,
+    "uLinfi": 0.0005578820758630139,
+    "pL2i": 4.801261170822409e-05,
+    "pLinfi": 0.0003721687294916755,
+    "eFp": 0.00033440504052211027,
+    "eFvn": -0.0029627101127726384,
+    "eFv": 0.0006349609684071162,
+    "Fv": [
+     0.000615902505884,
+     -1.82589995787e-06,
+     -2.06059108134e-25
+    ],
+    "Fv_exact": [
+     0.0006162938284101107,
+     0.0,
+     0.0
+    ],
+    "Fp": [
+     -2.18326448675e-21,
+     0.00309044024125,
+     3.62512492498e-25
+    ],
+    "Fp_exact": [
+     0.0,
+     0.0030833333333333325,
+     0.0
+    ]
+   },
+   {
+    "name": "hiemenz_t0_f0.9_N20_ma0.5_c1",
+    "kind": "hiemenz",
+    "tan": 0,
+    "f": 0.9,
+    "N": 20,
+    "bf": false,
+    "ma": 0.5,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.01621881554032938,
+    "uLinf": 0.09988410109731444,
+    "pL2": 0.0053321873459249575,
+    "pLinf": 0.021168312229457302,
+    "uL2i": 0.006391053570892504,
+    "uLinfi": 0.03516500204854573,
+    "pL2i": 0.002708752715556091,
+    "pLinfi": 0.012233548079384975,
+    "eFp": 0.008485357600356175,
+    "eFvn": -0.013289723546565749,
+    "eFv": 0.02922235473551785,
+    "Fv": [
+     0.00478627417228,
+     -6.55229968242e-05,
+     2.8587712338e-22
+    ],
+    "Fv_exact": [
+     0.004930350627280885,
+     0.0,
+     0.0
+    ],
+    "Fp": [
+     3.43979598999e-19,
+     0.0241355373327,
+     -7.26487918695e-22
+    ],
+    "Fp_exact": [
+     0.0,
+     0.02466666666666666,
+     0.0
+    ]
+   },
+   {
+    "name": "hiemenz_t0_f0.9_N40_ma0.5_c1",
+    "kind": "hiemenz",
+    "tan": 0,
+    "f": 0.9,
+    "N": 40,
+    "bf": false,
+    "ma": 0.5,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.0025746926770147606,
+    "uLinf": 0.01953401830766675,
+    "pL2": 0.0015008622866740985,
+    "pLinf": 0.007702765989780499,
+    "uL2i": 0.0009934309334748382,
+    "uLinfi": 0.00626307636253592,
+    "pL2i": 0.0007043999733497697,
+    "pLinfi": 0.004165066681662647,
+    "eFp": 0.002273198398064296,
+    "eFvn": -0.00498422598596252,
+    "eFv": 0.008257398927292612,
+    "Fv": [
+     0.00244481937765,
+     -1.22869908582e-05,
+     -1.1769225144e-25
+    ],
+    "Fv_exact": [
+     0.0024651753136404426,
+     0.0,
+     0.0
+    ],
+    "Fp": [
+     3.03562262318e-20,
+     0.0124463560963,
+     2.97488006136e-25
+    ],
+    "Fp_exact": [
+     0.0,
+     0.012333333333333332,
+     0.0
+    ]
+   },
+   {
+    "name": "hiemenz_t0_f0.9_N80_ma0.5_c1",
+    "kind": "hiemenz",
+    "tan": 0,
+    "f": 0.9,
+    "N": 80,
+    "bf": false,
+    "ma": 0.5,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.00046233378924083956,
+    "uLinf": 0.004097522414036259,
+    "pL2": 0.0004701522119741284,
+    "pLinf": 0.003586044784366058,
+    "uL2i": 0.0002630140381982801,
+    "uLinfi": 0.0017770837478757848,
+    "pL2i": 0.00018321451884561663,
+    "pLinfi": 0.001135537051012128,
+    "eFp": 0.0005848909894759692,
+    "eFvn": -0.0017429215233844746,
+    "eFv": 0.002251358501658361,
+    "Fv": [
+     0.00122981266012,
+     -2.14830355653e-06,
+     -3.28484379505e-27
+    ],
+    "Fv_exact": [
+     0.0012325876568202213,
+     0.0,
+     0.0
+    ],
+    "Fp": [
+     1.31803547282e-19,
+     0.00619278218545,
+     8.29761488481e-27
+    ],
+    "Fp_exact": [
+     0.0,
+     0.006166666666666665,
+     0.0
+    ]
+   },
+   {
+    "name": "hiemenz_t0_f0.9_N160_ma0.5_c1",
+    "kind": "hiemenz",
+    "tan": 0,
+    "f": 0.9,
+    "N": 160,
+    "bf": false,
+    "ma": 0.5,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 9.18136733546228e-05,
+    "uLinf": 0.0008883875193292085,
+    "pL2": 0.00016382199092507022,
+    "pLinf": 0.0021389469835181455,
+    "uL2i": 6.772424968693949e-05,
+    "uLinfi": 0.000521500598489702,
+    "pL2i": 4.661214386318558e-05,
+    "pLinfi": 0.0002962408048225861,
+    "eFp": 0.00012788258872658737,
+    "eFvn": -0.0006592482389887496,
+    "eFv": 0.0006137603715526833,
+    "Fv": [
+     0.000615915571681,
+     -4.06290621079e-07,
+     -6.91302952409e-25
+    ],
+    "Fv_exact": [
+     0.0006162938284101107,
+     0.0,
+     0.0
+    ],
+    "Fp": [
+     -8.07579779849e-22,
+     0.00307792335992,
+     1.74611970112e-24
+    ],
+    "Fp_exact": [
+     0.0,
+     0.0030833333333333325,
+     0.0
+    ]
+   },
+   {
+    "name": "hiemenz_t1-3_f0.5_N20_ma0.5_c1",
+    "kind": "hiemenz",
+    "tan": 0.3333333333333333,
+    "f": 0.5,
+    "N": 20,
+    "bf": false,
+    "ma": 0.5,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.017333701235472187,
+    "uLinf": 0.12016499144115339,
+    "pL2": 0.006878730365587585,
+    "pLinf": 0.03421517582079061,
+    "uL2i": 0.00872568484294929,
+    "uLinfi": 0.049221786192567646,
+    "pL2i": 0.005063464477058507,
+    "pLinfi": 0.030167917220731665,
+    "eFp": 0.014449793210072497,
+    "eFvn": -0.005253212693345428,
+    "eFv": 0.01932288337591494,
+    "Fv": [
+     0.0049308533066,
+     0.00161432207806,
+     6.55520964784e-22
+    ],
+    "Fv_exact": [
+     0.0050190470603636355,
+     0.0016730156867878787,
+     0.0
+    ],
+    "Fp": [
+     -0.00875608927431,
+     0.0262682678229,
+     -1.56855757606e-21
+    ],
+    "Fp_exact": [
+     -0.008936315246913584,
+     0.026808945740740747,
+     0.0
+    ]
+   },
+   {
+    "name": "hiemenz_t1-3_f0.5_N40_ma0.5_c1",
+    "kind": "hiemenz",
+    "tan": 0.3333333333333333,
+    "f": 0.5,
+    "N": 40,
+    "bf": false,
+    "ma": 0.5,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.0027710858152544984,
+    "uLinf": 0.02169320507976325,
+    "pL2": 0.0018236420717263587,
+    "pLinf": 0.014109618414604477,
+    "uL2i": 0.0016784343248183937,
+    "uLinfi": 0.0120376967311187,
+    "pL2i": 0.0012326015387795612,
+    "pLinfi": 0.009691652267118125,
+    "eFp": 0.0027894006536226873,
+    "eFvn": -0.007017353432674952,
+    "eFv": 0.006679187971950965,
+    "Fv": [
+     0.00249863202199,
+     0.000813310436709,
+     1.22868723484e-22
+    ],
+    "Fv_exact": [
+     0.002509523530181818,
+     0.0008365078433939394,
+     0.0
+    ],
+    "Fp": [
+     -0.00440574891341,
+     0.0132172467402,
+     -4.16805174398e-22
+    ],
+    "Fp_exact": [
+     -0.004468157623456792,
+     0.013404472870370374,
+     0.0
+    ]
+   },
+   {
+    "name": "hiemenz_t1-3_f0.5_N80_ma0.5_c1",
+    "kind": "hiemenz",
+    "tan": 0.3333333333333333,
+    "f": 0.5,
+    "N": 80,
+    "bf": false,
+    "ma": 0.5,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.00056528292456943,
+    "uLinf": 0.004404613785467167,
+    "pL2": 0.0005379396711399411,
+    "pLinf": 0.0071270671232307094,
+    "uL2i": 0.00043565764736959044,
+    "uLinfi": 0.0029094227219528044,
+    "pL2i": 0.00030217221992926525,
+    "pLinfi": 0.0031481605119964753,
+    "eFp": 0.0004494513013448596,
+    "eFvn": -0.0035570805372576943,
+    "eFv": 0.0019929900838409624,
+    "Fv": [
+     0.00125374880022,
+     0.000412957057125,
+     2.39315098079e-23
+    ],
+    "Fv_exact": [
+     0.0012547617650909089,
+     0.00041825392169696966,
+     0.0
+    ],
+    "Fp": [
+     -0.00222924570657,
+     0.00668773711972,
+     2.99546997352e-23
+    ],
+    "Fp_exact": [
+     -0.002234078811728396,
+     0.006702236435185187,
+     0.0
+    ]
+   },
+   {
+    "name": "hiemenz_t1-3_f0.5_N160_ma0.5_c1",
+    "kind": "hiemenz",
+    "tan": 0.3333333333333333,
+    "f": 0.5,
+    "N": 160,
+    "bf": false,
+    "ma": 0.5,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.00012428679671389831,
+    "uLinf": 0.0009465717340640817,
+    "pL2": 0.0001736069824101588,
+    "pLinf": 0.002982969165541677,
+    "uL2i": 0.00010880128634262568,
+    "uLinfi": 0.0006957750603464181,
+    "pL2i": 7.481076472229181e-05,
+    "pLinfi": 0.0012271316025830705,
+    "eFp": 1.3912397008637807e-05,
+    "eFvn": -0.0014726249544798266,
+    "eFv": 0.0004977329391795604,
+    "Fv": [
+     0.000627376579996,
+     0.000208098974728,
+     6.81225979205e-24
+    ],
+    "Fv_exact": [
+     0.0006273808825454544,
+     0.00020912696084848483,
+     0.0
+    ],
+    "Fp": [
+     -0.00112034412795,
+     0.00336103238386,
+     1.48251167656e-22
+    ],
+    "Fp_exact": [
+     -0.001117039405864198,
+     0.0033511182175925934,
+     0.0
+    ]
+   },
+   {
+    "name": "hiemenz_t1_f0.5_N20_ma0.5_c1",
+    "kind": "hiemenz",
+    "tan": 1,
+    "f": 0.5,
+    "N": 20,
+    "bf": false,
+    "ma": 0.5,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.011393219828958866,
+    "uLinf": 0.0761541091006626,
+    "pL2": 0.006205965240175279,
+    "pLinf": 0.04036200601873801,
+    "uL2i": 0.004556339819362158,
+    "uLinfi": 0.016450405679347673,
+    "pL2i": 0.003860209524163009,
+    "pLinfi": 0.021585357667452225,
+    "eFp": 0.014052745466512204,
+    "eFvn": -0.046934133356003625,
+    "eFv": 0.0828741298449362,
+    "Fv": [
+     0.00341938446903,
+     0.00308644700439,
+     1.40265881122e-22
+    ],
+    "Fv_exact": [
+     0.0035468585529705,
+     0.003546858552970499,
+     0.0
+    ],
+    "Fp": [
+     -0.0195556627866,
+     0.0195556627866,
+     1.00234144368e-20
+    ],
+    "Fp_exact": [
+     -0.01958277675,
+     0.019582776750000003,
+     0.0
+    ]
+   },
+   {
+    "name": "hiemenz_t1_f0.5_N40_ma0.5_c1",
+    "kind": "hiemenz",
+    "tan": 1,
+    "f": 0.5,
+    "N": 40,
+    "bf": false,
+    "ma": 0.5,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.00200010015978074,
+    "uLinf": 0.012899963971924052,
+    "pL2": 0.001397036513429795,
+    "pLinf": 0.019135809256754146,
+    "uL2i": 0.0009582919516522632,
+    "uLinfi": 0.004180614624039171,
+    "pL2i": 0.0006690099054624807,
+    "pLinfi": 0.004253327288939093,
+    "eFp": 0.00048496133679162915,
+    "eFvn": -0.029857755480919086,
+    "eFv": 0.015884237656817627,
+    "Fv": [
+     0.00179821032209,
+     0.00169230908669,
+     1.540385315e-22
+    ],
+    "Fv_exact": [
+     0.00177342927648525,
+     0.0017734292764852496,
+     0.0
+    ],
+    "Fp": [
+     -0.00991003190482,
+     0.00991003190482,
+     2.33371878251e-21
+    ],
+    "Fp_exact": [
+     -0.009791388375,
+     0.009791388375000001,
+     0.0
+    ]
+   },
+   {
+    "name": "hiemenz_t1_f0.5_N80_ma0.5_c1",
+    "kind": "hiemenz",
+    "tan": 1,
+    "f": 0.5,
+    "N": 80,
+    "bf": false,
+    "ma": 0.5,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.00043658207248174633,
+    "uLinf": 0.002837706590431437,
+    "pL2": 0.000500081972006609,
+    "pLinf": 0.012950203295504796,
+    "uL2i": 0.00033503050499264893,
+    "uLinfi": 0.002305989805597728,
+    "pL2i": 0.00019779328849443763,
+    "pLinfi": 0.0015013646699933041,
+    "eFp": 0.0004824780281899943,
+    "eFvn": -0.012566768928146106,
+    "eFv": 0.006501370730780177,
+    "Fv": [
+     0.000892092915611,
+     0.000869806639683,
+     7.06350766481e-23
+    ],
+    "Fv_exact": [
+     0.0008867146382426252,
+     0.0008867146382426247,
+     0.0
+    ],
+    "Fp": [
+     -0.00491742707449,
+     0.00491742707449,
+     1.26953709637e-22
+    ],
+    "Fp_exact": [
+     -0.0048956941875,
+     0.004895694187500001,
+     0.0
+    ]
+   },
+   {
+    "name": "hiemenz_t1_f0.5_N160_ma0.5_c1",
+    "kind": "hiemenz",
+    "tan": 1,
+    "f": 0.5,
+    "N": 160,
+    "bf": false,
+    "ma": 0.5,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 8.628465795030435e-05,
+    "uLinf": 0.0006364857749828762,
+    "pL2": 0.0001504044980958677,
+    "pLinf": 0.005822530654962857,
+    "uL2i": 7.136540448450088e-05,
+    "uLinfi": 0.00046636753526053574,
+    "pL2i": 3.8704449573742784e-05,
+    "pLinfi": 0.00026490536235013477,
+    "eFp": 0.0009058397061022075,
+    "eFvn": -0.006980561485110227,
+    "eFv": 0.0013232542737203394,
+    "Fv": [
+     0.00044586552768,
+     0.000439675761628,
+     1.14236603607e-23
+    ],
+    "Fv_exact": [
+     0.0004433573191213125,
+     0.0004433573191213124,
+     0.0
+    ],
+    "Fp": [
+     -0.00244986794176,
+     0.00244986794176,
+     6.3218410908e-23
+    ],
+    "Fp_exact": [
+     -0.00244784709375,
+     0.0024478470937500003,
+     0.0
+    ]
+   },
+   {
+    "name": "hiemenz_t0_f0.5_N20_bf_ma0.5_c1",
+    "kind": "hiemenz",
+    "tan": 0,
+    "f": 0.5,
+    "N": 20,
+    "bf": true,
+    "ma": 0.5,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.016613341705003653,
+    "uLinf": 0.10235351442078627,
+    "pL2": 0.005503483261040326,
+    "pLinf": 0.02333222660440936,
+    "uL2i": 0.006982773940963439,
+    "uLinfi": 0.03662388477594419,
+    "pL2i": 0.0030252498559487583,
+    "pLinfi": 0.014489601599409367
+   },
+   {
+    "name": "hiemenz_t0_f0.5_N40_bf_ma0.5_c1",
+    "kind": "hiemenz",
+    "tan": 0,
+    "f": 0.5,
+    "N": 40,
+    "bf": true,
+    "ma": 0.5,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.002627371463824182,
+    "uLinf": 0.01963983491291994,
+    "pL2": 0.0015230531878801864,
+    "pLinf": 0.007853634932279217,
+    "uL2i": 0.0011305633619076013,
+    "uLinfi": 0.007981754183723112,
+    "pL2i": 0.0007630001075711224,
+    "pLinfi": 0.00486419272027929
+   },
+   {
+    "name": "hiemenz_t0_f0.5_N80_bf_ma0.5_c1",
+    "kind": "hiemenz",
+    "tan": 0,
+    "f": 0.5,
+    "N": 80,
+    "bf": true,
+    "ma": 0.5,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.0004731492541354915,
+    "uLinf": 0.004102067387420697,
+    "pL2": 0.0004745614728609444,
+    "pLinf": 0.003551084373846301,
+    "uL2i": 0.00028298026182508045,
+    "uLinfi": 0.0022334723078773775,
+    "pL2i": 0.00019534348648688786,
+    "pLinfi": 0.0014391260292125024
+   },
+   {
+    "name": "hiemenz_t0_f0.5_N160_bf_ma0.5_c1",
+    "kind": "hiemenz",
+    "tan": 0,
+    "f": 0.5,
+    "N": 160,
+    "bf": true,
+    "ma": 0.5,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 9.40521901245167e-05,
+    "uLinf": 0.0008888382319327005,
+    "pL2": 0.00016491058359587824,
+    "pLinf": 0.002127418096925073,
+    "uL2i": 7.087223083928758e-05,
+    "uLinfi": 0.0005954152496340897,
+    "pL2i": 5.02260610128664e-05,
+    "pLinfi": 0.00045398113006089717
+   },
+   {
+    "name": "hiemenz_t0_f0.1_N20_ma0_c1",
+    "kind": "hiemenz",
+    "tan": 0,
+    "f": 0.1,
+    "N": 20,
+    "bf": false,
+    "ma": 0,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.016447688744283817,
+    "uLinf": 0.10102191918180568,
+    "pL2": 0.005388547726682825,
+    "pLinf": 0.02241793665338561,
+    "uL2i": 0.0067126077811140265,
+    "uLinfi": 0.03601814340301738,
+    "pL2i": 0.0028638110137766968,
+    "pLinfi": 0.013310276544385503,
+    "eFp": 0.002476915737914588,
+    "eFvn": -0.04158299127826309,
+    "eFv": 0.03222328584742133,
+    "Fv": [
+     0.00477147852969,
+     -0.000205018727133,
+     2.60392542302e-23
+    ],
+    "Fv_exact": [
+     0.004930350627280885,
+     0.0,
+     0.0
+    ],
+    "Fp": [
+     1.62007598863e-19,
+     0.0239008697933,
+     -3.20512905775e-23
+    ],
+    "Fp_exact": [
+     0.0,
+     0.02466666666666666,
+     0.0
+    ]
+   },
+   {
+    "name": "hiemenz_t0_f0.1_N20_ma0.5_c0",
+    "kind": "hiemenz",
+    "tan": 0,
+    "f": 0.1,
+    "N": 20,
+    "bf": false,
+    "ma": 0.5,
+    "conv": false,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.019076654696885686,
+    "uLinf": 0.14225651902359016,
+    "pL2": 0.0075388366230104914,
+    "pLinf": 0.041405255688716176,
+    "uL2i": 0.008757763651793414,
+    "uLinfi": 0.05209056541092006,
+    "pL2i": 0.005361496507180266,
+    "pLinfi": 0.027043881086715467,
+    "eFp": 0.016074900580182856,
+    "eFvn": -0.027628462925592165,
+    "eFv": 0.04698939282714971,
+    "Fv": [
+     0.00469867644488,
+     -0.000136218009516,
+     7.22968030098e-23
+    ],
+    "Fv_exact": [
+     0.004930350627280885,
+     0.0,
+     0.0
+    ],
+    "Fp": [
+     1.55772107505e-19,
+     0.023322600835,
+     -2.55089014313e-22
+    ],
+    "Fp_exact": [
+     0.0,
+     0.02466666666666666,
+     0.0
+    ]
+   },
+   {
+    "name": "hiemenz_t0_f0.1_N20_ma0_c0",
+    "kind": "hiemenz",
+    "tan": 0,
+    "f": 0.1,
+    "N": 20,
+    "bf": false,
+    "ma": 0,
+    "conv": false,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.016447925016439456,
+    "uLinf": 0.10103585575242913,
+    "pL2": 0.0053889018634626015,
+    "pLinf": 0.02240988831854667,
+    "uL2i": 0.006712827279998608,
+    "uLinfi": 0.03602222657702711,
+    "pL2i": 0.002863802497825959,
+    "pLinfi": 0.013306773817546571,
+    "eFp": 0.002479941716946123,
+    "eFvn": -0.04158498605951568,
+    "eFv": 0.03227837659664664,
+    "Fv": [
+     0.00477120691298,
+     -0.000205028562104,
+     2.60399343945e-23
+    ],
+    "Fv_exact": [
+     0.004930350627280885,
+     0.0,
+     0.0
+    ],
+    "Fp": [
+     1.6198606493e-19,
+     0.0239007759768,
+     -3.2051335916e-23
+    ],
+    "Fp_exact": [
+     0.0,
+     0.02466666666666666,
+     0.0
+    ]
+   },
+   {
+    "name": "hiemenz_t0_f0.1_N40_ma0_c1",
+    "kind": "hiemenz",
+    "tan": 0,
+    "f": 0.1,
+    "N": 40,
+    "bf": false,
+    "ma": 0,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.0026081915151898185,
+    "uLinf": 0.019582090219537614,
+    "pL2": 0.0015108273764394106,
+    "pLinf": 0.0076247155870007525,
+    "uL2i": 0.0010879562190210354,
+    "uLinfi": 0.007650766722940392,
+    "pL2i": 0.0007431179522287256,
+    "pLinfi": 0.0047316994420008255,
+    "eFp": 0.0011930347955486959,
+    "eFvn": -0.021714036180068386,
+    "eFv": 0.008557241614305513,
+    "Fv": [
+     0.00244408021286,
+     -5.35289059506e-05,
+     -2.50220547461e-26
+    ],
+    "Fv_exact": [
+     0.0024651753136404426,
+     0.0,
+     0.0
+    ],
+    "Fp": [
+     7.7300857758e-20,
+     0.0124001446511,
+     3.07985596292e-26
+    ],
+    "Fp_exact": [
+     0.0,
+     0.012333333333333332,
+     0.0
+    ]
+   },
+   {
+    "name": "hiemenz_t0_f0.1_N40_ma0.5_c0",
+    "kind": "hiemenz",
+    "tan": 0,
+    "f": 0.1,
+    "N": 40,
+    "bf": false,
+    "ma": 0.5,
+    "conv": false,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.002847636990330137,
+    "uLinf": 0.02334016461811021,
+    "pL2": 0.001824045054124194,
+    "pLinf": 0.017730798466136358,
+    "uL2i": 0.0014319134693737388,
+    "uLinfi": 0.009219078612597154,
+    "pL2i": 0.0011351084823373707,
+    "pLinfi": 0.007564052991862595,
+    "eFp": 0.003352434931675426,
+    "eFvn": -0.011683759638849354,
+    "eFv": 0.011239580328072377,
+    "Fv": [
+     0.00243746777768,
+     -2.88025158322e-05,
+     -2.13381636318e-25
+    ],
+    "Fv_exact": [
+     0.0024651753136404426,
+     0.0,
+     0.0
+    ],
+    "Fp": [
+     7.64666041906e-20,
+     0.0123267490959,
+     6.35299239232e-26
+    ],
+    "Fp_exact": [
+     0.0,
+     0.012333333333333332,
+     0.0
+    ]
+   },
+   {
+    "name": "hiemenz_t0_f0.1_N40_ma0_c0",
+    "kind": "hiemenz",
+    "tan": 0,
+    "f": 0.1,
+    "N": 40,
+    "bf": false,
+    "ma": 0,
+    "conv": false,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.002608189506622372,
+    "uLinf": 0.019582257232192344,
+    "pL2": 0.0015108379250896276,
+    "pLinf": 0.007623529797700409,
+    "uL2i": 0.0010879567636906124,
+    "uLinfi": 0.007650781369286915,
+    "pL2i": 0.0007431180648354082,
+    "pLinfi": 0.004731645207700515,
+    "eFp": 0.0011928334237934174,
+    "eFvn": -0.02171414336907784,
+    "eFv": 0.008560807944842458,
+    "Fv": [
+     0.00244407142123,
+     -5.35291701903e-05,
+     -2.50221239122e-26
+    ],
+    "Fv_exact": [
+     0.0024651753136404426,
+     0.0,
+     0.0
+    ],
+    "Fp": [
+     7.73010267661e-20,
+     0.0124001419319,
+     3.07985606694e-26
+    ],
+    "Fp_exact": [
+     0.0,
+     0.012333333333333332,
+     0.0
+    ]
+   },
+   {
+    "name": "hiemenz_t0_f0.1_N80_ma0_c1",
+    "kind": "hiemenz",
+    "tan": 0,
+    "f": 0.1,
+    "N": 80,
+    "bf": false,
+    "ma": 0,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.00047020635848085804,
+    "uLinf": 0.00410042866572396,
+    "pL2": 0.00047322739894244695,
+    "pLinf": 0.003556107716233416,
+    "uL2i": 0.0002781994394280655,
+    "uLinfi": 0.002185446740209243,
+    "pL2i": 0.00019317378289882705,
+    "pLinfi": 0.0014116875389234764,
+    "eFp": 0.0012933608705201652,
+    "eFvn": -0.01097602595656469,
+    "eFv": 0.0023036703836110334,
+    "Fv": [
+     0.00122974818114,
+     -1.3528914115e-05,
+     -7.26221792749e-28
+    ],
+    "Fv_exact": [
+     0.0012325876568202213,
+     0.0,
+     0.0
+    ],
+    "Fp": [
+     6.53274527127e-21,
+     0.00618204016788,
+     8.93872744177e-28
+    ],
+    "Fp_exact": [
+     0.0,
+     0.006166666666666665,
+     0.0
+    ]
+   },
+   {
+    "name": "hiemenz_t0_f0.1_N80_ma0.5_c0",
+    "kind": "hiemenz",
+    "tan": 0,
+    "f": 0.1,
+    "N": 80,
+    "bf": false,
+    "ma": 0.5,
+    "conv": false,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.0005073663493172425,
+    "uLinf": 0.004674270083200719,
+    "pL2": 0.0005119951606090095,
+    "pLinf": 0.00862254055576857,
+    "uL2i": 0.0003255362274914652,
+    "uLinfi": 0.0026837124963879698,
+    "pL2i": 0.00024148082977112488,
+    "pLinfi": 0.0017196685989031176,
+    "eFp": 0.00043051225512371396,
+    "eFvn": -0.005048632054821588,
+    "eFv": 0.0029031649963563947,
+    "Fv": [
+     0.00122900925148,
+     -6.2228815546e-06,
+     -8.68233134185e-27
+    ],
+    "Fv_exact": [
+     0.0012325876568202213,
+     0.0,
+     0.0
+    ],
+    "Fp": [
+     6.39833276687e-21,
+     0.00617029195469,
+     1.35403953974e-27
+    ],
+    "Fp_exact": [
+     0.0,
+     0.006166666666666665,
+     0.0
+    ]
+   },
+   {
+    "name": "hiemenz_t0_f0.1_N80_ma0_c0",
+    "kind": "hiemenz",
+    "tan": 0,
+    "f": 0.1,
+    "N": 80,
+    "bf": false,
+    "ma": 0,
+    "conv": false,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.0004702062578900282,
+    "uLinf": 0.0041004286799875425,
+    "pL2": 0.0004732276990844746,
+    "pLinf": 0.003556107826249439,
+    "uL2i": 0.0002781993830503936,
+    "uLinfi": 0.0021854462665792636,
+    "pL2i": 0.00019317377205586866,
+    "pLinfi": 0.0014116877969075287,
+    "eFp": 0.0012933484343688165,
+    "eFvn": -0.010976035751973506,
+    "eFv": 0.0023039090441220027,
+    "Fv": [
+     0.00122974788697,
+     -1.35289261887e-05,
+     -7.26222029883e-28
+    ],
+    "Fv_exact": [
+     0.0012325876568202213,
+     0.0,
+     0.0
+    ],
+    "Fp": [
+     6.53275867823e-21,
+     0.00618204008854,
+     8.93872754849e-28
+    ],
+    "Fp_exact": [
+     0.0,
+     0.006166666666666665,
+     0.0
+    ]
+   },
+   {
+    "name": "hiemenz_t0_f0.1_N160_ma0_c1",
+    "kind": "hiemenz",
+    "tan": 0,
+    "f": 0.1,
+    "N": 160,
+    "bf": false,
+    "ma": 0,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 9.364481674627185e-05,
+    "uLinf": 0.0008886619184318355,
+    "pL2": 0.00016477816889155116,
+    "pLinf": 0.0021299198821753294,
+    "uL2i": 7.036187185572652e-05,
+    "uLinfi": 0.0005893678642254063,
+    "pL2i": 5.006656222607033e-05,
+    "pLinfi": 0.00044452047320268635,
+    "eFp": 0.0008498220404223392,
+    "eFvn": -0.005511376453099456,
+    "eFv": 0.0006275800442597152,
+    "Fv": [
+     0.000615907054702,
+     -3.39662729409e-06,
+     -9.35553645554e-27
+    ],
+    "Fv_exact": [
+     0.0006162938284101107,
+     0.0,
+     0.0
+    ],
+    "Fp": [
+     1.30497529115e-20,
+     0.00307533583187,
+     1.15152923494e-26
+    ],
+    "Fp_exact": [
+     0.0,
+     0.0030833333333333325,
+     0.0
+    ]
+   },
+   {
+    "name": "hiemenz_t0_f0.1_N160_ma0.5_c0",
+    "kind": "hiemenz",
+    "tan": 0,
+    "f": 0.1,
+    "N": 160,
+    "bf": false,
+    "ma": 0.5,
+    "conv": false,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 9.975765472181786e-05,
+    "uLinf": 0.001095836731558636,
+    "pL2": 0.0001692251653041236,
+    "pLinf": 0.004330820906443309,
+    "uL2i": 7.696511702656485e-05,
+    "uLinfi": 0.0007266178373248812,
+    "pL2i": 5.4910327912525706e-05,
+    "pLinfi": 0.00041625288586820484,
+    "eFp": 8.884596025394314e-05,
+    "eFvn": -0.0022929390646917874,
+    "eFv": 0.0007807862433930041,
+    "Fv": [
+     0.000615812634667,
+     -1.41312419449e-06,
+     -2.16048242332e-25
+    ],
+    "Fv_exact": [
+     0.0006162938284101107,
+     0.0,
+     0.0
+    ],
+    "Fp": [
+     1.30854106681e-20,
+     0.00307291927254,
+     7.06200364553e-25
+    ],
+    "Fp_exact": [
+     0.0,
+     0.0030833333333333325,
+     0.0
+    ]
+   },
+   {
+    "name": "hiemenz_t0_f0.1_N160_ma0_c0",
+    "kind": "hiemenz",
+    "tan": 0,
+    "f": 0.1,
+    "N": 160,
+    "bf": false,
+    "ma": 0,
+    "conv": false,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 9.364481221639648e-05,
+    "uLinf": 0.0008886619184318355,
+    "pL2": 0.00016477817799757003,
+    "pLinf": 0.002129919883976745,
+    "uL2i": 7.03618678590615e-05,
+    "uLinfi": 0.000589367815735344,
+    "pL2i": 5.006656121661794e-05,
+    "pLinfi": 0.00044452053240125373,
+    "eFp": 0.0008498213471849236,
+    "eFvn": -0.005511377497812173,
+    "eFv": 0.0006275955741897329,
+    "Fv": [
+     0.000615907045131,
+     -3.39662793794e-06,
+     -9.35553676368e-27
+    ],
+    "Fv_exact": [
+     0.0006162938284101107,
+     0.0,
+     0.0
+    ],
+    "Fp": [
+     1.30497509117e-20,
+     0.00307533582971,
+     1.15152922943e-26
+    ],
+    "Fp_exact": [
+     0.0,
+     0.0030833333333333325,
+     0.0
+    ]
+   },
+   {
+    "name": "homann_t0_f0.5_N20_ma0.5_c1",
+    "kind": "homann",
+    "tan": 0,
+    "f": 0.5,
+    "N": 20,
+    "bf": false,
+    "ma": 0.5,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.013395200385180515,
+    "uLinf": 0.04392170640719622,
+    "pL2": 0.011325984568988538,
+    "pLinf": 0.039298356993990376,
+    "uL2i": 0.002790376516772777,
+    "uLinfi": 0.007006169582352771,
+    "pL2i": 0.004551163651039337,
+    "pLinfi": 0.010332438659958743,
+    "eFp": 0.033458965635681556,
+    "eFvn": -0.14947956339866822,
+    "eFv": 0.04357705384286576,
+    "Fv": [
+     0.012547639129,
+     0.006273904611,
+     -0.00219255268244
+    ],
+    "Fv_exact": [
+     0.013119376938798388,
+     0.0065596884693991985,
+     0.0
+    ],
+    "Fp": [
+     1.58919298717e-15,
+     4.70076306576e-16,
+     0.08689441189
+    ],
+    "Fp_exact": [
+     0.0,
+     0.0,
+     0.08958333333333333
+    ]
+   },
+   {
+    "name": "homann_t0_f0.5_N40_ma0.5_c1",
+    "kind": "homann",
+    "tan": 0,
+    "f": 0.5,
+    "N": 40,
+    "bf": false,
+    "ma": 0.5,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.0028287709493140523,
+    "uLinf": 0.011463653403089994,
+    "pL2": 0.00366812288768658,
+    "pLinf": 0.017452339057038347,
+    "uL2i": 0.0007246347024621574,
+    "uLinfi": 0.0029096317168970966,
+    "pL2i": 0.0008750287111448285,
+    "pLinfi": 0.0027781378598500214,
+    "eFp": 0.002997226817657301,
+    "eFvn": -0.07862299593751941,
+    "eFv": 0.0124375712754798,
+    "Fv": [
+     0.0129561956759,
+     0.00647811803278,
+     -0.00115323497557
+    ],
+    "Fv_exact": [
+     0.013119376938798388,
+     0.0065596884693991985,
+     0.0
+    ],
+    "Fp": [
+     1.73230990394e-16,
+     -7.87120534553e-17,
+     0.0900929117084
+    ],
+    "Fp_exact": [
+     0.0,
+     0.0,
+     0.08958333333333333
+    ]
+   },
+   {
+    "name": "homann_t0_f0.5_N80_ma0.5_c1",
+    "kind": "homann",
+    "tan": 0,
+    "f": 0.5,
+    "N": 80,
+    "bf": false,
+    "ma": 0.5,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.000582707413632469,
+    "uLinf": 0.0034407212832269674,
+    "pL2": 0.0012025836414963605,
+    "pLinf": 0.008056303205108093,
+    "uL2i": 0.00020790544626484044,
+    "uLinfi": 0.0010092059741418607,
+    "pL2i": 0.0002104360115300628,
+    "pLinfi": 0.0008922859005585566,
+    "eFp": 0.0020729504415400355,
+    "eFvn": -0.03998090735628042,
+    "eFv": 0.00353681842393674,
+    "Fv": [
+     0.0130729736799,
+     0.00653649285265,
+     -0.000586436323985
+    ],
+    "Fv_exact": [
+     0.013119376938798388,
+     0.0065596884693991985,
+     0.0
+    ],
+    "Fp": [
+     -9.86272440872e-17,
+     2.01929784683e-17,
+     0.0903779870568
+    ],
+    "Fp_exact": [
+     0.0,
+     0.0,
+     0.08958333333333333
+    ]
+   },
+   {
+    "name": "homann_t1-3_f0.5_N20_ma0.5_c1",
+    "kind": "homann",
+    "tan": 0.3333333333333333,
+    "f": 0.5,
+    "N": 20,
+    "bf": false,
+    "ma": 0.5,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.014445524690023198,
+    "uLinf": 0.0567359482000879,
+    "pL2": 0.00991157213952163,
+    "pLinf": 0.038598840897522135,
+    "uL2i": 0.004464118001866439,
+    "uLinfi": 0.012249273335787703,
+    "pL2i": 0.004053390497750415,
+    "pLinfi": 0.011020515358979271,
+    "eFp": 0.04046386310759511,
+    "eFvn": -0.13562321998289326,
+    "eFv": 0.04914110206568496,
+    "Fv": [
+     0.0112897735452,
+     0.0109514781922,
+     0.00138804803198
+    ],
+    "Fv_exact": [
+     0.011934459393824115,
+     0.009860103763379535,
+     0.003286701254459845
+    ],
+    "Fp": [
+     -8.71571365245e-19,
+     -0.0319783152034,
+     0.0959349456101
+    ],
+    "Fp_exact": [
+     0.0,
+     -0.031503693395061656,
+     0.09451108018518496
+    ]
+   },
+   {
+    "name": "homann_t1-3_f0.5_N40_ma0.5_c1",
+    "kind": "homann",
+    "tan": 0.3333333333333333,
+    "f": 0.5,
+    "N": 40,
+    "bf": false,
+    "ma": 0.5,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.00288775732344189,
+    "uLinf": 0.0115124616895949,
+    "pL2": 0.0033141948641240613,
+    "pLinf": 0.01979588623102807,
+    "uL2i": 0.0009288122128471549,
+    "uLinfi": 0.003774325134488705,
+    "pL2i": 0.0008472699785574686,
+    "pLinfi": 0.003497124173537176,
+    "eFp": 0.0022462568523779376,
+    "eFvn": -0.08653304652653195,
+    "eFv": 0.012010922705079797,
+    "Fv": [
+     0.0117709696884,
+     0.0103851527431,
+     0.00201818724452
+    ],
+    "Fv_exact": [
+     0.011934459393824115,
+     0.009860103763379535,
+     0.003286701254459845
+    ],
+    "Fp": [
+     -7.76227958187e-19,
+     -0.0296237409994,
+     0.0888712229981
+    ],
+    "Fp_exact": [
+     0.0,
+     -0.031503693395061656,
+     0.09451108018518496
+    ]
+   },
+   {
+    "name": "homann_t1-3_f0.5_N80_ma0.5_c1",
+    "kind": "homann",
+    "tan": 0.3333333333333333,
+    "f": 0.5,
+    "N": 80,
+    "bf": false,
+    "ma": 0.5,
+    "conv": true,
+    "relax": 0.9,
+    "converged": true,
+    "uL2": 0.000581258209589508,
+    "uLinf": 0.003579845976061872,
+    "pL2": 0.001110355138273588,
+    "pLinf": 0.009771665384154946,
+    "uL2i": 0.00023433116495553003,
+    "uLinfi": 0.0011592306831635577,
+    "pL2i": 0.00020994976759781928,
+    "pLinfi": 0.0010717226234374338,
+    "eFp": 0.0021981453160886165,
+    "eFvn": -0.04223562347889583,
+    "eFv": 0.0038211123016558633,
+    "Fv": [
+     0.0118855421925,
+     0.0101052021964,
+     0.00266383286794
+    ],
+    "Fv_exact": [
+     0.011934459393824115,
+     0.009860103763379535,
+     0.003286701254459845
+    ],
+    "Fp": [
+     7.31377482999e-20,
+     -0.0327151899737,
+     0.098145569921
+    ],
+    "Fp_exact": [
+     0.0,
+     -0.031503693395061656,
+     0.09451108018518496
+    ]
+   }
+  ],
+  "metrics": {
+   "hiemenz_t0_f0.1_N20_ma0.5_c1_uL2": 0.01830487024617097,
+   "hiemenz_t0_f0.1_N20_ma0.5_c1_pL2i": 0.004783873562604572,
+   "hiemenz_t0_f0.1_N20_ma0.5_c1_eFv": 0.04497283966864064,
+   "hiemenz_t0_f0.1_N40_ma0.5_c1_uL2": 0.0028249428685789696,
+   "hiemenz_t0_f0.1_N40_ma0.5_c1_pL2i": 0.0010974329599570275,
+   "hiemenz_t0_f0.1_N40_ma0.5_c1_eFv": 0.011297098249501893,
+   "hiemenz_t0_f0.1_N80_ma0.5_c1_uL2": 0.0005061724341865355,
+   "hiemenz_t0_f0.1_N80_ma0.5_c1_pL2i": 0.0002398349416569217,
+   "hiemenz_t0_f0.1_N80_ma0.5_c1_eFv": 0.002943975830151021,
+   "hiemenz_t0_f0.1_N160_ma0.5_c1_uL2": 9.968429728720642e-05,
+   "hiemenz_t0_f0.1_N160_ma0.5_c1_pL2i": 5.4835262376913564e-05,
+   "hiemenz_t0_f0.1_N160_ma0.5_c1_eFv": 0.0007883388226749321,
+   "hiemenz_t0_f0.5_N20_ma0.5_c1_uL2": 0.016119049123769005,
+   "hiemenz_t0_f0.5_N20_ma0.5_c1_pL2i": 0.002587224726019192,
+   "hiemenz_t0_f0.5_N20_ma0.5_c1_eFv": 0.0326702115869027,
+   "hiemenz_t0_f0.5_N40_ma0.5_c1_uL2": 0.0025532806959940053,
+   "hiemenz_t0_f0.5_N40_ma0.5_c1_pL2i": 0.0007035585524135037,
+   "hiemenz_t0_f0.5_N40_ma0.5_c1_eFv": 0.008947187130424047,
+   "hiemenz_t0_f0.5_N80_ma0.5_c1_uL2": 0.000460144061531234,
+   "hiemenz_t0_f0.5_N80_ma0.5_c1_pL2i": 0.00018621991136703138,
+   "hiemenz_t0_f0.5_N80_ma0.5_c1_eFv": 0.0023682068971480827,
+   "hiemenz_t0_f0.5_N160_ma0.5_c1_uL2": 9.1972984634401e-05,
+   "hiemenz_t0_f0.5_N160_ma0.5_c1_pL2i": 4.801261170822409e-05,
+   "hiemenz_t0_f0.5_N160_ma0.5_c1_eFv": 0.0006349609684071162,
+   "hiemenz_t0_f0.9_N20_ma0.5_c1_uL2": 0.01621881554032938,
+   "hiemenz_t0_f0.9_N20_ma0.5_c1_pL2i": 0.002708752715556091,
+   "hiemenz_t0_f0.9_N20_ma0.5_c1_eFv": 0.02922235473551785,
+   "hiemenz_t0_f0.9_N40_ma0.5_c1_uL2": 0.0025746926770147606,
+   "hiemenz_t0_f0.9_N40_ma0.5_c1_pL2i": 0.0007043999733497697,
+   "hiemenz_t0_f0.9_N40_ma0.5_c1_eFv": 0.008257398927292612,
+   "hiemenz_t0_f0.9_N80_ma0.5_c1_uL2": 0.00046233378924083956,
+   "hiemenz_t0_f0.9_N80_ma0.5_c1_pL2i": 0.00018321451884561663,
+   "hiemenz_t0_f0.9_N80_ma0.5_c1_eFv": 0.002251358501658361,
+   "hiemenz_t0_f0.9_N160_ma0.5_c1_uL2": 9.18136733546228e-05,
+   "hiemenz_t0_f0.9_N160_ma0.5_c1_pL2i": 4.661214386318558e-05,
+   "hiemenz_t0_f0.9_N160_ma0.5_c1_eFv": 0.0006137603715526833,
+   "hiemenz_t1-3_f0.5_N20_ma0.5_c1_uL2": 0.017333701235472187,
+   "hiemenz_t1-3_f0.5_N20_ma0.5_c1_pL2i": 0.005063464477058507,
+   "hiemenz_t1-3_f0.5_N20_ma0.5_c1_eFv": 0.01932288337591494,
+   "hiemenz_t1-3_f0.5_N40_ma0.5_c1_uL2": 0.0027710858152544984,
+   "hiemenz_t1-3_f0.5_N40_ma0.5_c1_pL2i": 0.0012326015387795612,
+   "hiemenz_t1-3_f0.5_N40_ma0.5_c1_eFv": 0.006679187971950965,
+   "hiemenz_t1-3_f0.5_N80_ma0.5_c1_uL2": 0.00056528292456943,
+   "hiemenz_t1-3_f0.5_N80_ma0.5_c1_pL2i": 0.00030217221992926525,
+   "hiemenz_t1-3_f0.5_N80_ma0.5_c1_eFv": 0.0019929900838409624,
+   "hiemenz_t1-3_f0.5_N160_ma0.5_c1_uL2": 0.00012428679671389831,
+   "hiemenz_t1-3_f0.5_N160_ma0.5_c1_pL2i": 7.481076472229181e-05,
+   "hiemenz_t1-3_f0.5_N160_ma0.5_c1_eFv": 0.0004977329391795604,
+   "hiemenz_t1_f0.5_N20_ma0.5_c1_uL2": 0.011393219828958866,
+   "hiemenz_t1_f0.5_N20_ma0.5_c1_pL2i": 0.003860209524163009,
+   "hiemenz_t1_f0.5_N20_ma0.5_c1_eFv": 0.0828741298449362,
+   "hiemenz_t1_f0.5_N40_ma0.5_c1_uL2": 0.00200010015978074,
+   "hiemenz_t1_f0.5_N40_ma0.5_c1_pL2i": 0.0006690099054624807,
+   "hiemenz_t1_f0.5_N40_ma0.5_c1_eFv": 0.015884237656817627,
+   "hiemenz_t1_f0.5_N80_ma0.5_c1_uL2": 0.00043658207248174633,
+   "hiemenz_t1_f0.5_N80_ma0.5_c1_pL2i": 0.00019779328849443763,
+   "hiemenz_t1_f0.5_N80_ma0.5_c1_eFv": 0.006501370730780177,
+   "hiemenz_t1_f0.5_N160_ma0.5_c1_uL2": 8.628465795030435e-05,
+   "hiemenz_t1_f0.5_N160_ma0.5_c1_pL2i": 3.8704449573742784e-05,
+   "hiemenz_t1_f0.5_N160_ma0.5_c1_eFv": 0.0013232542737203394,
+   "hiemenz_t0_f0.5_N20_bf_ma0.5_c1_uL2": 0.016613341705003653,
+   "hiemenz_t0_f0.5_N20_bf_ma0.5_c1_pL2i": 0.0030252498559487583,
+   "hiemenz_t0_f0.5_N40_bf_ma0.5_c1_uL2": 0.002627371463824182,
+   "hiemenz_t0_f0.5_N40_bf_ma0.5_c1_pL2i": 0.0007630001075711224,
+   "hiemenz_t0_f0.5_N80_bf_ma0.5_c1_uL2": 0.0004731492541354915,
+   "hiemenz_t0_f0.5_N80_bf_ma0.5_c1_pL2i": 0.00019534348648688786,
+   "hiemenz_t0_f0.5_N160_bf_ma0.5_c1_uL2": 9.40521901245167e-05,
+   "hiemenz_t0_f0.5_N160_bf_ma0.5_c1_pL2i": 5.02260610128664e-05,
+   "hiemenz_t0_f0.1_N20_ma0_c1_uL2": 0.016447688744283817,
+   "hiemenz_t0_f0.1_N20_ma0_c1_pL2i": 0.0028638110137766968,
+   "hiemenz_t0_f0.1_N20_ma0_c1_eFv": 0.03222328584742133,
+   "hiemenz_t0_f0.1_N20_ma0.5_c0_uL2": 0.019076654696885686,
+   "hiemenz_t0_f0.1_N20_ma0.5_c0_pL2i": 0.005361496507180266,
+   "hiemenz_t0_f0.1_N20_ma0.5_c0_eFv": 0.04698939282714971,
+   "hiemenz_t0_f0.1_N20_ma0_c0_uL2": 0.016447925016439456,
+   "hiemenz_t0_f0.1_N20_ma0_c0_pL2i": 0.002863802497825959,
+   "hiemenz_t0_f0.1_N20_ma0_c0_eFv": 0.03227837659664664,
+   "hiemenz_t0_f0.1_N40_ma0_c1_uL2": 0.0026081915151898185,
+   "hiemenz_t0_f0.1_N40_ma0_c1_pL2i": 0.0007431179522287256,
+   "hiemenz_t0_f0.1_N40_ma0_c1_eFv": 0.008557241614305513,
+   "hiemenz_t0_f0.1_N40_ma0.5_c0_uL2": 0.002847636990330137,
+   "hiemenz_t0_f0.1_N40_ma0.5_c0_pL2i": 0.0011351084823373707,
+   "hiemenz_t0_f0.1_N40_ma0.5_c0_eFv": 0.011239580328072377,
+   "hiemenz_t0_f0.1_N40_ma0_c0_uL2": 0.002608189506622372,
+   "hiemenz_t0_f0.1_N40_ma0_c0_pL2i": 0.0007431180648354082,
+   "hiemenz_t0_f0.1_N40_ma0_c0_eFv": 0.008560807944842458,
+   "hiemenz_t0_f0.1_N80_ma0_c1_uL2": 0.00047020635848085804,
+   "hiemenz_t0_f0.1_N80_ma0_c1_pL2i": 0.00019317378289882705,
+   "hiemenz_t0_f0.1_N80_ma0_c1_eFv": 0.0023036703836110334,
+   "hiemenz_t0_f0.1_N80_ma0.5_c0_uL2": 0.0005073663493172425,
+   "hiemenz_t0_f0.1_N80_ma0.5_c0_pL2i": 0.00024148082977112488,
+   "hiemenz_t0_f0.1_N80_ma0.5_c0_eFv": 0.0029031649963563947,
+   "hiemenz_t0_f0.1_N80_ma0_c0_uL2": 0.0004702062578900282,
+   "hiemenz_t0_f0.1_N80_ma0_c0_pL2i": 0.00019317377205586866,
+   "hiemenz_t0_f0.1_N80_ma0_c0_eFv": 0.0023039090441220027,
+   "hiemenz_t0_f0.1_N160_ma0_c1_uL2": 9.364481674627185e-05,
+   "hiemenz_t0_f0.1_N160_ma0_c1_pL2i": 5.006656222607033e-05,
+   "hiemenz_t0_f0.1_N160_ma0_c1_eFv": 0.0006275800442597152,
+   "hiemenz_t0_f0.1_N160_ma0.5_c0_uL2": 9.975765472181786e-05,
+   "hiemenz_t0_f0.1_N160_ma0.5_c0_pL2i": 5.4910327912525706e-05,
+   "hiemenz_t0_f0.1_N160_ma0.5_c0_eFv": 0.0007807862433930041,
+   "hiemenz_t0_f0.1_N160_ma0_c0_uL2": 9.364481221639648e-05,
+   "hiemenz_t0_f0.1_N160_ma0_c0_pL2i": 5.006656121661794e-05,
+   "hiemenz_t0_f0.1_N160_ma0_c0_eFv": 0.0006275955741897329,
+   "homann_t0_f0.5_N20_ma0.5_c1_uL2": 0.013395200385180515,
+   "homann_t0_f0.5_N20_ma0.5_c1_pL2i": 0.004551163651039337,
+   "homann_t0_f0.5_N20_ma0.5_c1_eFv": 0.04357705384286576,
+   "homann_t0_f0.5_N40_ma0.5_c1_uL2": 0.0028287709493140523,
+   "homann_t0_f0.5_N40_ma0.5_c1_pL2i": 0.0008750287111448285,
+   "homann_t0_f0.5_N40_ma0.5_c1_eFv": 0.0124375712754798,
+   "homann_t0_f0.5_N80_ma0.5_c1_uL2": 0.000582707413632469,
+   "homann_t0_f0.5_N80_ma0.5_c1_pL2i": 0.0002104360115300628,
+   "homann_t0_f0.5_N80_ma0.5_c1_eFv": 0.00353681842393674,
+   "homann_t1-3_f0.5_N20_ma0.5_c1_uL2": 0.014445524690023198,
+   "homann_t1-3_f0.5_N20_ma0.5_c1_pL2i": 0.004053390497750415,
+   "homann_t1-3_f0.5_N20_ma0.5_c1_eFv": 0.04914110206568496,
+   "homann_t1-3_f0.5_N40_ma0.5_c1_uL2": 0.00288775732344189,
+   "homann_t1-3_f0.5_N40_ma0.5_c1_pL2i": 0.0008472699785574686,
+   "homann_t1-3_f0.5_N40_ma0.5_c1_eFv": 0.012010922705079797,
+   "homann_t1-3_f0.5_N80_ma0.5_c1_uL2": 0.000581258209589508,
+   "homann_t1-3_f0.5_N80_ma0.5_c1_pL2i": 0.00020994976759781928,
+   "homann_t1-3_f0.5_N80_ma0.5_c1_eFv": 0.0038211123016558633
+  },
+  "relax_dU": 2.554456336271904e-08
+ },
+ "figures": [],
+ "accepted_from": "33fd1a6_hk2v2506"
+}

@@ -1,0 +1,192 @@
+{
+ "id": "V2",
+ "TITLE": "periodic cylinder Re_D = 1, drag, no slip and free slip",
+ "STRESSES": [
+  "K3",
+  "K4",
+  "K8"
+ ],
+ "RELIES": [
+  "G1",
+  "G2",
+  "G3"
+ ],
+ "KIND": "case",
+ "TIER": 1,
+ "commit": "33fd1a6",
+ "suite": "4b60fef",
+ "status": "FAIL",
+ "started": "2026-12-04 21:19:12",
+ "seconds": 3345.7,
+ "cases": "/hfs2/work/workspace/scratch/ka_xt8786-ibm/suite_hk2/33fd1a6/V2",
+ "checks": [
+  {
+   "name": "runs not converged within 40000 iterations",
+   "status": "PASS",
+   "value": 0,
+   "ref": null,
+   "tol": "<= 0",
+   "note": ""
+  },
+  {
+   "name": "drag N = 321, noSlip, mergeAlpha 0.5, vs body-fitted M = 256",
+   "status": "PASS",
+   "value": 5.8350151602336,
+   "ref": 5.83958,
+   "tol": "0.3 %",
+   "note": "5.77171 5.81673 5.83180 5.83502; deviation -0.0782 %"
+  },
+  {
+   "name": "drag Richardson extrapolation, noSlip, mergeAlpha 0.5",
+   "status": "REPORT",
+   "value": 5.835880446619256,
+   "ref": 5.83958,
+   "tol": null,
+   "note": "observed order 2.25"
+  },
+  {
+   "name": "drag N = 321, noSlip, mergeAlpha 0, vs body-fitted M = 256",
+   "status": "PASS",
+   "value": 5.8349803484577,
+   "ref": 5.83958,
+   "tol": "0.3 %",
+   "note": "5.78361 5.82060 5.83188 5.83498; deviation -0.0788 %"
+  },
+  {
+   "name": "drag Richardson extrapolation, noSlip, mergeAlpha 0",
+   "status": "REPORT",
+   "value": 5.836145668805067,
+   "ref": 5.83958,
+   "tol": null,
+   "note": "observed order 1.88"
+  },
+  {
+   "name": "drag N = 321, freeSlip, mergeAlpha 0.5, vs body-fitted zero shear M = 256 (stress-free wall)",
+   "status": "PASS",
+   "value": 3.9989332241246998,
+   "ref": 4.00318,
+   "tol": "0.3 %",
+   "note": "3.96166 3.98877 3.99732 3.99893; deviation -0.106 %"
+  },
+  {
+   "name": "drag Richardson extrapolation, freeSlip, mergeAlpha 0.5",
+   "status": "REPORT",
+   "value": 3.9993065044713174,
+   "ref": 4.00318,
+   "tol": null,
+   "note": "observed order 2.43"
+  },
+  {
+   "name": "regression against baseline 8c6cc10 (12 metrics)",
+   "status": "FAIL",
+   "value": 65.19028277778098,
+   "ref": null,
+   "tol": "<= 1 (in units of the tolerance)",
+   "note": "rtol 1e-05, atol 0; worst freeSlip_N41_ma0.5"
+  }
+ ],
+ "data": {
+  "rows": [
+   {
+    "wall": "noSlip",
+    "N": 41,
+    "ma": 0.5,
+    "F": 5.771710361163,
+    "converged": true
+   },
+   {
+    "wall": "noSlip",
+    "N": 81,
+    "ma": 0.5,
+    "F": 5.816727246033901,
+    "converged": true
+   },
+   {
+    "wall": "noSlip",
+    "N": 161,
+    "ma": 0.5,
+    "F": 5.831795318498799,
+    "converged": true
+   },
+   {
+    "wall": "noSlip",
+    "N": 321,
+    "ma": 0.5,
+    "F": 5.8350151602336,
+    "converged": true
+   },
+   {
+    "wall": "freeSlip",
+    "N": 41,
+    "ma": 0.5,
+    "F": 3.9616627329478,
+    "converged": true
+   },
+   {
+    "wall": "freeSlip",
+    "N": 81,
+    "ma": 0.5,
+    "F": 3.9887667953343002,
+    "converged": true
+   },
+   {
+    "wall": "freeSlip",
+    "N": 161,
+    "ma": 0.5,
+    "F": 3.9973155779641,
+    "converged": true
+   },
+   {
+    "wall": "freeSlip",
+    "N": 321,
+    "ma": 0.5,
+    "F": 3.9989332241246998,
+    "converged": true
+   },
+   {
+    "wall": "noSlip",
+    "N": 41,
+    "ma": 0,
+    "F": 5.78361288572,
+    "converged": true
+   },
+   {
+    "wall": "noSlip",
+    "N": 81,
+    "ma": 0,
+    "F": 5.8205968872219,
+    "converged": true
+   },
+   {
+    "wall": "noSlip",
+    "N": 161,
+    "ma": 0,
+    "F": 5.831876631629299,
+    "converged": true
+   },
+   {
+    "wall": "noSlip",
+    "N": 321,
+    "ma": 0,
+    "F": 5.8349803484577,
+    "converged": true
+   }
+  ],
+  "metrics": {
+   "noSlip_N41_ma0.5": 5.771710361163,
+   "noSlip_N81_ma0.5": 5.816727246033901,
+   "noSlip_N161_ma0.5": 5.831795318498799,
+   "noSlip_N321_ma0.5": 5.8350151602336,
+   "freeSlip_N41_ma0.5": 3.9616627329478,
+   "freeSlip_N81_ma0.5": 3.9887667953343002,
+   "freeSlip_N161_ma0.5": 3.9973155779641,
+   "freeSlip_N321_ma0.5": 3.9989332241246998,
+   "noSlip_N41_ma0": 5.78361288572,
+   "noSlip_N81_ma0": 5.8205968872219,
+   "noSlip_N161_ma0": 5.831876631629299,
+   "noSlip_N321_ma0": 5.8349803484577
+  }
+ },
+ "figures": [],
+ "accepted_from": "33fd1a6_hk2v2506"
+}

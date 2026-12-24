@@ -60,11 +60,21 @@ def _parse_value(text, ncomp, size=None):
     raise ValueError('cannot parse value: ' + text[:60])
 
 
+def _ncomp(cls):
+    """components of a field class: vol/surface/point Scalar, Vector, SymmTensor (xx xy xz yy yz
+    zz), Tensor, SphericalTensor"""
+    for key, n in (('SymmTensor', 6), ('SphericalTensor', 1), ('Tensor', 9), ('Vector', 3)):
+        if key in cls:
+            return n
+    return 1
+
+
 def read_field(path):
-    """Returns (internal, {patch: values}). Vectors as (n,3)."""
+    """Returns (internal, {patch: values}). Vectors as (n,3), symmetric tensors as (n,6) in
+    OpenFOAM order xx xy xz yy yz zz, tensors as (n,9)."""
     s = _strip_comments(open(path).read())
     cls = re.search(r'class\s+(\w+)', s).group(1)
-    ncomp = 3 if 'Vector' in cls else 1
+    ncomp = _ncomp(cls)
     m = re.search(r'internalField\s+', s)
     start = m.end()
     end = s.find('boundaryField', start)

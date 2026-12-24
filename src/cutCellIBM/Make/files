@@ -1,6 +1,16 @@
+ibmBody/bodyMotion.C
+ibmBody/freeMotion.C
 ibmBody/ibmBody.C
 ibmBody/ibmBodies.C
 cutCellGeometry/cutCellGeometry.C
+cutCellGeometry/cutCellGeometryMoving.C
+cutCellGeometry/cutCellGeometryFreeMotion.C
+cutCellGeometry/cutCellGeometryWallFunction.C
 ibmMeanVelocityForce/ibmMeanVelocityForce.C
+ibmScalarTransport/ibmScalarTransport.C
+ibmScalarTransport/ibmScalarTransportList.C
+cutCellCorrectedSnGrad/cutCellCorrectedSnGrads.C
+ibmWallDist/ibmLevelSetPatchDistMethod.C
+linkedGroupPreconditioner/linkedGroupPreconditioner.C
 
 LIB = $(FOAM_USER_LIBBIN)/libcutCellIBM

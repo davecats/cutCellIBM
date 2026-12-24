@@ -3,6 +3,14 @@ cd "${0%/*}" || exit 1
 if [ -z "$CUTCELL_IBM_DIR" ]; then source etc/bashrc; fi
 set -e
 wmake libso src/cutCellIBM
+wmake libso src/cutCellIBMTurbulence
+wmake libso src/cutCellIBMAMR
 wmake applications/utilities/ibmSetGeometry
+wmake applications/utilities/ibmOrderTest
+wmake applications/utilities/ibmTruncationTC
+wmake applications/utilities/ibmFreeMotionTest
 wmake applications/solvers/ibmSimpleFoam
 wmake applications/solvers/ibmPimpleFoam
+wmake applications/solvers/pimpleDdtFoam
+wmake applications/utilities/ddtDeviation
+wmake applications/utilities/stiffFaceZone
