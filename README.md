@@ -52,13 +52,13 @@ and stays out of the repository.
 
 Each branch builds on the previous one; each carries its own methods document
 `doc/cutCellIBM.pdf` (source `doc/cutCellIBM.tex`) describing exactly the features it contains.
-You are on **`feature_sa_iddes`**: the hybrid RANS–LES models on top of the development branch
-`feature_iddes_from_scalar_secondOrder`. The development branch starts from `scalar_secondOrder`;
-`feature_amr`, `linked_solvers`, `convection_upwind`, `feature_free_motion` and `feature_bdf2` are
-merged into it.
+**`main`** is the current code since 2026-12-24: the development branch
+`feature_iddes_from_scalar_secondOrder` with `feature_sa_iddes`, `feature_amr`, `linked_solvers`,
+`convection_upwind`, `feature_free_motion` and `feature_bdf2` merged. The base version (static bodies,
+the former `main`) is commit b2bcad5; the branches below built on it one after the other:
 
 ```
-main ── movingBody ── scalar ── scalar_secondOrder ── fouling
+base ── movingBody ── scalar ── scalar_secondOrder ── fouling
                                         └── feature_iddes_from_scalar_secondOrder
                                               (+ feature_amr, linked_solvers, convection_upwind,
                                                  feature_free_motion, feature_bdf2)
@@ -67,7 +67,7 @@ main ── movingBody ── scalar ── scalar_secondOrder ── fouling
 
 | branch | adds | verified by |
 |---|---|---|
-| `main` | static cut-cell IBM: steady and transient solvers, analytic / STL / fraction-field bodies, no-slip and free-slip walls, constant-flow-rate forcing, forces | reference implementation of the same scheme: cylinder at Re_D = 1 (drag to 2e-6 transient, 7e-5 steady), STL and fraction-field bodies, two bodies (force balance exact), 4-rank parallel |
+| base (b2bcad5) | static cut-cell IBM: steady and transient solvers, analytic / STL / fraction-field bodies, no-slip and free-slip walls, constant-flow-rate forcing, forces | reference implementation of the same scheme: cylinder at Re_D = 1 (drag to 2e-6 transient, 7e-5 steady), STL and fraction-field bodies, two bodies (force balance exact), 4-rank parallel |
 | `movingBody` | rigid bodies moving through the fixed mesh (translating, oscillating, `Function1`, external, constant rotation about any point), periodic crossing | free stream preserved to 1e-15, oscillating cylinder force history to 7e-5 of the peak, Galilean-translated cylinder mean force to 1e-5; rotating wall: Σ S at round-off, Taylor–Couette |
 | `scalar` | passive scalars (any number), fixed-value or zero-flux walls per body and per scalar, disk sources, `fvOptions`, running budget | budgets close to 1e-11 (static) and 1e-10 (moving); moving bodies leave a swept-volume defect below 1e-4 of the content |
 | `scalar_secondOrder` | optional second-order wall treatment (`secondOrder true`, `cutCellCorrected` scheme, linearly exact pressure gradient), `ibmOrderTest` | manufactured Laplace / convection–diffusion problems: order 1 → 2 for Dirichlet walls; pressure gradient of a linear p exact to 4e-13; Taylor–Couette velocity order 1.9; forces and cut-cell pressure remain first order |
@@ -78,7 +78,7 @@ main ── movingBody ── scalar ── scalar_secondOrder ── fouling
 | `feature_bdf2` (merged) | backward (BDF2) for moving bodies: second old fluid fraction from the wall flux, `ddtCorr` in backward form (`ddtPhiCoeff` 1 until 2026-12-04, −1 after finding 45; since f2fca63 again 1, with `ddtCorrDiag positive` and `ddtCorrPressure`: finding 51), free bodies with BDF2, exact restart | oscillating cylinder about second order down to the linking floor; V6G Re 128 Ω +3.8, +0.5, +0.07 % at Δt, Δt/2, Δt/4 (Euler −7.1, −3.4 %) |
 | `feature_amr` | adaptive mesh refinement (`dynamicFvMesh ibmRefineFvMesh`, 2-D and 3-D): cut cells and `nCutCellLayers` layers around them at `maxLevel`, optional distance, box and solution-field regions, steady and transient, static and moving bodies, serial and parallel, optional dynamic load balancing (`enableBalancing`) (`doc/amr.md`) | byte-identical without `dynamicMeshDict`; moving cylinder within 1 % of the uniform mesh; Re 100 cylinder with 7× fewer cells than a fixed refined mesh: St equal, C_d −0.5 % (`doc/amr.md`) |
 
-**`main`** — static bodies
+**Base** — static bodies
 - Geometry from a level set: face fractions θ from edge crossings found by bisection, cell
   fractions α by sub-sampling, slivers (α < `alphaMin`) absorbed with all faces closed,
   coupled faces synchronised with the minimum after absorption.
@@ -132,7 +132,7 @@ temperature through deposit and wall, deposition driven by local wall shear into
 `alphaField` body, conservative handover of species when slivers are absorbed, quasi-steady
 outer loop (`doc/foulingPlan.md`, and the last chapter of `doc/cutCellIBM.pdf`).
 
-Known limitations of the early branches (`main` to `scalar_secondOrder`): first order in time,
+Known limitations of the early versions (base to `scalar_secondOrder`): first order in time,
 cut-cell pressure and forces first order, laminar only. On `feature_iddes_from_scalar_secondOrder`
 moving bodies are second order in time with backward, small cut cells are linked to a neighbour,
 and SA is available; the cut-cell pressure still converges below second order (1.1–1.4,
