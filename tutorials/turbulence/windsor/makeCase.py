@@ -129,14 +129,14 @@ def functions(kind, steady, t_avg):
     return "functions\n{\n%s}\n" % f
 
 
-def turbulence(d, kind, model):
+def turbulence(d, kind, model, hmax="maxDeltaxyz"):
     pre = "ibmSpalartAllmaras" if kind == "ibm" else "SpalartAllmaras"
     if model == "sa":
         s = "simulationType RAS;\nRAS { RASModel %s; turbulence on; printCoeffs on; }\n" % pre
     else:   # stock OpenFOAM v2412 has the enhanced shielding (ZDES2020) for DDES only
         m = pre + {"iddes": "IDDES", "ddes": "DDES"}[model]
-        delta = ("delta IDDESDelta;\n    IDDESDeltaCoeffs { hmax maxDeltaxyz; maxDeltaxyzCoeffs { } }"
-                 if model == "iddes" else "delta maxDeltaxyz;\n    maxDeltaxyzCoeffs { }")
+        delta = ("delta IDDESDelta;\n    IDDESDeltaCoeffs { hmax %s; %sCoeffs { } }" if model == "iddes"
+                 else "delta %s;\n    %sCoeffs { }") % (hmax, hmax)
         s = ("simulationType LES;\nLES\n{\n    LESModel %s;\n    turbulence on;\n    printCoeffs on;\n    %s\n"
              "    %sCoeffs { shielding ZDES2020; }\n}\n" % (m, delta, m))
     write_dict(d / "constant" / "turbulenceProperties", "dictionary", "turbulenceProperties", s)
@@ -151,6 +151,8 @@ def main():
     ap.add_argument("--finest", type=int, default=5, help="ibm: level of the wall cells (76.8 mm/2^finest)")
     ap.add_argument("--from", dest="src", type=Path, help="reconstructed steady case: a transient from its last time")
     ap.add_argument("--model", choices=("sa", "iddes", "ddes"), default="sa")
+    ap.add_argument("--delta", choices=("maxDeltaxyz", "SLADelta"), default="maxDeltaxyz",
+                    help="LES length; SLADelta (Shur et al. 2015): vorticity oriented, reduced in quasi-2D shear layers")
     ap.add_argument("--iterations", type=int, default=3000)
     ap.add_argument("--dt", type=float, default=1e-4)
     ap.add_argument("--end", type=float, default=1.3, help="transient: end time [s]; L/U = 0.0261 s")
@@ -191,7 +193,7 @@ def main():
         for f in ("U", "p", "nuTilda", "nut", "phi"):
             src = [last / (f + e) for e in ("", ".gz") if (last / (f + e)).exists()][0]
             shutil.copy2(src, d / "0" / src.name)
-    turbulence(d, a.kind, a.model)
+    turbulence(d, a.kind, a.model, a.delta)
     numerics(d, a.kind, steady)
     app = {("ibm", True): "ibmSimpleFoam", ("ibm", False): "ibmPimpleFoam",
            ("bf", True): "simpleFoam", ("bf", False): "pimpleFoam"}[a.kind, steady]
