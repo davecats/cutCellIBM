@@ -90,8 +90,9 @@ fill these gaps.
 | V16 | **new:** TMR bump-in-channel 2DBC, SA, Re 3·10⁶, wall function (§11) | K13 with curvature and pressure gradient | V15 | body-fitted OpenFOAM, same wall function; TMR CFL3D/FUN3D | 2 |
 | V17 | **new:** WMLES channel, IDDES in its wall-modelled LES branch, Re_τ 2003, wall-resolved (wr: body-fitted, immersed aligned and cut at 0.3) and wall-function (wf: body-fitted, immersed cut at 0.3) (iddesPlan §14) | K12 K13 with resolved turbulence | G11, V7 | body-fitted OpenFOAM (gate); DNS Hoyas & Jiménez 2006 (report) | 2 |
 | V18 | **new:** IDDES/DDES shielding, NACA 0012 at α 10°, isotropic immersed mesh (wall-function mesh h 2·10⁻³ locally, wall-resolved on HoreKa 2), from the SA state; standard shielding and `shielding ZDES2020`; body-fitted control with stock OpenFOAM on the snapped background mesh (iddesPlan §14) | shielding of attached boundary layers on ambiguous grids | G11, V8 | SA on the same mesh (gates for ZDES2020: C_l 2 %, C_d 5 %, boundary-layer ν_t 5 %, wall shear 2 %, LES share at the start 0.15; standard shielding and the body-fitted control REPORT); wall-resolved: gated against the stock control of the same grid (C_l, C_d, lower layer), upper layer REPORT (finding 47); stock OpenFOAM body-fitted | 2 |
+| W1 | **new:** Windsor body (AutoCFD case 1, no wheels, 2.5° yaw), Re 2.9·10⁶, steady SA and DDES with `shielding ZDES2020`; run by hand, `tutorials/turbulence/windsor`, no suite module (§12, W1) | STL body, wall functions, hybrid model with massive separation, K15 | V8 V9 V16 V18 G11 G12 | Loughborough experiment (forces, base and body pressure, PIV); body-fitted OpenFOAM on the workshop grid c1g1 (REPORT, no tolerances) | 3 |
 
-Tier 1: hours in total on hydra, the baseline before the AMR merge. Tier 2: days.
+Tier 1: hours in total on hydra, the baseline before the AMR merge. Tier 2: days. Tier 3 (vehicles): days per run.
 
 Classes (user, 2026-12-17, `doc/hpcBudgetPlan.md` D1): the gates G1–G12 and the verification cases
 V1–V5, V7, V12, V13, V15 are **strict**: tight solver tolerances, regression against the baseline gated,
@@ -1861,6 +1862,19 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
    α = 1.91, C_Lrms 0.069 at 1.9; here the threshold is slightly below 1.9. The means are judged at D/h 160, the
    r.m.s. and St are REPORT and not in the regression.
 
+59. **W1 Windsor body: drag of the hybrid runs too low, partly because of the wake grid** (2026-12-30, OPEN). With
+   4.8 mm cells in the wake C_D is 0.251 (body-fitted) and 0.263 (immersed) against 0.330; the wake is 9–14 cm too long and the base suction
+   too weak. `SLADelta` halves the eddy viscosity of the shear layer and leaves the drag (0.255): not a late switch from
+   RANS to LES. Shear layers at 2.4 mm (immersed, refined once by `ibmRefineFvMesh`): 0.292, the wake length and the side force
+   as measured. Left: 12 % in C_D, all of it base suction (0.040 in Cp); fluctuations too strong from x = 0.7 m on. The drag is not monotone in
+   the wake cells (0.281, 0.263, 0.292 at 9.6, 4.8, 2.4 mm): no extrapolation. Next: 1.2 mm with half the time step on
+   HoreKa 2 (user).
+60. **W1: lift too negative in every run** (2026-12-30, OPEN). C_L −0.13 to −0.17 against −0.038, body-fitted and immersed, SA
+   and hybrid. The measured suction on roof and sides is 0.03–0.05 stronger than in every run. Neither the immersed wall nor
+   the wake grid; cause not known.
+61. **The immersed solvers cannot start with an outlet condition that reads phi** (2026-12-24, OPEN). They evaluate U
+   before phi exists, so `inletOutlet` stops with an error; W1 uses `zeroGradient`.
+
 ### Decisions (2026-11-07)
 
 - **D1** Tier-1 baseline accepted from 5008932 (`validation/suite/baseline/`), V12 with its FAIL;
@@ -2020,3 +2034,30 @@ the 897 grid itself is +0.13 %, +0.16 % and −0.86 % off). Deviation from the 8
 - **Cost.** Immersed 87 core-h, body-fitted 44. The run with 5 levels at α = 10 took 36 of them because its C_D
   range stayed at 1.4·10⁻⁵, just above the limit; its cap is now 12,000 iterations (settled after 6000). The stalled run is
   capped at 5000 and left out of the regression metrics.
+
+### W1 Windsor body (2026-12-24 to 2026-12-30, code a6a86fb; documented without tolerances or baseline, user)
+
+Question: does the immersed wall give what a body-fitted grid gives on a vehicle, and how far are both from the
+experiment? Runs `~/runs/windsor`; set-up, coefficients and comparison in `tutorials/turbulence/windsor/`
+(`makeCase.py`, `coefficients.py`, `compare.py`); report chapter W1. Hybrid: DDES + ZDES2020 from the SA state, dt 10⁻⁴ s,
+forces over 0.3–1.0 s.
+
+| run | wake cells | C_D | C_L | C_S | base Cp | reversed flow to x |
+|---|---|---|---|---|---|---|
+| experiment | | 0.330 | −0.038 | 0.151 | −0.305 | 0.920 m |
+| SA, body-fitted 6.3 M (bf1_sa) | 4.8 mm | 0.370 | −0.151 | 0.132 | −0.338 | 0.835 |
+| SA, immersed 2.2 M (ibm4_sa) | 9.6 mm | 0.368 | −0.174 | 0.135 | −0.336 | 0.835 |
+| SA, immersed 9.0 M (ibm5_sa) | 4.8 mm | 0.361 | −0.160 | 0.137 | −0.338 | 0.830 |
+| hybrid, body-fitted (bf1_ddes) | 4.8 mm | 0.251 | −0.132 | 0.133 | −0.221 | 1.060 |
+| the same with SLADelta (bf1_ddes_sla) | 4.8 mm | 0.255 | −0.135 | 0.131 | −0.224 | 1.040 |
+| hybrid, immersed 2.2 M (ibm4_ddes) | 9.6 mm | 0.281 | −0.150 | 0.139 | −0.241 | 1.000 |
+| hybrid, immersed 9.0 M (ibm5_ddes) | 4.8 mm | 0.263 | −0.139 | 0.135 | −0.236 | 1.010 |
+| **hybrid, immersed 12.6 M (ibm6_ddes)** | 2.4 mm | **0.292** | −0.145 | 0.149 | −0.265 | 0.925 |
+
+- **Immersed = body-fitted** on the same wake cells: C_D −2.5 % (SA), +4.7 % (hybrid), body pressure within about 0.02; the deviation
+  from the experiment is four to six times larger. Findings 59 (drag) and 60 (lift) are open in both.
+- **Refining the shear layers** (`~/runs/windsor/post/mk6.sh`): the finished ibm5 mesh and fields, a field `meanShear` = |curl UMean|
+  behind the body (0.45 < x < 1.25 m, z > 0.03 m, 0 elsewhere) read by the `readFields` function object, and in `dynamicMeshDict`
+  `refineInterval 1; unrefine false; regions { shear { type field; field meanShear; lowerBound 200; level 5; } }` for one
+  time step; then a static mesh. `refineInterval 0` refines only from a level-0 mesh.
+- **Cost**: 7350 core-hours in all; the 12.6 M run 27.3 h on 96 cores of hydra (report, chapter Cost).

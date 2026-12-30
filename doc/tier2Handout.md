@@ -4,7 +4,19 @@ Branch `feature_iddes_from_scalar_secondOrder`, pushed to origin at 690bd53 (thi
 after). Main tree `~/Codes/openFoam.ibm`, built with OpenFOAM v2412 at 2190505 (2026-11-15; the last
 commit touching src, applications or tutorials, so it is the suite key). Nothing is running.
 
-## Status 2026-12-23 (latest; the sections below are the history)
+## Status 2026-12-30 (latest; the sections below are the history)
+
+- **Windsor body (W1, tier 3) documented** (user): immersed = body-fitted on the same wake cells (hybrid C_D 0.263 against 0.251), both
+  below the measured 0.330; shear layers refined once to 2.4 mm give 0.292 and the measured wake length and side force. Open:
+  the rest of the drag (finding 59) and the lift in every run (finding 60). No tolerances, no baseline.
+- Runs and scripts `~/runs/windsor` (`v2/` run scripts, `post/` sampling and the refinement `mk6.sh`); set-up and
+  comparison in `tutorials/turbulence/windsor/`. Local commits on `feature_sa_iddes`, not pushed, not merged.
+- Next: on HoreKa 2, once it is back: W1 with 1.2 mm wake cells and half the time step (estimate 20–30 M cells), the
+  V17 (161329) and V18 (153312) records; the same-host cost benchmark; the other physics cases at their next milestone; then
+  DrivAer. Optional, ask first: the outlet conditions that read phi (finding 61).
+- Local runs: from 2026-12-31 again 12 h with 4 h pauses.
+
+## Status 2026-12-23
 
 - **Finding 56 fixed** (a6a86fb, now the suite key): force jumps after adaptations in parallel runs. Coarsening left
   the coupled patches of the old velocities unevaluated; two smaller defects on reversed and new faces fixed with it
