@@ -2056,6 +2056,10 @@ forces over 0.3–1.0 s.
 
 - **Immersed = body-fitted** on the same wake cells: C_D −2.5 % (SA), +4.7 % (hybrid), body pressure within about 0.02; the deviation
   from the experiment is four to six times larger. Findings 59 (drag) and 60 (lift) are open in both.
+- **Instantaneous fields** (report Figs. 54, 55: |U|/U of bf1_ddes at 1.200 s and ibm5_ddes at 1.206 s, whole planes and zooms with the mesh;
+  planes `~/runs/windsor/post/instant`): same attached flow and separation; the immersed shear layers break up earlier; the
+  immersed pins (10 mm, four cells) shed vortices at 572 Hz, the body-fitted ones do not. Pin drag 0.0140 against 0.0119: 0.002 of the
+  0.012 between the two runs.
 - **Refining the shear layers** (`~/runs/windsor/post/mk6.sh`): the finished ibm5 mesh and fields, a field `meanShear` = |curl UMean|
   behind the body (0.45 < x < 1.25 m, z > 0.03 m, 0 elsewhere) read by the `readFields` function object, and in `dynamicMeshDict`
   `refineInterval 1; unrefine false; regions { shear { type field; field meanShear; lowerBound 200; level 5; } }` for one

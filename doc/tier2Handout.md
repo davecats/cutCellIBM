@@ -10,7 +10,7 @@ commit touching src, applications or tutorials, so it is the suite key). Nothing
   below the measured 0.330; shear layers refined once to 2.4 mm give 0.292 and the measured wake length and side force. Open:
   the rest of the drag (finding 59) and the lift in every run (finding 60). No tolerances, no baseline.
 - Runs and scripts `~/runs/windsor` (`v2/` run scripts, `post/` sampling and the refinement `mk6.sh`); set-up and
-  comparison in `tutorials/turbulence/windsor/`. Local commits on `feature_sa_iddes`, not pushed, not merged.
+  comparison in `tutorials/turbulence/windsor/`. Pushed on `feature_sa_iddes` (2026-12-30), not merged.
 - Next: on HoreKa 2, once it is back: W1 with 1.2 mm wake cells and half the time step (estimate 20–30 M cells), the
   V17 (161329) and V18 (153312) records; the same-host cost benchmark; the other physics cases at their next milestone; then
   DrivAer. Optional, ask first: the outlet conditions that read phi (finding 61).

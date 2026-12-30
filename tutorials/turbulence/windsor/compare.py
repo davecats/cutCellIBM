@@ -8,7 +8,8 @@
 EXP: the directory "Set B - Yawed Flow" of the data set (doi 10.17028/rd.lboro.13161284); STL: windsor.stl of
 the runs. Steady cases have no averages: their p and U are used. At most three hybrid cases in the line plots.
 coarse=CASE fine=CASE add the flow picture from the vtk cutting planes y0 and z194 (U, UMean) of the surfaces
-function object `planes`."""
+function object `planes`; instantBf=CASE instantIbm=CASE compare instantaneous |U| on the planes y0, z194 and z25
+of the function object `instant` (body-fitted, immersed)."""
 import csv
 import sys
 from pathlib import Path
@@ -147,7 +148,7 @@ def numbers(exp, out, cases):
 
 
 def figures(exp, out, cases):
-    planes = {n: cases.pop(n) for n in ("coarse", "fine") if n in cases}
+    planes = {n: cases.pop(n) for n in ("coarse", "fine", "instantBf", "instantIbm") if n in cases}
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -155,9 +156,9 @@ def figures(exp, out, cases):
     BLUE, ORANGE, GREEN, INK = "#2a78d6", "#eb6834", "#1baf7a", "#3b3b3b"
     m, base, R = numbers(exp, out, cases)
 
-    def save(f, name):
+    def save(f, name, dpi=200):
         for e in ("pdf", "png"):
-            f.savefig(Path(out) / (name + "." + e), dpi=200)
+            f.savefig(Path(out) / (name + "." + e), dpi=dpi)
 
     # base pressure and wake
     X, Y = grid()
@@ -205,52 +206,61 @@ def figures(exp, out, cases):
 
     if {"coarse", "fine"} <= set(planes):
         flow(planes, save, plt)
+    if {"instantBf", "instantIbm"} <= set(planes):
+        instant(planes, save, plt)
+
+
+def surface(case, name, ax, window, functionObject="planes"):
+    """polygons and cell values of a vtk cutting plane inside the window"""
+    import vtk
+    from vtk.util.numpy_support import vtk_to_numpy
+    r = vtk.vtkXMLPolyDataReader()
+    r.SetFileName(str(max(Path(case).glob("postProcessing/%s/*/%s.vtp" % (functionObject, name)))))
+    r.Update()
+    d = r.GetOutput()
+    P = vtk_to_numpy(d.GetPoints().GetData())[:, ax]
+    i, c = (vtk_to_numpy(x) for x in (d.GetPolys().GetOffsetsArray(), d.GetPolys().GetConnectivityArray()))
+    lo = np.array([P[c[a:b]].mean(0) for a, b in zip(i[:-1], i[1:])])
+    w = np.array(window) + [-0.05, 0.05, -0.05, 0.05]
+    k = np.where((lo[:, 0] > w[0]) & (lo[:, 0] < w[1]) & (lo[:, 1] > w[2]) & (lo[:, 1] < w[3]))[0]
+    D = d.GetCellData()
+    return [P[c[i[j]:i[j + 1]]] for j in k], {n: vtk_to_numpy(D.GetArray(n))[k] for n in ("U", "UMean") if D.HasArray(n)}
+
+
+def outline(stl, normal, at):
+    """closed curves in which a plane cuts an STL surface"""
+    import vtk
+    from vtk.util.numpy_support import vtk_to_numpy
+    r = vtk.vtkSTLReader()
+    r.SetFileName(str(stl))
+    q = vtk.vtkCutter()
+    q.SetInputConnection(r.GetOutputPort())
+    p = vtk.vtkPlane()
+    p.SetNormal(*normal)
+    p.SetOrigin(*at)
+    q.SetCutFunction(p)
+    s = vtk.vtkStripper()
+    s.SetInputConnection(q.GetOutputPort())
+    s.JoinContiguousSegmentsOn()
+    s.Update()
+    d = s.GetOutput()
+    if not d.GetNumberOfCells():
+        return []
+    P = vtk_to_numpy(d.GetPoints().GetData())
+    return [P[[d.GetCell(j).GetPointId(k) for k in range(d.GetCell(j).GetNumberOfPoints())]]
+            for j in range(d.GetNumberOfCells())]
 
 
 def flow(planes, save, plt):
     """instantaneous |U| on y = 0 and z = 0.194 m (fine), mesh and mean u/U behind the edge of the base (both)"""
-    import vtk
     from matplotlib.collections import PolyCollection
-    from vtk.util.numpy_support import vtk_to_numpy
-
-    def read(case, name, ax, window):
-        r = vtk.vtkXMLPolyDataReader()
-        r.SetFileName(str(max(Path(case).glob("postProcessing/planes/*/%s.vtp" % name))))
-        r.Update()
-        d = r.GetOutput()
-        P = vtk_to_numpy(d.GetPoints().GetData())[:, ax]
-        i, c = (vtk_to_numpy(x) for x in (d.GetPolys().GetOffsetsArray(), d.GetPolys().GetConnectivityArray()))
-        lo = np.array([P[c[a:b]].mean(0) for a, b in zip(i[:-1], i[1:])])
-        w = np.array(window) + [-0.05, 0.05, -0.05, 0.05]
-        k = np.where((lo[:, 0] > w[0]) & (lo[:, 0] < w[1]) & (lo[:, 1] > w[2]) & (lo[:, 1] < w[3]))[0]
-        return [P[c[i[j]:i[j + 1]]] for j in k], {n: vtk_to_numpy(d.GetCellData().GetArray(n))[k] for n in ("U", "UMean")}
-
-    def outline(stl, normal, at):
-        r = vtk.vtkSTLReader()
-        r.SetFileName(str(stl))
-        q = vtk.vtkCutter()
-        q.SetInputConnection(r.GetOutputPort())
-        p = vtk.vtkPlane()
-        p.SetNormal(*normal)
-        p.SetOrigin(*at)
-        q.SetCutFunction(p)
-        s = vtk.vtkStripper()
-        s.SetInputConnection(q.GetOutputPort())
-        s.JoinContiguousSegmentsOn()
-        s.Update()
-        d = s.GetOutput()
-        if not d.GetNumberOfCells():
-            return []
-        P = vtk_to_numpy(d.GetPoints().GetData())
-        return [P[[d.GetCell(j).GetPointId(k) for k in range(d.GetCell(j).GetNumberOfPoints())]]
-                for j in range(d.GetNumberOfCells())]
 
     f = plt.figure(figsize=(7.1, 5.6), constrained_layout=True)
     g = f.add_gridspec(3, 2, height_ratios=[1.0, 1.3, 1.6])
     for row, (name, ax2, normal, win, lab) in enumerate((("y0", (0, 2), (0, 1, 0), (-0.75, 1.75, 0, 0.5), "z [m]"),
                                                          ("z194", (0, 1), (0, 0, 1), (-0.75, 1.75, -0.33, 0.33), "y [m]"))):
         a = f.add_subplot(g[row, :])
-        v, d = read(planes["fine"], name, list(ax2), win)
+        v, d = surface(planes["fine"], name, list(ax2), win)
         h = a.add_collection(PolyCollection(v, array=np.linalg.norm(d["U"], axis=1)/UREF, cmap="Blues", clim=(0, 1.3),
                                             edgecolors="face", lw=0.1, rasterized=True))
         for part in ("windsor", "pins"):
@@ -262,7 +272,7 @@ def flow(planes, save, plt):
     win = (0.42, 0.68, 0.10, 0.22)
     for j, (n, t) in enumerate((("coarse", "4.8 mm behind the body"), ("fine", "2.4 mm in the shear layer"))):
         a = f.add_subplot(g[2, j])
-        v, d = read(planes[n], "z194", [0, 1], win)
+        v, d = surface(planes[n], "z194", [0, 1], win)
         h = a.add_collection(PolyCollection(v, array=d["UMean"][:, 0]/UREF, cmap="RdBu_r", clim=(-1.1, 1.1),
                                             edgecolors="0.35", lw=0.15))
         for o in outline(Path(planes[n]) / "constant/triSurface/windsor.stl", (0, 0, 1), (0, 0, ZPIV + 0.0003)):
@@ -270,6 +280,47 @@ def flow(planes, save, plt):
         a.set(xlim=win[:2], ylim=win[2:], aspect="equal", xlabel="x [m]", ylabel="y [m]", title="mean u/U and mesh, " + t)
     f.colorbar(h, ax=a, ticks=[-1, 0, 1])
     save(f, "Windsor_flow")
+
+
+def instant(pair, save, plt):
+    """instantaneous |U|/U, body-fitted against immersed: whole planes, and the mesh where the immersed wall is hardest"""
+    from matplotlib.collections import PolyCollection
+    planes = {"y0": ([0, 2], (0, 1, 0), "z [m]", "y = 0"), "z194": ([0, 1], (0, 0, 1), "y [m]", "z = 0.194 m"),
+              "z25": ([0, 1], (0, 0, 1), "y [m]", "z = 0.025 m")}
+
+    def draw(a, case, name, win, **kw):
+        ax2, normal, lab, _ = planes[name]
+        v, d = surface(case, name, ax2, win, "instant")
+        h = a.add_collection(PolyCollection(v, array=np.linalg.norm(d["U"], axis=1)/UREF, cmap="Blues", **{"clim": (0, 1.3), **kw}))
+        at = (0, 0.0003, 0.0253 if name == "z25" else ZPIV + 0.0003)
+        for part in ("windsor", "pins"):
+            for o in outline(Path(pair["instantIbm"]) / "constant/triSurface" / (part + ".stl"), normal, at):
+                a.fill(o[:, 0], o[:, ax2[1]], fc="#a8a8a8", ec="#3b3b3b", lw=0.8)
+        a.set(xlim=win[:2], ylim=win[2:], aspect="equal", xlabel="x [m]", ylabel=lab)
+        return h
+
+    who = (("body-fitted", pair["instantBf"]), ("immersed", pair["instantIbm"]))
+    wins = {"y0": (-0.7, 1.4, 0, 0.45), "z194": (-0.7, 1.4, -0.33, 0.33), "z25": (-0.7, 1.4, -0.33, 0.33)}
+    f, ax = plt.subplots(3, 2, figsize=(7.1, 4.6), constrained_layout=True, gridspec_kw={"height_ratios": [0.45, 0.66, 0.66]})
+    for i, (name, win) in enumerate(wins.items()):
+        for j, (n, c) in enumerate(who):
+            h = draw(ax[i, j], c, name, win, edgecolors="face", lw=0.1, rasterized=True)
+            ax[i, j].set_title(n + ", " + planes[name][3])
+            ax[i, j].label_outer()
+    f.colorbar(h, ax=ax, ticks=[0, .5, 1], label="|U|/U", location="bottom", shrink=0.4, aspect=30)
+    save(f, "Windsor_instant", 400)
+
+    zooms = (("y0", (-0.59, -0.51, 0.0, 0.08), "nose and floor"), ("y0", (-0.23, -0.15, 0.29, 0.37), "front of the roof"),
+             ("z194", (0.45, 0.53, 0.13, 0.21), "edge of the base"), ("z25", (0.13, 0.19, 0.13, 0.19), "mounting pin"))
+    f, ax = plt.subplots(2, 4, figsize=(7.1, 4.0), constrained_layout=True)
+    for j, (name, win, t) in enumerate(zooms):
+        for i, (n, c) in enumerate(who):
+            h = draw(ax[i, j], c, name, win, edgecolors="0.35", lw=0.15, clim=(0, 1.5))
+            ax[i, j].set(xticks=np.round(win[0] + np.array([0.01, win[1] - win[0] - 0.01]), 2),
+                         yticks=np.round(win[2] + np.array([0.01, win[3] - win[2] - 0.01]), 2))
+            ax[i, j].set_title("%s\n%s, %s" % (n, t, planes[name][3]), fontsize=7)
+    f.colorbar(h, ax=ax, ticks=[0, .5, 1, 1.5], label="|U|/U", location="bottom", shrink=0.4, aspect=30)
+    save(f, "Windsor_zoom", 300)
 
 
 if __name__ == "__main__":
