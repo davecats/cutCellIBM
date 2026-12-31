@@ -14,12 +14,12 @@
  ],
  "KIND": "gate",
  "TIER": 0,
- "commit": "a6a86fb",
- "suite": "a6a86fb",
+ "commit": "917173a",
+ "suite": "917173a",
  "status": "FAIL",
- "started": "2026-12-22 21:44:14",
- "seconds": 1214.5,
- "cases": "/home/ws/xt8786/runs/suite/a6a86fb/G12",
+ "started": "2026-12-31 10:29:42",
+ "seconds": 1237.0,
+ "cases": "/home/ws/xt8786/runs/suite/917173a/G12",
  "checks": [
   {
    "name": "a) refined once, steady cylinderRe1, 200 iterations: max |adaptive - static| / max |U|",
@@ -88,31 +88,31 @@
   {
    "name": "b) adaptive wake against the fixed mesh: |St/St_fixed - 1|",
    "status": "PASS",
-   "value": 0.006267123019084053,
+   "value": 0.006101617689963534,
    "ref": null,
    "tol": "<= 0.01",
-   "note": "adaptive 0.169495, fixed 0.170563, t 60-100"
+   "note": "adaptive 0.169817, fixed 0.17086, t 60-100"
   },
   {
    "name": "b) adaptive wake against the fixed mesh: |C_D/C_D_fixed - 1|",
    "status": "PASS",
-   "value": 0.0028867499035242217,
+   "value": 0.003411023396894697,
    "ref": null,
    "tol": "<= 0.005",
-   "note": "adaptive 1.50751, fixed 1.51187, t 60-100"
+   "note": "adaptive 1.49375, fixed 1.49886, t 60-100"
   },
   {
    "name": "b) adaptive wake against the fixed mesh: |C_Lamp/C_Lamp_fixed - 1|",
    "status": "PASS",
-   "value": 0.009159027501597583,
+   "value": 0.016514794567246138,
    "ref": null,
    "tol": "<= 0.03",
-   "note": "adaptive 0.315837, fixed 0.318757, t 60-100"
+   "note": "adaptive 0.308874, fixed 0.314061, t 60-100"
   },
   {
    "name": "b) median |dC_D| per step: adaptation steps / ordinary steps",
    "status": "PASS",
-   "value": 1.6726871634042937,
+   "value": 1.6489768571192247,
    "ref": null,
    "tol": "<= 5",
    "note": "before the flux projection after a change (finding 53): 32"
@@ -216,7 +216,7 @@
   {
    "name": "e) 4 ranks with load balancing against serial, 30 steps: max |dF|/|F|",
    "status": "PASS",
-   "value": 1.0264996921028939e-10,
+   "value": 4.925414232493555e-10,
    "ref": null,
    "tol": "<= 1e-08",
    "note": "1 redistributions; cells 1530 / 1530"
@@ -254,12 +254,12 @@
    "note": ""
   },
   {
-   "name": "regression against baseline 65016a7 (8 metrics)",
+   "name": "regression against baseline a6a86fb (8 metrics)",
    "status": "FAIL",
-   "value": 105992.42178146188,
+   "value": 22045.32961633903,
    "ref": null,
    "tol": "<= 1 (in units of the tolerance)",
-   "note": "rtol 1e-06, atol 0; worst h_dV"
+   "note": "rtol 1e-06, atol 0; worst b_adaptive_C_Lamp"
   }
  ],
  "data": {
@@ -279,16 +279,16 @@
   },
   "b": {
    "adaptive": {
-    "St": 0.16949451389146392,
-    "C_D": 1.5075059506848163,
-    "C_Lamp": 0.31583704282674563
+    "St": 0.16981742312633613,
+    "C_D": 1.4937467767164208,
+    "C_Lamp": 0.30887431111258024
    },
    "fixed": {
-    "St": 0.17056345605310888,
-    "C_D": 1.511870342249446,
-    "C_Lamp": 0.3187565427682744
+    "St": 0.17085994519041617,
+    "C_D": 1.4988594212710322,
+    "C_Lamp": 0.31406096340480194
    },
-   "kick": 1.6726871634042937
+   "kick": 1.6489768571192247
   },
   "f": {
    "U": 8.328635828376824e-13,
@@ -309,7 +309,7 @@
    "V": 6.022950436526303e-13
   },
   "e": {
-   "F": 1.0264996921028939e-10,
+   "F": 4.925414232493555e-10,
    "redistributions": 1,
    "cells": [
     1530,
@@ -322,16 +322,16 @@
    "continuity": 3.156091378086951e-14
   },
   "metrics": {
-   "b_adaptive_St": 0.16949451389146392,
-   "b_adaptive_C_D": 1.5075059506848163,
-   "b_adaptive_C_Lamp": 0.31583704282674563,
-   "b_fixed_St": 0.17056345605310888,
-   "b_fixed_C_D": 1.511870342249446,
-   "b_fixed_C_Lamp": 0.3187565427682744,
+   "b_adaptive_St": 0.16981742312633613,
+   "b_adaptive_C_D": 1.4937467767164208,
+   "b_adaptive_C_Lamp": 0.30887431111258024,
+   "b_fixed_St": 0.17085994519041617,
+   "b_fixed_C_D": 1.4988594212710322,
+   "b_fixed_C_Lamp": 0.31406096340480194,
    "d_rms": 0.006360644915456612,
    "h_dV": -0.002837999196635854
   }
  },
  "figures": [],
- "accepted_from": "a6a86fb"
+ "accepted_from": "917173a"
 }
