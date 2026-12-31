@@ -4,7 +4,15 @@ Branch `feature_iddes_from_scalar_secondOrder`, pushed to origin at 690bd53 (thi
 after). Main tree `~/Codes/openFoam.ibm`, built with OpenFOAM v2412 at 2190505 (2026-11-15; the last
 commit touching src, applications or tutorials, so it is the suite key). Nothing is running.
 
-## Status 2026-12-30 (latest; the sections below are the history)
+## Status 2026-12-31 (latest; the sections below are the history)
+
+- **Finding 62 fixed** (917173a, now the suite key; no solver source changed, no rebuild needed): the tutorial
+  `amr/cylinderRe100` (G12 b, e) lacked the `cutCellCorrected` schemes of the second-order walls. The suite now fails a run
+  with that solver warning. G12 at 917173a passes every check; baseline re-accepted from it (user). b) moved by up to 0.9 % in
+  C_D, 2.2 % in the C_L amplitude, 0.2 % in St; the NeoN port has to compare b) and e) with the new values.
+- The threaded geometry library of the NeoN port (a5ba6e5) is not merged (user, 2026-12-30).
+
+## Status 2026-12-30
 
 - **Windsor body (W1, tier 3) documented** (user): immersed = body-fitted on the same wake cells (hybrid C_D 0.263 against 0.251), both
   below the measured 0.330; shear layers refined once to 2.4 mm give 0.292 and the measured wake length and side force. Open:

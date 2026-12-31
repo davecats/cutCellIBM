@@ -361,7 +361,8 @@ All runs are in `/home/ws/xt8786/runs/amr_study` (scripts `regression.sh`,
 
 Re 100 cylinder (`tutorials/amr/cylinderRe100`, blockage D/H = 1/12). These runs predate 2026-12-20, when the tutorial moved from
 Euler and Gauss-Seidel for U to backward and PBiCGStab (README section 4; gate G12 checks the
-adaptive wake with the new settings). The adaptive run is
+adaptive wake with the new settings), and 2026-12-31, when it got the `cutCellCorrected` schemes that
+the second-order walls need (`doc/validationSuite.md`, finding 62). The adaptive run is
 compared with a reference that uses the same rules but level 3 everywhere and
 no adaptation (`regions near distance 100`, `refineInterval 0`). Both use D/32 at the wall
 and D/16 in the wake, and are evaluated over t = 60–100 (Strouhal number from the peak of

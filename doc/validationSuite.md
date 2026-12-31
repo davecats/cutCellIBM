@@ -1874,6 +1874,21 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
    the wake grid; cause not known.
 61. **The immersed solvers cannot start with an outlet condition that reads phi** (2026-12-24, OPEN). They evaluate U
    before phi exists, so `inletOutlet` stops with an error; W1 uses `zeroGradient`.
+62. **G12 b), e): the tutorial `amr/cylinderRe100` ran with schemes that do not fit the second-order walls: RESOLVED, 917173a**
+   (2026-12-31, found through the NeoN port). `secondOrder true` (default since 2026-11-03) needs `cutCellCorrected` in
+   `laplacianSchemes` and `snGradSchemes`; the tutorial still had `corrected`. The solver warned in the logs, nobody read it. Of
+   28,994 stored suite logs only the four runs of this tutorial in each G12 have the warning. Fixed in the tutorial; the suite now
+   fails a run whose log has it (`common.check_schemes`). No solver source changed. G12 at 917173a (hydra, 21 min): every check PASS.
+
+   | b) Re 100 | a6a86fb | 917173a | change |
+   |---|---|---|---|
+   | St adaptive / fixed | 0.16949 / 0.17056 | 0.16982 / 0.17086 | +0.19 / +0.17 % |
+   | C_D adaptive / fixed | 1.5075 / 1.5119 | 1.4937 / 1.4989 | −0.91 / −0.86 % |
+   | C_L amplitude adaptive / fixed | 0.3158 / 0.3188 | 0.3089 / 0.3141 | −2.2 / −1.5 % |
+   | adaptive against fixed: St, C_D, C_L amplitude | 0.63, 0.29, 0.92 % | 0.61, 0.34, 1.65 % | limits 1, 0.5, 3 % |
+
+   e) with load balancing 1.0e-10 → 4.9e-10 (limit 1e-8); the metrics of all other parts identical. Baseline re-accepted from
+   917173a (user, 2026-12-31).
 
 ### Decisions (2026-11-07)
 
