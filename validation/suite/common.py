@@ -155,11 +155,21 @@ def done(cwd, log):
     return REUSE and f.exists() and "\nEnd" in f.read_text()[-2000:]
 
 
+def check_schemes(cwd, log):
+    """the solver only warns when its schemes do not fit the second-order walls: an error here"""
+    f = Path(cwd) / log
+    if f.exists():
+        with open(f, errors="replace") as fh:
+            if "needs cutCellCorrected" in fh.read(100000):   # printed when the geometry is built
+                raise RunError("%s: laplacianSchemes/snGradSchemes need cutCellCorrected (secondOrder true)" % f)
+
+
 def sh(cmd, cwd, log, timeout=None, np_=1):
     """run cmd (a shell string) in the OpenFOAM environment of this project; output to cwd/log.
     With np_ > 1 the command is wrapped in decomposePar / mpirun -parallel."""
     cwd = Path(cwd)
     if done(cwd, log):
+        check_schemes(cwd, log)
         return 0.0
     if ONLY and cwd.name not in ONLY:
         raise SkipRun("%s in %s (not in --only, not done)" % (cmd.split()[0], cwd.name))
@@ -173,6 +183,7 @@ def sh(cmd, cwd, log, timeout=None, np_=1):
     if r.returncode != 0:
         tail = "".join((cwd / log).read_text().splitlines(True)[-15:])
         raise RunError("%s failed in %s (exit %d):\n%s" % (cmd, cwd, r.returncode, tail))
+    check_schemes(cwd, log)
     return time.time() - t0
 
 
