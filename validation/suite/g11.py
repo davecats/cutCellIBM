@@ -28,7 +28,10 @@ c) Decomposition: the slab of b) with the walls cut at fluid fraction 0.3 (linke
    20 steps of IDDES serial and on 4 ranks (2 x 2 along the walls: processor faces through the
    cut cells; 4 slabs across the channel), every solve converged (relTol 0): U, nuTilda, nut,
    dTilda equal to the solver tolerance (with relTol 0.01 in the first pressure corrector the
-   decomposition-dependent partial solve gave 8e-8 in U, SA and IDDES alike).
+   decomposition-dependent partial solve gave 8e-8 in U, SA and IDDES alike). The same for a
+   curved wall: a cylinder in a periodic 2-D box on 2 x 2 ranks, standard and ZDES2020
+   shielding. Along a plane wall a wrong neighbour value of y changes the length of grad y and
+   not its direction, which hid finding 63 (the filter width off by 6 % at processor faces).
 
 d) Moving body, restart: G10 (oscillating cylinder, cells change status every few steps) with
    ibmSpalartAllmarasIDDES: continuous run and restart at t 2.5 agree at t 2.525 to the precision
@@ -356,6 +359,39 @@ def run_c(ctx, res):
         for f in ("U", "nuTilda", "nut", "dTilda"):
             res.le("c) %s: max |%s_np4 - %s_serial| / max |%s|" % (lab, f, f, f), m["%s_%s" % (key, f)],
                    TOL_C, "%d steps of %g, linked cut cells at fluid fraction 0.3" % (n, end/n))
+
+    # curved wall: cylinder (radius 1, periodic 10 x 10 box, 21 x 21 cells), processor faces through it
+    dt, n = 0.05, 20
+    shieldings = {"standard": {}, "ZDES2020": {"shielding": "ZDES2020"}}
+
+    def curved(job):
+        sh, np_ = job
+        d = base / ("curved_%s_np%d" % (sh, np_))
+        if not (d / "system").exists():
+            common.copy_case(common.TUTORIALS / "cylinderRe1_pimple", d)
+            common.set_keys(d / "system" / "blockMeshDict", nx=21, ny=21)
+            g10.setup(d)
+            model(d, "ibmSpalartAllmarasIDDES", writeLengthScale=True, **shieldings[sh])
+            common.set_time_scheme(d, "backward", ddt_corr=True)
+            common.set_keys(d / "system" / "fvSolution", nOuterCorrectors=3)
+            common.set_keys(d / "system" / "controlDict", deltaT=dt, endTime=n*dt, writeControl="timeStep",
+                            writeInterval=n, writeFormat="ascii", writePrecision=17)
+            common.write_dict(d / "system" / "decomposeParDict", "dictionary", "decomposeParDict",
+                              "numberOfSubdomains 4;\nmethod simple;\ncoeffs { n (2 2 1); }\n")
+        common.sh("blockMesh", d, "log.blockMesh")
+        if np_ > 1:
+            common.sh("decomposePar", d, "log.decomposePar")
+        common.sh("ibmPimpleFoam", d, "log.ibmPimpleFoam", np_=np_)
+        if np_ > 1:
+            common.sh("reconstructPar -latestTime", d, "log.reconstructPar")
+        return {f: np.asarray(read_field(d / ("%g" % (n*dt)) / f)[0]) for f in ("U", "nuTilda", "nut", "dTilda")}
+    jobs = [(sh, k) for sh in shieldings for k in (1, 4)]
+    F = dict(zip(jobs, common.pmap(curved, jobs, max(1, ctx.jobs // 4))))
+    for sh in shieldings:
+        for f, v in F[sh, 1].items():
+            m["curved_%s_%s" % (sh, f)] = float(np.abs(F[sh, 4][f] - v).max()/np.abs(v).max())
+            res.le("c) cylinder, shielding %s, 2 x 2 ranks: max |%s_np4 - %s_serial| / max |%s|" % (sh, f, f, f),
+                   m["curved_%s_%s" % (sh, f)], TOL_C, "curved wall (finding 63), %d steps of %g" % (n, dt))
 
 
 def run_d(ctx, res):
