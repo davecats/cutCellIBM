@@ -65,7 +65,7 @@ fill these gaps.
 | G8 | decomposition: cylinderRe1 and channelSA (linked, wall law) serial vs 4 and 6 ranks, cylinderRe1 on 5 slabs that split linked groups, converged | ≤ 10⁻⁸ relative in the forces |
 | G9 | stagnation flow onto a plane wall, exact NS solution (Hiemenz 2-D: tan α = 0 at cut fractions 0.1, 0.5, 0.9 and tan α = 1/3, 1; Homann 3-D: tan α = 0, 1/3), §11 | order ≥ 1.8 (L2 of u and p), ≥ 1.5 (tangential wall shear); errors within 1 % of the stored baseline |
 | G10 | turbulence model with a moving body: oscillating cylinder with ibmSpalartAllmaras (ν 0.01), continuous run against a restart at t 2.5, compared at 2.525 (the wall distance must follow the geometry; added 2026-12-01) | ν̃, ν_t ≤ 10⁻⁹ of their maximum; self-consistency, no baseline |
-| G11 | hybrid RANS-LES (`ibmSpalartAllmarasIDDES`, `ibmSpalartAllmarasDDES`, branch `feature_sa_iddes`, iddesPlan §14): a) RANS limit (IDDES fe false, DDES with Δ > y) = ibmSpalartAllmaras to the bit; b) immersed = body-fitted dTilda on a 3-D channel slab, IDDES filter width = stock OpenFOAM; c) serial vs 4 ranks with linked cut cells; d) G10 cylinder with IDDES, restart vs continuous; e) enhanced shielding `shielding ZDES2020` (Deck & Renard 2020): Cd3 0 = standard shielding, f_P = stock OpenFOAM v2412 away from the walls, immersed = body-fitted, serial vs 4 ranks (added 2026-12-02, e) 2026-12-04) | a) 0; b) 10⁻¹⁰, filter width 10⁻¹²; c), d) 10⁻⁹; e1) 10⁻¹⁴, e2) 10⁻¹⁰; no baseline |
+| G11 | hybrid RANS-LES (`ibmSpalartAllmarasIDDES`, `ibmSpalartAllmarasDDES`, branch `feature_sa_iddes`, iddesPlan §14): a) RANS limit (IDDES fe false, DDES with Δ > y) = ibmSpalartAllmaras to the bit; b) immersed = body-fitted dTilda on a 3-D channel slab, IDDES filter width = stock OpenFOAM; c) serial vs 4 ranks with linked cut cells, and a cylinder (curved wall, finding 63); d) G10 cylinder with IDDES, restart vs continuous; e) enhanced shielding `shielding ZDES2020` (Deck & Renard 2020): Cd3 0 = standard shielding, f_P = stock OpenFOAM v2412 away from the walls, immersed = body-fitted, serial vs 4 ranks (added 2026-12-02, e) 2026-12-04) | a) 0; b) 10⁻¹⁰, filter width 10⁻¹²; c), d) 10⁻⁹; e1) 10⁻¹⁴, e2) 10⁻¹⁰; no baseline |
 | G12 | adaptive mesh refinement (`ibmRefineFvMesh`, 2-D, 2026-12-20, `doc/amrTier2Plan.md` §2): a) refined once (distance and box regions) = its state after the first step continued static on the written mesh, steady cylinderRe1 and transient cylinderRe1_pimple; b) adaptive Re 100 wake (vorticity region) against the fixed mesh of the same rules, and the force change at adaptation steps; c) free stream around a translating body with refinement and coarsening, and with boxes refined across both cyclic pairs (finding 55); d) oscillating cylinder against the uniform mesh at the finest level; e) 4 ranks with load balancing against serial, and the oscillating cylinder through refinement and coarsening on 4 ranks against serial (finding 56); f) restart; g) a) with IDDES; h) free cylinder (Re 20) with the band following it against the uniform mesh, the velocity change over the adaptation steps, restart after an adaptation (2026-12-21, finding 54) | a), g) 1e-10; b) St 1 %, C_D 0.5 %, C_L amplitude 3 %, adaptation-step change ≤ 5 × ordinary (user); c) 1e-10; d) 1 %; e) 1e-8; f) 1e-9; h) 1 %, 0.5 % (user), restart 1e-9 |
 
 ## 4. Validation cases
@@ -1889,6 +1889,19 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
 
    e) with load balancing 1.0e-10 → 4.9e-10 (limit 1e-8); the metrics of all other parts identical. Baseline re-accepted from
    917173a (user, 2026-12-31).
+63. **Wall normal of the hybrid models wrong along processor cuts: RESOLVED, 6a4db16** (2027-01-01, found by the NeoN port: G12 g) on
+   2 ranks 1.2e-7 from serial in the force; runs `~/runs/decomp`). `ibmLevelSet` stored on the processor patches the wall distance of
+   the face centres; OpenFOAM expects the value of the neighbour cell there. grad(y), and with it the wall normal of the IDDES
+   filter width and of the ZDES2020 shielding, was wrong in the cells along a cut. Now the coupled patches are evaluated.
+   - Affected: parallel runs with IDDES or ZDES2020 and a curved (or oblique) immersed wall. Not: serial runs, SA, standard DDES (old and new
+     bit-identical), walls parallel to the grid (only the length of grad y was wrong, not its direction). No AMR needed.
+   - Size: cylinder on 21 x 21 cells, 2 and 4 ranks: dTilda up to 6 % off in cells along the cut, forces 6e-8 to 9e-7 from serial;
+     now 1.6e-10. W1 (ibm5_ddes, 96 ranks, old against new library from t 1.2061): after one step dTilda > 1 % off in 0.023 % of the
+     cells, nut in 0.0005 %; over 139 steps the force differs by at most 8e-6 of the drag (its own r.m.s. 3 %): W1 stands. V17: plane
+     walls, not affected. V18 (airfoil, IDDES and ZDES2020): affected in principle, not measured.
+   - Why G11 missed it: its serial/parallel checks had plane walls only. New in c): a cylinder on 2 x 2 ranks, standard and ZDES2020
+     shielding, ≤ 4.0e-10 (limit 1e-9; before the fix up to 1.1e-1 in dTilda, 2.5e-2 in nut).
+   - G1–G12 at 6a4db16 (draco): all PASS with their baselines, no re-acceptance.
 
 ### Decisions (2026-11-07)
 

@@ -18,7 +18,7 @@ Development principles (numerical correctness first, no case-specific fixes, val
 stresses one component at a time): `doc/developerNotes.md`. Validation suite design:
 `doc/validationSuite.md`.
 
-**Validation report: [`doc/validationReport.pdf`](doc/validationReport.pdf)** (status 2026-12-31).
+**Validation report: [`doc/validationReport.pdf`](doc/validationReport.pdf)** (status 2027-01-01).
 Every case has a flow description, a picture of the flow with the immersed wall, its checks against
 the reference and the findings and decisions. Gates G1–G12 and the verification cases (V1–V5, V7, V12,
 V13, V15) are strict: tight tolerances, regression against the baseline gated. The physics cases (V6,

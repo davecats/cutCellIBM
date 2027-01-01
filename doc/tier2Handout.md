@@ -4,7 +4,14 @@ Branch `feature_iddes_from_scalar_secondOrder`, pushed to origin at 690bd53 (thi
 after). Main tree `~/Codes/openFoam.ibm`, built with OpenFOAM v2412 at 2190505 (2026-11-15; the last
 commit touching src, applications or tutorials, so it is the suite key). Nothing is running.
 
-## Status 2026-12-31 (latest; the sections below are the history)
+## Status 2027-01-01 (latest; the sections below are the history)
+
+- **Finding 63 fixed** (6a4db16, now the suite key, tree rebuilt with v2412): in parallel the wall normal of IDDES and ZDES2020 was wrong
+  along processor cuts at curved immersed walls (`ibmLevelSet`, face-centre distance instead of the neighbour cell's). Found
+  by the NeoN port. G11 c) has a cylinder check now; G1–G12 PASS, no baseline changed. Windsor: force within 8e-6, W1 stands.
+- Open: V18 was run with the error (not measured; its next run has the fix).
+
+## Status 2026-12-31
 
 - **Finding 62 fixed** (917173a, now the suite key; no solver source changed, no rebuild needed): the tutorial
   `amr/cylinderRe100` (G12 b, e) lacked the `cutCellCorrected` schemes of the second-order walls. The suite now fails a run
