@@ -57,8 +57,9 @@ bool Foam::patchDistMethods::ibmLevelSet::correct(volScalarField& y)
 
     // A topology change (adaptive refinement) asks before the geometry has
     // been rebuilt on the new mesh: keep the mapped distance, the mesh asks
-    // again after the rebuild (ibmRefineFvMesh::updateWallDistance)
-    if (d.size() != mesh_.nCells())
+    // again after the rebuild (ibmRefineFvMesh::updateWallDistance). All
+    // processors together: below they exchange the coupled values
+    if (returnReduce(d.size() != mesh_.nCells(), orOp<bool>()))
     {
         return false;
     }
@@ -107,16 +108,37 @@ bool Foam::patchDistMethods::ibmLevelSet::correct(volScalarField& y)
         yI[celli] = min(yI[celli], max(d[celli], floor));
     }
 
-    forAll(mesh_.boundary(), patchi)
+    volScalarField::Boundary& bf = y.boundaryFieldRef();
+    forAll(bf, patchi)
     {
-        if (patchIDs_.found(patchi)) continue;
-        fvPatchScalarField& yp = y.boundaryFieldRef()[patchi];
+        if (patchIDs_.found(patchi) || bf[patchi].coupled()) continue;
+        fvPatchScalarField& yp = bf[patchi];
         if (yp.empty()) continue;
         scalarField dp;
         ibm.noSlipWallDistance(mesh_.boundary()[patchi].Cf(), dp);
         forAll(yp, i)
         {
             yp[i] = min(yp[i], max(dp[i], floor));
+        }
+    }
+
+    // Coupled patches hold the values of the neighbour cells, not the
+    // distance of the face centres: grad(y) takes them as such (the wall
+    // normal of the IDDES filter width and of the ZDES2020 shielding)
+    const label nReq = Pstream::nRequests();
+    forAll(bf, patchi)
+    {
+        if (bf[patchi].coupled())
+        {
+            bf[patchi].initEvaluate(Pstream::commsTypes::nonBlocking);
+        }
+    }
+    Pstream::waitRequests(nReq);
+    forAll(bf, patchi)
+    {
+        if (bf[patchi].coupled())
+        {
+            bf[patchi].evaluate(Pstream::commsTypes::nonBlocking);
         }
     }
 

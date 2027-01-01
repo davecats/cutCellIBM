@@ -4,7 +4,34 @@ Branch `feature_iddes_from_scalar_secondOrder`, pushed to origin at 690bd53 (thi
 after). Main tree `~/Codes/openFoam.ibm`, built with OpenFOAM v2412 at 2190505 (2026-11-15; the last
 commit touching src, applications or tutorials, so it is the suite key). Nothing is running.
 
-## Status 2026-12-23 (latest; the sections below are the history)
+## Status 2027-01-01 (latest; the sections below are the history)
+
+- **Finding 63 fixed** (6a4db16, now the suite key, tree rebuilt with v2412): in parallel the wall normal of IDDES and ZDES2020 was wrong
+  along processor cuts at curved immersed walls (`ibmLevelSet`, face-centre distance instead of the neighbour cell's). Found
+  by the NeoN port. G11 c) has a cylinder check now; G1–G12 PASS, no baseline changed. Windsor: force within 8e-6, W1 stands.
+- Open: V18 was run with the error (not measured; its next run has the fix).
+
+## Status 2026-12-31
+
+- **Finding 62 fixed** (917173a, now the suite key; no solver source changed, no rebuild needed): the tutorial
+  `amr/cylinderRe100` (G12 b, e) lacked the `cutCellCorrected` schemes of the second-order walls. The suite now fails a run
+  with that solver warning. G12 at 917173a passes every check; baseline re-accepted from it (user). b) moved by up to 0.9 % in
+  C_D, 2.2 % in the C_L amplitude, 0.2 % in St; the NeoN port has to compare b) and e) with the new values.
+- The threaded geometry library of the NeoN port (a5ba6e5) is not merged (user, 2026-12-30).
+
+## Status 2026-12-30
+
+- **Windsor body (W1, tier 3) documented** (user): immersed = body-fitted on the same wake cells (hybrid C_D 0.263 against 0.251), both
+  below the measured 0.330; shear layers refined once to 2.4 mm give 0.292 and the measured wake length and side force. Open:
+  the rest of the drag (finding 59) and the lift in every run (finding 60). No tolerances, no baseline.
+- Runs and scripts `~/runs/windsor` (`v2/` run scripts, `post/` sampling and the refinement `mk6.sh`); set-up and
+  comparison in `tutorials/turbulence/windsor/`. Pushed on `feature_sa_iddes` (2026-12-30), not merged.
+- Next: on HoreKa 2, once it is back: W1 with 1.2 mm wake cells and half the time step (estimate 20–30 M cells), the
+  V17 (161329) and V18 (153312) records; the same-host cost benchmark; the other physics cases at their next milestone; then
+  DrivAer. Optional, ask first: the outlet conditions that read phi (finding 61).
+- Local runs: from 2026-12-31 again 12 h with 4 h pauses.
+
+## Status 2026-12-23
 
 - **Finding 56 fixed** (a6a86fb, now the suite key): force jumps after adaptations in parallel runs. Coarsening left
   the coupled patches of the old velocities unevaluated; two smaller defects on reversed and new faces fixed with it

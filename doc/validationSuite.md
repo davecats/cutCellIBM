@@ -65,7 +65,7 @@ fill these gaps.
 | G8 | decomposition: cylinderRe1 and channelSA (linked, wall law) serial vs 4 and 6 ranks, cylinderRe1 on 5 slabs that split linked groups, converged | ≤ 10⁻⁸ relative in the forces |
 | G9 | stagnation flow onto a plane wall, exact NS solution (Hiemenz 2-D: tan α = 0 at cut fractions 0.1, 0.5, 0.9 and tan α = 1/3, 1; Homann 3-D: tan α = 0, 1/3), §11 | order ≥ 1.8 (L2 of u and p), ≥ 1.5 (tangential wall shear); errors within 1 % of the stored baseline |
 | G10 | turbulence model with a moving body: oscillating cylinder with ibmSpalartAllmaras (ν 0.01), continuous run against a restart at t 2.5, compared at 2.525 (the wall distance must follow the geometry; added 2026-12-01) | ν̃, ν_t ≤ 10⁻⁹ of their maximum; self-consistency, no baseline |
-| G11 | hybrid RANS-LES (`ibmSpalartAllmarasIDDES`, `ibmSpalartAllmarasDDES`, branch `feature_sa_iddes`, iddesPlan §14): a) RANS limit (IDDES fe false, DDES with Δ > y) = ibmSpalartAllmaras to the bit; b) immersed = body-fitted dTilda on a 3-D channel slab, IDDES filter width = stock OpenFOAM; c) serial vs 4 ranks with linked cut cells; d) G10 cylinder with IDDES, restart vs continuous; e) enhanced shielding `shielding ZDES2020` (Deck & Renard 2020): Cd3 0 = standard shielding, f_P = stock OpenFOAM v2412 away from the walls, immersed = body-fitted, serial vs 4 ranks (added 2026-12-02, e) 2026-12-04) | a) 0; b) 10⁻¹⁰, filter width 10⁻¹²; c), d) 10⁻⁹; e1) 10⁻¹⁴, e2) 10⁻¹⁰; no baseline |
+| G11 | hybrid RANS-LES (`ibmSpalartAllmarasIDDES`, `ibmSpalartAllmarasDDES`, branch `feature_sa_iddes`, iddesPlan §14): a) RANS limit (IDDES fe false, DDES with Δ > y) = ibmSpalartAllmaras to the bit; b) immersed = body-fitted dTilda on a 3-D channel slab, IDDES filter width = stock OpenFOAM; c) serial vs 4 ranks with linked cut cells, and a cylinder (curved wall, finding 63); d) G10 cylinder with IDDES, restart vs continuous; e) enhanced shielding `shielding ZDES2020` (Deck & Renard 2020): Cd3 0 = standard shielding, f_P = stock OpenFOAM v2412 away from the walls, immersed = body-fitted, serial vs 4 ranks (added 2026-12-02, e) 2026-12-04) | a) 0; b) 10⁻¹⁰, filter width 10⁻¹²; c), d) 10⁻⁹; e1) 10⁻¹⁴, e2) 10⁻¹⁰; no baseline |
 | G12 | adaptive mesh refinement (`ibmRefineFvMesh`, 2-D, 2026-12-20, `doc/amrTier2Plan.md` §2): a) refined once (distance and box regions) = its state after the first step continued static on the written mesh, steady cylinderRe1 and transient cylinderRe1_pimple; b) adaptive Re 100 wake (vorticity region) against the fixed mesh of the same rules, and the force change at adaptation steps; c) free stream around a translating body with refinement and coarsening, and with boxes refined across both cyclic pairs (finding 55); d) oscillating cylinder against the uniform mesh at the finest level; e) 4 ranks with load balancing against serial, and the oscillating cylinder through refinement and coarsening on 4 ranks against serial (finding 56); f) restart; g) a) with IDDES; h) free cylinder (Re 20) with the band following it against the uniform mesh, the velocity change over the adaptation steps, restart after an adaptation (2026-12-21, finding 54) | a), g) 1e-10; b) St 1 %, C_D 0.5 %, C_L amplitude 3 %, adaptation-step change ≤ 5 × ordinary (user); c) 1e-10; d) 1 %; e) 1e-8; f) 1e-9; h) 1 %, 0.5 % (user), restart 1e-9 |
 
 ## 4. Validation cases
@@ -90,8 +90,9 @@ fill these gaps.
 | V16 | **new:** TMR bump-in-channel 2DBC, SA, Re 3·10⁶, wall function (§11) | K13 with curvature and pressure gradient | V15 | body-fitted OpenFOAM, same wall function; TMR CFL3D/FUN3D | 2 |
 | V17 | **new:** WMLES channel, IDDES in its wall-modelled LES branch, Re_τ 2003, wall-resolved (wr: body-fitted, immersed aligned and cut at 0.3) and wall-function (wf: body-fitted, immersed cut at 0.3) (iddesPlan §14) | K12 K13 with resolved turbulence | G11, V7 | body-fitted OpenFOAM (gate); DNS Hoyas & Jiménez 2006 (report) | 2 |
 | V18 | **new:** IDDES/DDES shielding, NACA 0012 at α 10°, isotropic immersed mesh (wall-function mesh h 2·10⁻³ locally, wall-resolved on HoreKa 2), from the SA state; standard shielding and `shielding ZDES2020`; body-fitted control with stock OpenFOAM on the snapped background mesh (iddesPlan §14) | shielding of attached boundary layers on ambiguous grids | G11, V8 | SA on the same mesh (gates for ZDES2020: C_l 2 %, C_d 5 %, boundary-layer ν_t 5 %, wall shear 2 %, LES share at the start 0.15; standard shielding and the body-fitted control REPORT); wall-resolved: gated against the stock control of the same grid (C_l, C_d, lower layer), upper layer REPORT (finding 47); stock OpenFOAM body-fitted | 2 |
+| W1 | **new:** Windsor body (AutoCFD case 1, no wheels, 2.5° yaw), Re 2.9·10⁶, steady SA and DDES with `shielding ZDES2020`; run by hand, `tutorials/turbulence/windsor`, no suite module (§12, W1) | STL body, wall functions, hybrid model with massive separation, K15 | V8 V9 V16 V18 G11 G12 | Loughborough experiment (forces, base and body pressure, PIV); body-fitted OpenFOAM on the workshop grid c1g1 (REPORT, no tolerances) | 3 |
 
-Tier 1: hours in total on hydra, the baseline before the AMR merge. Tier 2: days.
+Tier 1: hours in total on hydra, the baseline before the AMR merge. Tier 2: days. Tier 3 (vehicles): days per run.
 
 Classes (user, 2026-12-17, `doc/hpcBudgetPlan.md` D1): the gates G1–G12 and the verification cases
 V1–V5, V7, V12, V13, V15 are **strict**: tight solver tolerances, regression against the baseline gated,
@@ -1861,6 +1862,47 @@ unlinked). Evaluating a linked cell at its own centroid shows an O(h) error that
    α = 1.91, C_Lrms 0.069 at 1.9; here the threshold is slightly below 1.9. The means are judged at D/h 160, the
    r.m.s. and St are REPORT and not in the regression.
 
+59. **W1 Windsor body: drag of the hybrid runs too low, partly because of the wake grid** (2026-12-30, OPEN). With
+   4.8 mm cells in the wake C_D is 0.251 (body-fitted) and 0.263 (immersed) against 0.330; the wake is 9–14 cm too long and the base suction
+   too weak. `SLADelta` halves the eddy viscosity of the shear layer and leaves the drag (0.255): not a late switch from
+   RANS to LES. Shear layers at 2.4 mm (immersed, refined once by `ibmRefineFvMesh`): 0.292, the wake length and the side force
+   as measured. Left: 12 % in C_D, all of it base suction (0.040 in Cp); fluctuations too strong from x = 0.7 m on. The drag is not monotone in
+   the wake cells (0.281, 0.263, 0.292 at 9.6, 4.8, 2.4 mm): no extrapolation. Next: 1.2 mm with half the time step on
+   HoreKa 2 (user).
+60. **W1: lift too negative in every run** (2026-12-30, OPEN). C_L −0.13 to −0.17 against −0.038, body-fitted and immersed, SA
+   and hybrid. The measured suction on roof and sides is 0.03–0.05 stronger than in every run. Neither the immersed wall nor
+   the wake grid; cause not known.
+61. **The immersed solvers cannot start with an outlet condition that reads phi** (2026-12-24, OPEN). They evaluate U
+   before phi exists, so `inletOutlet` stops with an error; W1 uses `zeroGradient`.
+62. **G12 b), e): the tutorial `amr/cylinderRe100` ran with schemes that do not fit the second-order walls: RESOLVED, 917173a**
+   (2026-12-31, found through the NeoN port). `secondOrder true` (default since 2026-11-03) needs `cutCellCorrected` in
+   `laplacianSchemes` and `snGradSchemes`; the tutorial still had `corrected`. The solver warned in the logs, nobody read it. Of
+   28,994 stored suite logs only the four runs of this tutorial in each G12 have the warning. Fixed in the tutorial; the suite now
+   fails a run whose log has it (`common.check_schemes`). No solver source changed. G12 at 917173a (hydra, 21 min): every check PASS.
+
+   | b) Re 100 | a6a86fb | 917173a | change |
+   |---|---|---|---|
+   | St adaptive / fixed | 0.16949 / 0.17056 | 0.16982 / 0.17086 | +0.19 / +0.17 % |
+   | C_D adaptive / fixed | 1.5075 / 1.5119 | 1.4937 / 1.4989 | −0.91 / −0.86 % |
+   | C_L amplitude adaptive / fixed | 0.3158 / 0.3188 | 0.3089 / 0.3141 | −2.2 / −1.5 % |
+   | adaptive against fixed: St, C_D, C_L amplitude | 0.63, 0.29, 0.92 % | 0.61, 0.34, 1.65 % | limits 1, 0.5, 3 % |
+
+   e) with load balancing 1.0e-10 → 4.9e-10 (limit 1e-8); the metrics of all other parts identical. Baseline re-accepted from
+   917173a (user, 2026-12-31).
+63. **Wall normal of the hybrid models wrong along processor cuts: RESOLVED, 6a4db16** (2027-01-01, found by the NeoN port: G12 g) on
+   2 ranks 1.2e-7 from serial in the force; runs `~/runs/decomp`). `ibmLevelSet` stored on the processor patches the wall distance of
+   the face centres; OpenFOAM expects the value of the neighbour cell there. grad(y), and with it the wall normal of the IDDES
+   filter width and of the ZDES2020 shielding, was wrong in the cells along a cut. Now the coupled patches are evaluated.
+   - Affected: parallel runs with IDDES or ZDES2020 and a curved (or oblique) immersed wall. Not: serial runs, SA, standard DDES (old and new
+     bit-identical), walls parallel to the grid (only the length of grad y was wrong, not its direction). No AMR needed.
+   - Size: cylinder on 21 x 21 cells, 2 and 4 ranks: dTilda up to 6 % off in cells along the cut, forces 6e-8 to 9e-7 from serial;
+     now 1.6e-10. W1 (ibm5_ddes, 96 ranks, old against new library from t 1.2061): after one step dTilda > 1 % off in 0.023 % of the
+     cells, nut in 0.0005 %; over 139 steps the force differs by at most 8e-6 of the drag (its own r.m.s. 3 %): W1 stands. V17: plane
+     walls, not affected. V18 (airfoil, IDDES and ZDES2020): affected in principle, not measured.
+   - Why G11 missed it: its serial/parallel checks had plane walls only. New in c): a cylinder on 2 x 2 ranks, standard and ZDES2020
+     shielding, ≤ 4.0e-10 (limit 1e-9; before the fix up to 1.1e-1 in dTilda, 2.5e-2 in nut).
+   - G1–G12 at 6a4db16 (draco): all PASS with their baselines, no re-acceptance.
+
 ### Decisions (2026-11-07)
 
 - **D1** Tier-1 baseline accepted from 5008932 (`validation/suite/baseline/`), V12 with its FAIL;
@@ -2020,3 +2062,35 @@ the 897 grid itself is +0.13 %, +0.16 % and −0.86 % off). Deviation from the 8
 - **Cost.** Immersed 87 core-h, body-fitted 44. The run with 5 levels at α = 10 took 36 of them because its C_D
   range stayed at 1.4·10⁻⁵, just above the limit; its cap is now 12,000 iterations (settled after 6000). The stalled run is
   capped at 5000 and left out of the regression metrics.
+
+### W1 Windsor body (2026-12-24 to 2026-12-30, code a6a86fb; documented without tolerances or baseline, user)
+
+Question: does the immersed wall give what a body-fitted grid gives on a vehicle, and how far are both from the
+experiment? Runs `~/runs/windsor`; set-up, coefficients and comparison in `tutorials/turbulence/windsor/`
+(`makeCase.py`, `coefficients.py`, `compare.py`); report chapter W1. Hybrid: DDES + ZDES2020 from the SA state, dt 10⁻⁴ s,
+forces over 0.3–1.0 s.
+
+| run | wake cells | C_D | C_L | C_S | base Cp | reversed flow to x |
+|---|---|---|---|---|---|---|
+| experiment | | 0.330 | −0.038 | 0.151 | −0.305 | 0.920 m |
+| SA, body-fitted 6.3 M (bf1_sa) | 4.8 mm | 0.370 | −0.151 | 0.132 | −0.338 | 0.835 |
+| SA, immersed 2.2 M (ibm4_sa) | 9.6 mm | 0.368 | −0.174 | 0.135 | −0.336 | 0.835 |
+| SA, immersed 9.0 M (ibm5_sa) | 4.8 mm | 0.361 | −0.160 | 0.137 | −0.338 | 0.830 |
+| hybrid, body-fitted (bf1_ddes) | 4.8 mm | 0.251 | −0.132 | 0.133 | −0.221 | 1.060 |
+| the same with SLADelta (bf1_ddes_sla) | 4.8 mm | 0.255 | −0.135 | 0.131 | −0.224 | 1.040 |
+| hybrid, immersed 2.2 M (ibm4_ddes) | 9.6 mm | 0.281 | −0.150 | 0.139 | −0.241 | 1.000 |
+| hybrid, immersed 9.0 M (ibm5_ddes) | 4.8 mm | 0.263 | −0.139 | 0.135 | −0.236 | 1.010 |
+| **hybrid, immersed 12.6 M (ibm6_ddes)** | 2.4 mm | **0.292** | −0.145 | 0.149 | −0.265 | 0.925 |
+
+- **Immersed = body-fitted** on the same wake cells: C_D −2.5 % (SA), +4.7 % (hybrid), body pressure within about 0.02; the deviation
+  from the experiment is four to six times larger. Findings 59 (drag) and 60 (lift) are open in both.
+- **Instantaneous fields** (report Figs. 54, 55: |U|/U of bf1_ddes at 1.200 s and ibm5_ddes at 1.206 s, whole planes and zooms with the mesh;
+  planes `~/runs/windsor/post/instant`): same attached flow and separation; the immersed shear layers break up earlier; the
+  pins (10 mm) are close to the threshold of shedding: the immersed ones at y < 0 shed at 572 Hz, the others weakly or not; body-fitted ones do not, with
+  SLADelta two of them weakly; ibm4_ddes does not. Eddy viscosity behind the pins 180–310 ν immersed, 330–560 ν body-fitted. Pin drag 0.0140 against 0.0119: 0.002 of the
+  0.012 between the two runs.
+- **Refining the shear layers** (`~/runs/windsor/post/mk6.sh`): the finished ibm5 mesh and fields, a field `meanShear` = |curl UMean|
+  behind the body (0.45 < x < 1.25 m, z > 0.03 m, 0 elsewhere) read by the `readFields` function object, and in `dynamicMeshDict`
+  `refineInterval 1; unrefine false; regions { shear { type field; field meanShear; lowerBound 200; level 5; } }` for one
+  time step; then a static mesh. `refineInterval 0` refines only from a level-0 mesh.
+- **Cost**: 7350 core-hours in all; the 12.6 M run 27.3 h on 96 cores of hydra (report, chapter Cost).

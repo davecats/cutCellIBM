@@ -680,7 +680,8 @@ in the RANS branch).
   IBM mesh (isotropic wall cells): the attached boundary layer must stay RANS (dTilda = y in
   it), C_l, C_d as SA RANS (V8), no grid-induced separation.
 
-**Tier 3 (after the rerun).** Windsor body (AutoCFD4 case 1; experiments), then DrivAer.
+**Tier 3 (after the rerun).** Windsor body (AutoCFD4 case 1; experiments), then DrivAer. Windsor done 2026-12-30
+(`doc/validationSuite.md` §12, W1; findings 59–61).
 The exasim micro-benchmark `drivAer_AutoCFD` ships no geometry (mesh and initial field from
 download scripts), selects `simulationType RAS` in `turbulenceProperties` although
 `caseDefinition` names SpalartAllmarasDDES, and has no reference data; U 38.9 m/s, wheelbase

@@ -18,7 +18,7 @@ Development principles (numerical correctness first, no case-specific fixes, val
 stresses one component at a time): `doc/developerNotes.md`. Validation suite design:
 `doc/validationSuite.md`.
 
-**Validation report: [`doc/validationReport.pdf`](doc/validationReport.pdf)** (status 2026-12-22).
+**Validation report: [`doc/validationReport.pdf`](doc/validationReport.pdf)** (status 2027-01-01).
 Every case has a flow description, a picture of the flow with the immersed wall, its checks against
 the reference and the findings and decisions. Gates G1–G12 and the verification cases (V1–V5, V7, V12,
 V13, V15) are strict: tight tolerances, regression against the baseline gated. The physics cases (V6,
@@ -39,6 +39,9 @@ run. V8 (NACA 0012, SA): on the finest wall-resolved mesh C_D +0.11 % at 0°, C_
 10° against the body-fitted TMR grid; with wall functions the drag is 7–36 % too high. V9: adaptive meshes
 stay within half the effect of the last uniform refinement at 1–21 % of the core-hours; the force jumps
 after wake adaptations in parallel runs are fixed (finding 56, a6a86fb). V12: rotation rates 0 to 4.
+Tier 3 started with the Windsor body (AutoCFD case 1, Re 2.9·10⁶; W1): with the same wake cells the immersed hybrid run agrees with the
+body-fitted one (C_D 0.263 and 0.251), both below the measured 0.330; with the shear layers refined to 2.4 mm the immersed run
+gives 0.292 and the measured wake length. The rest of the drag and the lift are open (findings 59, 60).
 Branch `feature_sa_iddes` adds the hybrid RANS–LES models: gate G11 passes; V17 (IDDES channel,
 Re_τ 2000) passes; V18 (shielding on a NACA 0012 at 10°) is closed as PASS, with `shielding ZDES2020`
 recommended for hybrid runs. The overview at the start of the report lists the newest run of every
@@ -501,7 +504,7 @@ momentumSource
   the immersed walls (a warning says so). Wall law of under-resolved walls: weight 0 below
   `hPlusResolved` (1), 1 above `hPlusModelled` (10), sampled `wallSampleDistance` (1.5) cells from
   the wall (`ibmProperties`). With moving bodies the wall distance follows the geometry (gate G10).
-  Set-ups: `tutorials/turbulence/{channelSA,naca0012}/makeCase.py`.
+  Set-ups: `tutorials/turbulence/{channelSA,naca0012,windsor}/makeCase.py`.
 * Hybrid RANS-LES (OpenFOAM v2112 and later; branch `feature_sa_iddes`): `LESModel
   ibmSpalartAllmarasIDDES` (`delta IDDESDelta; IDDESDeltaCoeffs { hmax maxDeltaxyz; }`) or
   `ibmSpalartAllmarasDDES` (`delta maxDeltaxyz`), OpenFOAM's models with the nuTilda equation of
@@ -797,6 +800,8 @@ bodies are unaffected (the moving-body tutorials reproduce their results to the 
   and the drag converges to the level-set value at second order. θ is still not consistent
   with α cell by cell (a per-cell iso-value search as in geometricVoF's `isoAlpha` would
   make it so).
+* Outlet conditions that read phi (`inletOutlet`) stop the immersed solvers at the start, which evaluate U before
+  phi exists; use `zeroGradient` (finding 61).
 * Free bodies: no collision or contact model (body–body, body–wall); `consistent no` gives a
   floating-point exception with a moving body (finding 30 of the validation report).
 * One fluid region: a single pressure reference cell; a body splitting the fluid in two
